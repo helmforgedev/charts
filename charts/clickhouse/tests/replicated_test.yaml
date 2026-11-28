@@ -417,7 +417,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: a-very-long-release-name-that-is-exactly-fifty-five-c-shard0
+          value: a-very-long-release-name-that-is-exactly-fifty-five-shard0
   - it: truncates keeper workload names to leave room for pod ordinals
     template: keeper-statefulset.yaml
     set:
@@ -430,7 +430,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: a-very-long-release-name-that-is-exactly-fifty-five-c-keeper
+          value: a-very-long-release-name-that-is-exactly-fifty-five-keeper
   - it: keeps the same workload name when scaling past single-digit ordinals
     template: shard-statefulset.yaml
     set:
@@ -445,7 +445,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: a-very-long-release-name-that-is-exactly-fifty-five-c-shard0
+          value: a-very-long-release-name-that-is-exactly-fifty-five-shard0
   - it: keeps the same keeper name when scaling past single-digit ordinals
     template: keeper-statefulset.yaml
     set:
@@ -458,7 +458,35 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: a-very-long-release-name-that-is-exactly-fifty-five-c-keeper
+          value: a-very-long-release-name-that-is-exactly-fifty-five-keeper
+  - it: leaves room for three-digit pod ordinals
+    template: shard-statefulset.yaml
+    set:
+      fullnameOverride: a-very-long-release-name-that-is-exactly-fifty-five-chars-long
+      architecture: replicated
+      replicated:
+        shards: 1
+        replicasPerShard: 101
+        keeper:
+          enabled: true
+          replicaCount: 3
+    asserts:
+      - equal:
+          path: metadata.name
+          value: a-very-long-release-name-that-is-exactly-fifty-five-shard0
+  - it: leaves room for three-digit keeper pod ordinals
+    template: keeper-statefulset.yaml
+    set:
+      fullnameOverride: a-very-long-release-name-that-is-exactly-fifty-five-chars-long
+      architecture: replicated
+      replicated:
+        keeper:
+          enabled: true
+          replicaCount: 101
+    asserts:
+      - equal:
+          path: metadata.name
+          value: a-very-long-release-name-that-is-exactly-fifty-five-keeper
   - it: uses the truncated workload names in remote server addresses
     template: configmap.yaml
     set:
@@ -473,4 +501,4 @@ tests:
     asserts:
       - matchRegex:
           path: data["helmforge.xml"]
-          pattern: a-very-long-release-name-that-is-exactly-fifty-five-c-shard0-11\.
+          pattern: a-very-long-release-name-that-is-exactly-fifty-five-shard0-11\.

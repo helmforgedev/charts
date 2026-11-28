@@ -60,13 +60,13 @@ app.kubernetes.io/part-of: helmforge
 {{- end -}}
 
 {{- define "clickhouse.workloadSuffixedName" -}}
-{{- /* Like suffixedName but capped so the workload name plus a two-digit
-       pod ordinal ("-0" .. "-99") stays within the 63-character hostname
-       limit. The cap is fixed (not derived from replica count) so scaling
-       up or down does not rename the StatefulSet. */ -}}
+{{- /* Like suffixedName but capped so the workload name plus the longest
+       supported pod ordinal ("-0" .. "-999") stays within the 63-character
+       hostname limit. The cap is fixed (not derived from replica count) so
+       scaling up or down does not rename the StatefulSet. */ -}}
 {{- $base := .base -}}
 {{- $suffix := .suffix -}}
-{{- $cap := 60 -}}
+{{- $cap := 59 -}}
 {{- $baseMax := int (max 1 (sub $cap (len $suffix))) -}}
 {{- printf "%s%s" ($base | trunc $baseMax | trimSuffix "-") $suffix | trunc $cap | trimSuffix "-" -}}
 {{- end -}}
