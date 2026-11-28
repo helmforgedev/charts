@@ -82,8 +82,9 @@ provide an existing Secret or ExternalSecret.
 ## Observability Boundary
 
 Startup, readiness, and liveness probes use the configured HTTP listener for
-ClickHouse and TCP probes for Keeper. The optional native Prometheus endpoint
-and ServiceMonitor expose server metrics.
+ClickHouse. Keeper uses TCP probes for startup and liveness and gates
+readiness on the quorum-aware HTTP `/ready` control endpoint. The optional
+native Prometheus endpoint and ServiceMonitor expose server metrics.
 
 ## Known Gaps And Operational Risks
 
