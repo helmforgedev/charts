@@ -76,6 +76,10 @@ networkPolicy:
 | `replicated.replicasPerShard` | Replicas per shard when replicated | `3` |
 | `replicated.keeper.enabled` | Deploy in-chart ClickHouse Keeper | `true` |
 | `replicated.keeper.replicaCount` | Keeper pod count (odd) | `3` |
+| `replicated.keeper.ports.client` | Keeper client port (ZooKeeper-compatible) | `9181` |
+| `replicated.keeper.ports.raft` | Keeper Raft port | `9234` |
+| `replicated.keeper.ports.control` | Keeper HTTP control port for `/ready` and `/alive` probes | `9182` |
+| `initContainerResources` | Resources for the chart-generated config init containers | `{}` |
 | `image.repository` | Official image repository | `docker.io/clickhouse/clickhouse-server` |
 | `image.tag` | Official full-version tag | `26.10.11` |
 | `clickhouse.database` | Initial database | `default` |

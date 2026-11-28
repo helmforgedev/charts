@@ -52,6 +52,12 @@ and optionally a Keeper StatefulSet (`{release}-clickhouse-keeper`).
   each replica has a unique identity under Keeper.
 - Keeper `server_id` is injected per ordinal (`ordinal + 1`) into the shared raft
   configuration.
+- Keeper readiness is gated on quorum participation through the built-in
+  `http_control` `/ready` endpoint instead of a plain TCP connect, so rolling
+  updates cannot proceed past a member that has not rejoined the quorum.
+- When a password is configured, generated `remote_servers` replicas carry the
+  chart user and a `from_env` password reference so `ON CLUSTER` DDL and
+  Distributed queries authenticate without putting the secret in a ConfigMap.
 - Keep External Secrets, ServiceMonitor, and NetworkPolicy opt-in.
 
 ## Production Boundary

@@ -28,6 +28,28 @@ Use Replicated* table engines and `ON CLUSTER <clusterName>` DDL so replicas
 stay consistent. Confirm `system.clusters` and Keeper quorum before cutting
 over production traffic.
 
+### External coordination and NetworkPolicy
+
+`replicated.externalZookeeper.servers` points the chart at an external
+Keeper/ZooKeeper ensemble. NetworkPolicy rules are generated only for the
+in-chart Keeper. When `networkPolicy.egress.enabled` is set, external
+coordinator endpoints must be allowed explicitly under
+`networkPolicy.egress.extraEgress`, because NetworkPolicy accepts IP blocks or
+pod selectors, not DNS names:
+
+```yaml
+networkPolicy:
+  egress:
+    enabled: true
+    extraEgress:
+      - to:
+          - ipBlock:
+              cidr: 10.0.0.0/16
+        ports:
+          - protocol: TCP
+            port: 2181
+```
+
 ## Storage
 
 ClickHouse stores data under `/var/lib/clickhouse`. Keeper stores coordination

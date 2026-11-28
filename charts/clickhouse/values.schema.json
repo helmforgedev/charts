@@ -20,7 +20,12 @@
     "replicated": {
       "type": "object",
       "properties": {
-        "clusterName": { "type": "string", "minLength": 1 },
+        "clusterName": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+          "description": "ClickHouse cluster name. Must be a valid XML element name and must not contain dots."
+        },
         "shards": { "type": "integer", "minimum": 1 },
         "replicasPerShard": { "type": "integer", "minimum": 1 },
         "internalReplication": { "type": "boolean" },
@@ -42,7 +47,8 @@
               "type": "object",
               "properties": {
                 "client": { "type": "integer", "minimum": 1, "maximum": 65535 },
-                "raft": { "type": "integer", "minimum": 1, "maximum": 65535 }
+                "raft": { "type": "integer", "minimum": 1, "maximum": 65535 },
+                "control": { "type": "integer", "minimum": 1, "maximum": 65535 }
               }
             },
             "persistence": { "type": "object", "additionalProperties": true },
@@ -299,6 +305,7 @@
     },
     "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
     "podManagementPolicy": { "type": "string" },
+    "initContainerResources": { "type": "object", "additionalProperties": true },
     "updateStrategy": {
       "type": "object",
       "additionalProperties": true,

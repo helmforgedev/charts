@@ -60,6 +60,8 @@ replicated:
       client: 9181
       # -- Keeper Raft port
       raft: 9234
+      # -- Keeper HTTP control port exposing /ready and /alive probes
+      control: 9182
     persistence:
       enabled: true
       storageClass: ""
@@ -88,6 +90,10 @@ replicated:
     extraConfig: ""
   # -- External ZooKeeper/Keeper servers. When non-empty, in-chart keeper is not rendered.
   # Example: [{ host: zk-0.zk-hs, port: 2181 }]
+  # NOTE: when networkPolicy.egress.enabled is also set, external coordinator
+  # endpoints are not covered by the generated rules. Add allowances for them
+  # under networkPolicy.egress.extraEgress (NetworkPolicy needs IP blocks or
+  # pod selectors; DNS names are not supported).
   externalZookeeper:
     servers: []
   podDisruptionBudget:
@@ -274,6 +280,17 @@ terminationGracePeriodSeconds: 60
 podManagementPolicy: Parallel
 updateStrategy:
   type: RollingUpdate
+
+# -- Resources for the chart-generated config init containers (shard macros and
+# Keeper server_id). Empty skips the resources block. Set requests/limits when a
+# namespace ResourceQuota requires every container to declare resources.
+initContainerResources: {}
+#  requests:
+#    cpu: 50m
+#    memory: 64Mi
+#  limits:
+#    cpu: 100m
+#    memory: 128Mi
 
 podLabels: {}
 podAnnotations: {}

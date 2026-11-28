@@ -59,6 +59,19 @@ app.kubernetes.io/part-of: helmforge
 {{- printf "%s%s" ($base | trunc $baseMax | trimSuffix "-") $suffix | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "clickhouse.workloadSuffixedName" -}}
+{{- /* Like suffixedName but capped so the workload name plus the longest pod
+       ordinal ("-0", "-11", ...) stays within the 63-character hostname
+       limit. Pass the workload's highest pod ordinal (replica count minus
+       one) in "maxOrdinal"; the cap tightens as the ordinal widens. */ -}}
+{{- $base := .base -}}
+{{- $suffix := .suffix -}}
+{{- $ordinalWidth := len (toString (int (.maxOrdinal | default 0))) -}}
+{{- $cap := int (max 1 (sub 62 $ordinalWidth)) -}}
+{{- $baseMax := int (max 1 (sub $cap (len $suffix))) -}}
+{{- printf "%s%s" ($base | trunc $baseMax | trimSuffix "-") $suffix | trunc $cap | trimSuffix "-" -}}
+{{- end -}}
+
 {{- define "clickhouse.headlessServiceName" -}}
 {{- include "clickhouse.suffixedName" (dict "base" (include "clickhouse.fullname" .) "suffix" "-headless") -}}
 {{- end -}}
@@ -130,7 +143,8 @@ default
 {{- end -}}
 
 {{- define "clickhouse.shardStatefulSetName" -}}
-{{- include "clickhouse.suffixedName" (dict "base" (include "clickhouse.fullname" .root) "suffix" (printf "-shard%d" (.shard | int))) -}}
+{{- $root := .root -}}
+{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" $root) "suffix" (printf "-shard%d" (.shard | int)) "maxOrdinal" (sub (int (include "clickhouse.replicasPerShard" $root)) 1)) -}}
 {{- end -}}
 
 {{- define "clickhouse.keeperEnabled" -}}
@@ -138,7 +152,7 @@ default
 {{- end -}}
 
 {{- define "clickhouse.keeperFullname" -}}
-{{- include "clickhouse.suffixedName" (dict "base" (include "clickhouse.fullname" .) "suffix" "-keeper") -}}
+{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" .) "suffix" "-keeper" "maxOrdinal" (sub (int .Values.replicated.keeper.replicaCount) 1)) -}}
 {{- end -}}
 
 {{- define "clickhouse.keeperHeadlessServiceName" -}}
@@ -157,6 +171,15 @@ default
 {{- define "clickhouse.keeperSelectorLabels" -}}
 {{ include "clickhouse.selectorLabels" . }}
 app.kubernetes.io/component: keeper
+{{- end -}}
+
+{{- define "clickhouse.pdbHasMinAvailable" -}}
+{{- /* Returns true when minAvailable is explicitly set, including numeric 0.
+       Go template truthiness treats 0 as false, so unset/empty must be
+       distinguished by kind and string value instead. Usage: include
+       "clickhouse.pdbHasMinAvailable" .Values.<pdb>.minAvailable */ -}}
+{{- $min := . -}}
+{{- if or (kindIs "invalid" $min) (eq (toString $min) "") -}}{{- else -}}true{{- end -}}
 {{- end -}}
 
 {{- define "clickhouse.serverSelectorLabels" -}}
@@ -201,6 +224,7 @@ app.kubernetes.io/component: clickhouse
 {{- $replicas := int .Values.replicated.replicasPerShard -}}
 {{- $cluster := .Values.replicated.clusterName -}}
 {{- $tcpPort := int .Values.service.ports.tcp -}}
+{{- $auth := or .Values.clickhouse.password .Values.clickhouse.existingSecret .Values.externalSecrets.enabled -}}
 <remote_servers>
   <{{ $cluster }}>
 {{- range $shard := until $shards }}
@@ -212,6 +236,10 @@ app.kubernetes.io/component: clickhouse
       <replica>
         <host>{{ include "clickhouse.podFQDN" (dict "root" $root "podName" $pod) }}</host>
         <port>{{ $tcpPort }}</port>
+{{- if $auth }}
+        <user>{{ $root.Values.clickhouse.user }}</user>
+        <password from_env="CLICKHOUSE_PASSWORD"/>
+{{- end }}
       </replica>
 {{- end }}
     </shard>

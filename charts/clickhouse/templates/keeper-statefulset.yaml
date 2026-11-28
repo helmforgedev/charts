@@ -60,6 +60,10 @@ spec:
                 /config/keeper-base.xml > /config-out/keeper_config.xml
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- with .Values.initContainerResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: config
               mountPath: /config
@@ -77,6 +81,9 @@ spec:
             - name: raft
               containerPort: {{ .Values.replicated.keeper.ports.raft }}
               protocol: TCP
+            - name: control
+              containerPort: {{ .Values.replicated.keeper.ports.control }}
+              protocol: TCP
           startupProbe:
             tcpSocket:
               port: client
@@ -86,8 +93,9 @@ spec:
               port: client
             {{- toYaml .Values.livenessProbe | nindent 12 }}
           readinessProbe:
-            tcpSocket:
-              port: client
+            httpGet:
+              path: /ready
+              port: control
             {{- toYaml .Values.readinessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.replicated.keeper.resources | nindent 12 }}

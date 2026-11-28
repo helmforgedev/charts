@@ -88,6 +88,10 @@ spec:
               value: {{ $shard | quote }}
           securityContext:
             {{- toYaml $root.Values.securityContext | nindent 12 }}
+          {{- with $root.Values.initContainerResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: config
               mountPath: /config

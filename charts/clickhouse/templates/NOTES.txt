@@ -38,7 +38,9 @@ Port-forward native TCP:
 ==================
 Wait for readiness:
 {{- if include "clickhouse.isReplicated" . }}
-  kubectl -n {{ include "clickhouse.namespace" . }} rollout status statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} --timeout=10m
+{{- range $shard := until (include "clickhouse.shards" . | int) }}
+  kubectl -n {{ include "clickhouse.namespace" $ }} rollout status statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" $ "shard" $shard) }} --timeout=10m
+{{- end }}
   {{- if include "clickhouse.keeperEnabled" . }}
   kubectl -n {{ include "clickhouse.namespace" . }} rollout status statefulset/{{ include "clickhouse.keeperFullname" . }} --timeout=10m
   {{- end }}
@@ -51,7 +53,7 @@ Run an HTTP query:
 
 {{- if include "clickhouse.isReplicated" . }}
 Check cluster topology:
-  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- clickhouse-client -q "SELECT cluster, shard_num, replica_num, host_name FROM system.clusters WHERE cluster='{{ include "clickhouse.clusterName" . }}'"
+  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- clickhouse-client --port {{ .Values.service.ports.tcp }} -q "SELECT cluster, shard_num, replica_num, host_name FROM system.clusters WHERE cluster='{{ include "clickhouse.clusterName" . }}'"
 {{- end }}
 
 4. Credentials

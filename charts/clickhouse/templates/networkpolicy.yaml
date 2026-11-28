@@ -33,10 +33,19 @@ spec:
           port: http
         - protocol: TCP
           port: tcp
-        {{- if include "clickhouse.isReplicated" . }}
+    {{- if include "clickhouse.isReplicated" . }}
+    # Replication and cluster traffic between ClickHouse pods must be allowed
+    # independently of the client ingress restriction above.
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "clickhouse.serverSelectorLabels" . | nindent 14 }}
+      ports:
         - protocol: TCP
           port: interserver
-        {{- end }}
+        - protocol: TCP
+          port: tcp
+    {{- end }}
     {{- if .Values.metrics.enabled }}
     - from:
         {{- if .Values.networkPolicy.metricsFrom }}
@@ -75,6 +84,10 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.replicated.keeper.ports.client }}
+    {{- else }}
+    # External coordination endpoints (replicated.externalZookeeper.servers)
+    # are not covered by the generated rules; allow them via
+    # networkPolicy.egress.extraEgress (see docs/production.md).
     {{- end }}
     {{- end }}
     {{- with .Values.networkPolicy.egress.extraTo }}

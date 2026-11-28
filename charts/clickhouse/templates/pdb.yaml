@@ -13,7 +13,7 @@ spec:
   selector:
     matchLabels:
       {{- include "clickhouse.selectorLabels" . | nindent 6 }}
-  {{- if .Values.podDisruptionBudget.minAvailable }}
+  {{- if include "clickhouse.pdbHasMinAvailable" .Values.podDisruptionBudget.minAvailable }}
   minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
   {{- else }}
   maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
@@ -38,7 +38,7 @@ spec:
     matchLabels:
       {{- include "clickhouse.serverSelectorLabels" $root | nindent 6 }}
       helmforge.dev/shard: {{ $shard | quote }}
-  {{- if $root.Values.replicated.podDisruptionBudget.minAvailable }}
+  {{- if include "clickhouse.pdbHasMinAvailable" $root.Values.replicated.podDisruptionBudget.minAvailable }}
   minAvailable: {{ $root.Values.replicated.podDisruptionBudget.minAvailable }}
   {{- else }}
   maxUnavailable: {{ $root.Values.replicated.podDisruptionBudget.maxUnavailable }}
