@@ -60,14 +60,13 @@ app.kubernetes.io/part-of: helmforge
 {{- end -}}
 
 {{- define "clickhouse.workloadSuffixedName" -}}
-{{- /* Like suffixedName but capped so the workload name plus the longest pod
-       ordinal ("-0", "-11", ...) stays within the 63-character hostname
-       limit. Pass the workload's highest pod ordinal (replica count minus
-       one) in "maxOrdinal"; the cap tightens as the ordinal widens. */ -}}
+{{- /* Like suffixedName but capped so the workload name plus a two-digit
+       pod ordinal ("-0" .. "-99") stays within the 63-character hostname
+       limit. The cap is fixed (not derived from replica count) so scaling
+       up or down does not rename the StatefulSet. */ -}}
 {{- $base := .base -}}
 {{- $suffix := .suffix -}}
-{{- $ordinalWidth := len (toString (int (.maxOrdinal | default 0))) -}}
-{{- $cap := int (max 1 (sub 62 $ordinalWidth)) -}}
+{{- $cap := 60 -}}
 {{- $baseMax := int (max 1 (sub $cap (len $suffix))) -}}
 {{- printf "%s%s" ($base | trunc $baseMax | trimSuffix "-") $suffix | trunc $cap | trimSuffix "-" -}}
 {{- end -}}
@@ -144,7 +143,7 @@ default
 
 {{- define "clickhouse.shardStatefulSetName" -}}
 {{- $root := .root -}}
-{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" $root) "suffix" (printf "-shard%d" (.shard | int)) "maxOrdinal" (sub (int (include "clickhouse.replicasPerShard" $root)) 1)) -}}
+{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" $root) "suffix" (printf "-shard%d" (.shard | int))) -}}
 {{- end -}}
 
 {{- define "clickhouse.keeperEnabled" -}}
@@ -152,7 +151,7 @@ default
 {{- end -}}
 
 {{- define "clickhouse.keeperFullname" -}}
-{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" .) "suffix" "-keeper" "maxOrdinal" (sub (int .Values.replicated.keeper.replicaCount) 1)) -}}
+{{- include "clickhouse.workloadSuffixedName" (dict "base" (include "clickhouse.fullname" .) "suffix" "-keeper") -}}
 {{- end -}}
 
 {{- define "clickhouse.keeperHeadlessServiceName" -}}

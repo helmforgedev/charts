@@ -39,6 +39,7 @@ pod selectors, not DNS names:
 
 ```yaml
 networkPolicy:
+  enabled: true
   egress:
     enabled: true
     extraEgress:
