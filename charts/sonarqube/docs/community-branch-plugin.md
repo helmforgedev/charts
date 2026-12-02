@@ -7,7 +7,7 @@ The chart can install the community branch plugin during pod initialization.
 ```yaml
 communityBranchPlugin:
   enabled: true
-  version: "26.4.0"
+  version: "26.11.0"
 ```
 
 When enabled, the chart:
@@ -22,14 +22,14 @@ The default URLs are derived from the configured plugin version. Override them w
 ```yaml
 communityBranchPlugin:
   enabled: true
-  version: "26.4.0"
-  jarUrl: https://artifacts.example.com/sonarqube-community-branch-plugin-26.4.0.jar
+  version: "26.11.0"
+  jarUrl: https://artifacts.example.com/sonarqube-community-branch-plugin-26.11.0.jar
   jarSha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   webappUrl: https://artifacts.example.com/sonarqube-webapp.zip
   webappSha256: abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
 ```
 
-The chart validates plugin `26.4.0` with its default SonarQube image. When
+The chart validates plugin `26.11.0` with its default SonarQube 26.11 image. When
 changing either version, consult the plugin compatibility notes and rerun the
 `ci/plugins.yaml` scenario before deployment.
 

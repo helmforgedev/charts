@@ -23,8 +23,11 @@ tests:
           path: spec.template.spec.automountServiceAccountToken
           value: false
       - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+      - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/library/sonarqube:26.8.0.126808-community
+          value: docker.io/library/sonarqube:26.11.0.134175-community
       - equal:
           path: spec.template.spec.containers[0].securityContext.runAsNonRoot
           value: true
@@ -35,6 +38,24 @@ tests:
   - it: should configure JVM and status probes by default
     template: templates/deployment.yaml
     asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SONAR_WEB_JAVAOPTS
+            value: -Xms1g -Xmx1g
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SONAR_CE_JAVAOPTS
+            value: -Xms2g -Xmx2g
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SONAR_SEARCH_JAVAOPTS
+            value: -Xms1g -Xmx1g
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 5Gi
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -74,6 +95,15 @@ tests:
           content:
             name: SONAR_WEB_PORT
             value: "9100"
+
+  - it: should allow explicitly enabling Kubernetes service links
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
 
   - it: should prefix probes with SonarQube context
     template: templates/deployment.yaml
@@ -210,7 +240,7 @@ tests:
           value: install-plugins
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: sonarqube-community-branch-plugin-26.4.0.jar
+          pattern: sonarqube-community-branch-plugin-26.11.0.jar
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
@@ -276,7 +306,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.4\.0\.jar=web
+          pattern: sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=web
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.4\.0\.jar=ce
+          pattern: sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=ce

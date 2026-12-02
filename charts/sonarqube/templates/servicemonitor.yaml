@@ -1,0 +1,28 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+{{- include "sonarqube.validate" . }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "sonarqube.fullname" . }}
+  labels:
+    {{- include "sonarqube.labels" . | nindent 4 }}
+    app.kubernetes.io/component: monitoring
+    {{- with .Values.metrics.serviceMonitor.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- include "sonarqube.renderAnnotations" (dict "root" . "specific" .Values.metrics.serviceMonitor.annotations) | nindent 2 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "sonarqube.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: sonarqube
+  endpoints:
+    - port: http
+      path: {{ include "sonarqube.probePath" (dict "root" . "path" "/api/monitoring/metrics") | quote }}
+      interval: {{ .Values.metrics.serviceMonitor.interval | quote }}
+      scrapeTimeout: {{ .Values.metrics.serviceMonitor.scrapeTimeout | quote }}
+      bearerTokenSecret:
+        name: {{ include "sonarqube.monitoringSecretName" . }}
+        key: {{ include "sonarqube.monitoringSecretKey" . }}
+{{- end }}

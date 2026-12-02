@@ -107,11 +107,30 @@ When using endpoints that require a system passcode, provide it from a Secret:
 sonarqube:
   existingMonitoringPasscodeSecret: sonarqube-monitoring
   existingMonitoringPasscodeSecretKey: monitoring-passcode
+
+metrics:
+  serviceMonitor:
+    enabled: true
 ```
+
+The ServiceMonitor scrapes `/api/monitoring/metrics` with the same passcode via
+`bearerTokenSecret`. Add `additionalLabels` when the Prometheus installation
+selects ServiceMonitors by label.
+
+## JVM Sizing
+
+The defaults reserve 1 GiB for web, 2 GiB for the compute engine, and 1 GiB for
+search, with a 5 GiB container memory limit. Keep enough headroom for native
+memory and tune `sonarqube.*JavaOpts` together with `resources`.
 
 ## Upgrades
 
 Read SonarSource upgrade notes before changing `image.tag`. Keep plugins compatible with the target SonarQube version, especially when `communityBranchPlugin.enabled=true`.
+
+For the 26.11 line, account for the removed Ruby, Rust, and Scala analyzers and
+the removed `pullRequest` parameter from `api/project_analyses/search`. SonarSource
+also recommends 26.11 over 26.10 and earlier because the release removes affected
+eMudhra certificate authorities from the bundled truststore.
 
 Validate database migrations and restore readiness in a non-production namespace
 before promoting an upgrade.

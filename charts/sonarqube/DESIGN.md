@@ -16,6 +16,8 @@ flowchart LR
   Client[HTTP client] --> Edge[Ingress or Gateway API]
   Edge --> Service[Kubernetes Service]
   Service --> App[SonarQube pod]
+  Prometheus[Prometheus Operator] --> Metrics[ServiceMonitor]
+  Metrics --> Service
   App --> Config[ConfigMap and Secrets]
   App --> Data[(Data PVC)]
   App --> Extensions[(Extensions PVC)]
@@ -35,7 +37,7 @@ controls the client-facing Service port.
 
 The Deployment uses the `Recreate` strategy because a single Community Build
 instance owns local search state and writable directories. The image is pinned to
-`docker.io/library/sonarqube:26.8.0.126808-community`.
+`docker.io/library/sonarqube:26.11.0.134175-community`.
 
 `sonarqube.databaseMode=auto` selects external settings first, then bundled
 PostgreSQL when `postgresql.enabled=true`, and otherwise embedded evaluation.
@@ -53,7 +55,7 @@ remains the official upstream image. Download URLs and optional SHA-256 checksum
 are passed as environment variables, preventing shell interpretation of URL
 characters. A configured checksum is verified before SonarQube starts.
 
-The community branch plugin is pinned independently to `26.4.0`. Enabling it
+The community branch plugin is aligned with the application at `26.11.0`. Enabling it
 downloads both the plugin JAR and patched web application, persists the JAR in the
 extensions volume, and adds the required web and compute-engine Java agents. The
 `ci/plugins.yaml` runtime scenario validates this enabled combination.
@@ -93,6 +95,8 @@ the response to report `UP`. The Helm test and runtime smoke test verify the sam
 product-level API, including the pinned application version and configured
 listener port.
 
+An optional ServiceMonitor exposes the native `/api/monitoring/metrics` endpoint
+to Prometheus Operator using the same monitoring-passcode Secret as SonarQube.
 The chart does not deploy a metrics collector, dashboard, log shipper, or alerting
 rules. Platform operators own collection and alerting for SonarQube, PostgreSQL,
 Kubernetes events, and persistent-volume capacity.
@@ -118,7 +122,8 @@ Kubernetes events, and persistent-volume capacity.
 ## Validation
 
 Unit tests cover database modes, security settings, plugin checksum wiring,
-exposure resources, persistence, Secrets, and custom ports. Runtime scenarios
+native metrics, exposure resources, persistence, Secrets, and custom ports. Runtime scenarios
 exercise embedded, bundled, external-database, plugin, NetworkPolicy, context-path,
 and non-default listener configurations. `scripts/runtime-smoke.mjs` verifies the
-live `/api/system/status` contract rather than relying only on pod readiness.
+live `/api/system/status` contract and authenticated metrics rather than relying
+only on pod readiness.

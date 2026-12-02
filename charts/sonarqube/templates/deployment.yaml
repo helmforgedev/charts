@@ -7,6 +7,7 @@ metadata:
   labels:
     {{- include "sonarqube.labels" . | nindent 4 }}
     app.kubernetes.io/component: sonarqube
+  {{- include "sonarqube.renderAnnotations" (dict "root" . "specific" .Values.annotations) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
@@ -18,8 +19,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/config: {{ include "sonarqube.configData" . | sha256sum }}
+        checksum/secret: {{ include "sonarqube.credentialsPayload" . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -36,6 +37,7 @@ spec:
       {{- end }}
       serviceAccountName: {{ include "sonarqube.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
