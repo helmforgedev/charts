@@ -334,7 +334,8 @@ Operational documents:
 |-----------|-------------|---------|
 | `architecture` | `standalone` or `replication` | `standalone` |
 | `image.repository` | PostgreSQL image repository | `docker.io/library/postgres` |
-| `image.tag` | PostgreSQL image tag | `19.0-trixie` |
+| `image.tag` | PostgreSQL image tag | `18.7-trixie` |
+| `enableServiceLinks` | Enable legacy Kubernetes Service environment variable injection | `false` |
 | `commonAnnotations` | Annotations added to every chart-owned resource | `{}` |
 | `auth.database` | App database created at bootstrap | `app` |
 | `auth.username` | App user created at bootstrap | `app` |
@@ -407,12 +408,20 @@ Verify the feature gate before relying on automatic PVC deletion.
 
 ## Upgrade Notes
 
-PostgreSQL `19.0` is the major release with REPACK and replication improvements. Back up the cluster and
-review the [official PostgreSQL 19.0 release notes](https://www.postgresql.org/docs/release/19.0/)
-before upgrading. When upgrading an existing cluster with persistent data across major PostgreSQL
-releases, migration requires `pg_upgrade`, logical replication, or a logical dump and restore.
-Test extensions, authentication, replication, and application queries in staging. The backup
-CronJob client image is upgraded to the same `19.0-trixie` tag as the server.
+The chart 2.x line uses PostgreSQL `18.7`. This restores the PostgreSQL 18
+default after chart `2.2.2` incorrectly selected PostgreSQL 19 in a patch
+release. Upgrades from chart `2.2.0` or `2.2.1` can remain on the same data
+directory format.
+
+Never downgrade a data directory created or migrated by PostgreSQL 19 to
+PostgreSQL 18. If chart `2.2.2` successfully initialized or migrated your data,
+pin `image.tag` and `backup.images.postgresql.tag` to `19.0-trixie` until you
+adopt the PostgreSQL 19 chart release. Test extensions, authentication,
+replication, and application queries in staging before every database upgrade.
+
+Changing PostgreSQL major versions for a cluster with persistent data requires
+`pg_upgrade`, logical replication, or a logical dump and restore. A Helm upgrade
+alone does not migrate the PostgreSQL data directory.
 
 ## CI scenarios
 

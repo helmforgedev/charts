@@ -32,6 +32,31 @@ tests:
       - isKind:
           of: StatefulSet
 
+  - it: should disable service links by default
+    template: statefulset-primary.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: should disable service links when reused values omit the key
+    template: statefulset-primary.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: should allow service links to be enabled
+    template: statefulset-primary.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+
   - it: should have correct name in standalone mode
     template: statefulset-primary.yaml
     asserts:
@@ -53,7 +78,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/library/postgres:19.0-trixie"
+          value: "docker.io/library/postgres:18.7-trixie"
 
   - it: should have selector labels matching template labels
     template: statefulset-primary.yaml
