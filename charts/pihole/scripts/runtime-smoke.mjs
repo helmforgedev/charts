@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const [context, namespace, release] = process.argv.slice(2);
 assert.ok(context?.startsWith('k3d-helmforge-') && namespace && release,
@@ -43,4 +43,30 @@ const check = [
 ].join('; ');
 kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', check]);
 
-console.log(`PASS: live Pi-hole HTTP ${httpPort} and DNS TCP/UDP ${dnsPort} listener contracts verified.`);
+const exporter = pod.spec.containers.find((candidate) => candidate.name === 'exporter');
+if (exporter) {
+  const authenticationProbe = container.startupProbe?.exec?.command?.[2];
+  assert.match(authenticationProbe ?? '', /\/api\/auth/, 'Metrics must render the authentication startup probe');
+  const rejectedAuthentication = spawnSync(
+    'kubectl',
+    [
+      '--context', context, '-n', namespace, 'exec', pod.metadata.name, '-c', 'pihole', '--',
+      'sh', '-ec', `FTLCONF_webserver_api_password='helmforge-invalid-probe-password'; ${authenticationProbe}`,
+    ],
+    { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  assert.equal(rejectedAuthentication.error, undefined, 'The invalid-credential probe subprocess must complete');
+  assert.equal(rejectedAuthentication.signal, null, 'The invalid-credential probe subprocess must not be signaled');
+  assert.equal(rejectedAuthentication.status, 4, 'The startup probe must reject an invalid Pi-hole credential');
+  kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', authenticationProbe]);
+
+  const metricsPort = exporter.ports.find((port) => port.name === 'metrics')?.containerPort;
+  assert.ok(Number.isInteger(metricsPort), 'The exporter must expose a named metrics port');
+  const metrics = kubectl([
+    'exec', pod.metadata.name, '-c', 'pihole', '--',
+    'curl', '-fsSL', '--max-time', '15', `http://127.0.0.1:${metricsPort}/metrics`,
+  ]);
+  assert.match(metrics, /^pihole_status\{/m, 'The exporter must authenticate and expose Pi-hole metrics');
+}
+
+console.log(`PASS: live Pi-hole HTTP ${httpPort}, DNS TCP/UDP ${dnsPort}, and optional exporter metrics verified.`);

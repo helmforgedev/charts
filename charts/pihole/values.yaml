@@ -21,6 +21,9 @@ commonLabels: {}
 # -- Annotations added to every chart-managed resource (not pod templates)
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -517,9 +520,9 @@ metrics:
     # -- pihole-exporter image repository
     repository: docker.io/ekofr/pihole-exporter
     # -- pihole-exporter image tag
-    tag: v1.2.0
+    tag: v1.4.0
     # -- Immutable multi-architecture image digest
-    digest: "sha256:242c53ef3c24b88fcbe8184390b456d05604bd50de5732ca3fd3eb24395585b3"
+    digest: "sha256:bd849cd5e0f7f89bf38943d7988c5facfd603d9813c4c089fcff8ed121f718bb"
     # -- pihole-exporter pull policy
     pullPolicy: IfNotPresent
 
@@ -535,8 +538,20 @@ metrics:
       cpu: 100m
       memory: 128Mi
 
+  # -- Authenticate against the Pi-hole API before the pod becomes Ready
+  authenticationProbe:
+    enabled: true
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    timeoutSeconds: 10
+    failureThreshold: 60
+
   securityContext:
     allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
     capabilities:
       drop:
         - ALL

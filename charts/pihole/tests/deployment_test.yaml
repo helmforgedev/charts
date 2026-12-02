@@ -16,6 +16,18 @@ tests:
       - equal:
           path: metadata.name
           value: test-pihole
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: should allow service links to be enabled explicitly
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
 
   - it: should apply common annotations to Deployment metadata only
     template: templates/deployment.yaml
@@ -480,13 +492,60 @@ tests:
           value: exporter
       - equal:
           path: spec.template.spec.containers[1].image
-          value: "docker.io/ekofr/pihole-exporter:v1.2.0@sha256:242c53ef3c24b88fcbe8184390b456d05604bd50de5732ca3fd3eb24395585b3"
+          value: "docker.io/ekofr/pihole-exporter:v1.4.0@sha256:bd849cd5e0f7f89bf38943d7988c5facfd603d9813c4c089fcff8ed121f718bb"
+      - equal:
+          path: spec.template.spec.containers[1].env[1].value
+          value: "80"
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.exec.command[0]
+          value: /bin/sh
+      - matchRegex:
+          path: spec.template.spec.containers[0].startupProbe.exec.command[2]
+          pattern: "/api/auth"
+      - isNull:
+          path: spec.template.spec.containers[1].startupProbe
       - equal:
           path: spec.template.spec.containers[1].resources.requests.cpu
           value: 25m
       - equal:
           path: spec.template.spec.containers[1].resources.limits.memory
           value: 128Mi
+
+  - it: should make exporter startup authentication configurable
+    template: templates/deployment.yaml
+    set:
+      metrics.enabled: true
+      containerPorts.http: 8080
+      metrics.authenticationProbe.initialDelaySeconds: 3
+      metrics.authenticationProbe.periodSeconds: 7
+      metrics.authenticationProbe.timeoutSeconds: 9
+      metrics.authenticationProbe.failureThreshold: 11
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].env[1].value
+          value: "8080"
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.initialDelaySeconds
+          value: 3
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.periodSeconds
+          value: 7
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.timeoutSeconds
+          value: 9
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.failureThreshold
+          value: 11
+
+  - it: should fall back to the web startup probe when metrics authentication probing is disabled
+    template: templates/deployment.yaml
+    set:
+      metrics.enabled: true
+      metrics.authenticationProbe.enabled: false
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /admin/
 
   - it: should not render metrics sidecar by default
     template: templates/deployment.yaml

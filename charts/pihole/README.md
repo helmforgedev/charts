@@ -271,9 +271,11 @@ when the Pi-hole listeners must be restricted.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `metrics.enabled` | `false` | Enable pihole-exporter sidecar |
-| `metrics.image.tag` | `v1.2.0` | pihole-exporter version |
+| `metrics.image.tag` | `v1.4.0` | pihole-exporter version |
 | `metrics.port` | `9617` | Metrics port |
 | `metrics.resources` | requests `25m/64Mi`, limits `100m/128Mi` | Resources for the pihole-exporter sidecar |
+| `metrics.authenticationProbe.enabled` | `true` | Keep the pod unready until the Pi-hole API accepts the configured Secret |
+| `metrics.authenticationProbe.failureThreshold` | `60` | Maximum failed authentication checks before restarting Pi-hole |
 | `metrics.serviceMonitor.enabled` | `false` | Create ServiceMonitor |
 | `metrics.serviceMonitor.interval` | `30s` | Scrape interval |
 
