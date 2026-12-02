@@ -214,6 +214,31 @@ metrics:
     interval: 30s
     # -- Prometheus scrape timeout.
     scrapeTimeout: 10s
+    # -- ServiceMonitor authentication field. Use bearerTokenSecret only with legacy Prometheus Operator CRDs.
+    authenticationMode: authorization
+
+sysctl:
+  # -- Configure Elasticsearch host sysctls from a privileged init container. Prefer node-pool or DaemonSet configuration when available.
+  enabled: false
+  image:
+    # -- Official image repository containing the sysctl applet.
+    repository: docker.io/library/busybox
+    # -- Pinned sysctl init container image tag.
+    tag: "1.37"
+    # -- Sysctl init container image pull policy.
+    pullPolicy: IfNotPresent
+  # -- Minimum vm.max_map_count value enforced on the Kubernetes node.
+  vmMaxMapCount: 524288
+  # -- Minimum fs.file-max value enforced on the Kubernetes node.
+  fsFileMax: 131072
+  # -- Resources for the sysctl init container.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
 
 waitForDatabase:
   # -- Wait for bundled PostgreSQL TCP readiness before starting SonarQube.
@@ -273,6 +298,26 @@ persistence:
       - ReadWriteOnce
     # -- Size for logs PVC.
     size: 5Gi
+
+emptyDir:
+  data:
+    # -- Size limit for the data emptyDir when persistence.data.enabled=false. Empty leaves it unbounded.
+    sizeLimit: ""
+  extensions:
+    # -- Size limit for the extensions emptyDir when persistence.extensions.enabled=false. Empty leaves it unbounded.
+    sizeLimit: ""
+  logs:
+    # -- Size limit for the logs emptyDir when persistence.logs.enabled=false. Empty leaves it unbounded.
+    sizeLimit: ""
+  temp:
+    # -- Size limit for /opt/sonarqube/temp. Empty leaves it unbounded.
+    sizeLimit: ""
+  tmp:
+    # -- Size limit for /tmp. Empty leaves it unbounded.
+    sizeLimit: ""
+  webapp:
+    # -- Size limit for the Community Branch Plugin webapp emptyDir. Empty leaves it unbounded.
+    sizeLimit: ""
 
 ingress:
   # -- Render a Kubernetes Ingress.
@@ -386,6 +431,9 @@ readinessProbe:
   enabled: true
   # -- Readiness probe HTTP path.
   path: /api/system/status
+  # -- SonarQube system statuses accepted as ready. Add DB_MIGRATION_NEEDED and DB_MIGRATION_RUNNING to expose the maintenance page during upgrades.
+  acceptedStatuses:
+    - UP
   initialDelaySeconds: 60
   periodSeconds: 15
   timeoutSeconds: 5

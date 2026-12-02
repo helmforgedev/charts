@@ -70,11 +70,20 @@ tests:
           path: spec.template.spec.containers[0].startupProbe.httpGet.path
           value: /api/system/status
       - equal:
-          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
-          value: /api/system/status
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[0]
+          value: sh
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: 'test .*status.* != "DOWN"'
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: "curl -fsS"
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: 'grep -Eq.*[{].*[}]'
       - matchRegex:
           path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
-          pattern: 'grep -q ''"status":"UP"'''
+          pattern: 'UP[)] exit 0'
       - matchRegex:
           path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
           pattern: "curl -fsS"
@@ -114,11 +123,14 @@ tests:
           path: spec.template.spec.containers[0].startupProbe.httpGet.path
           value: /sonar/api/system/status
       - equal:
-          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
-          value: /sonar/api/system/status
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[0]
+          value: sh
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: 'http://127\.0\.0\.1:\$\{SONAR_WEB_PORT\}/sonar/api/system/status'
       - matchRegex:
           path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
-          pattern: "http://127\\.0\\.0\\.1:\\$\\{SONAR_WEB_PORT\\}/sonar/api/system/status"
+          pattern: 'http://127\.0\.0\.1:\$\{SONAR_WEB_PORT\}/sonar/api/system/status'
 
   - it: should not duplicate context when probe path already includes it
     template: templates/deployment.yaml
@@ -129,6 +141,94 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].startupProbe.httpGet.path
           value: /sonar/api/system/status
+
+  - it: should accept explicitly configured database migration readiness statuses
+    template: templates/deployment.yaml
+    set:
+      readinessProbe.acceptedStatuses:
+        - UP
+        - DB_MIGRATION_NEEDED
+        - DB_MIGRATION_RUNNING
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
+          pattern: 'UP[|]DB_MIGRATION_NEEDED[|]DB_MIGRATION_RUNNING[)] exit 0'
+
+  - it: should render the opt-in privileged sysctl init container
+    template: templates/deployment.yaml
+    set:
+      sysctl.enabled: true
+      sysctl.vmMaxMapCount: 600000
+      sysctl.fsFileMax: 200000
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: configure-sysctl
+      - equal:
+          path: spec.template.metadata.annotations["helmforge.dev/privileged-init-containers"]
+          value: configure-sysctl
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: docker.io/library/busybox:1.37
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.privileged
+          value: true
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 0
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: 'ensure_minimum vm[.]max_map_count 600000'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: 'ensure_minimum fs[.]file-max 200000'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: 'flock -x 9'
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: sysctl-lock
+            mountPath: /var/lock/helmforge
+      - equal:
+          path: spec.template.spec.volumes[6].hostPath.path
+          value: /var/lock/helmforge
+      - equal:
+          path: spec.template.spec.volumes[6].hostPath.type
+          value: DirectoryOrCreate
+
+  - it: should apply independent limits to every emptyDir volume
+    template: templates/deployment.yaml
+    set:
+      persistence.data.enabled: false
+      persistence.extensions.enabled: false
+      persistence.logs.enabled: false
+      communityBranchPlugin.enabled: true
+      emptyDir.data.sizeLimit: 20Gi
+      emptyDir.extensions.sizeLimit: 3Gi
+      emptyDir.logs.sizeLimit: 2Gi
+      emptyDir.temp.sizeLimit: 1Gi
+      emptyDir.tmp.sizeLimit: 512Mi
+      emptyDir.webapp.sizeLimit: 256Mi
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].emptyDir.sizeLimit
+          value: 20Gi
+      - equal:
+          path: spec.template.spec.volumes[1].emptyDir.sizeLimit
+          value: 3Gi
+      - equal:
+          path: spec.template.spec.volumes[2].emptyDir.sizeLimit
+          value: 2Gi
+      - equal:
+          path: spec.template.spec.volumes[3].emptyDir.sizeLimit
+          value: 1Gi
+      - equal:
+          path: spec.template.spec.volumes[4].emptyDir.sizeLimit
+          value: 512Mi
+      - equal:
+          path: spec.template.spec.volumes[6].emptyDir.sizeLimit
+          value: 256Mi
 
   - it: should reference external database credentials from generated Secret
     template: templates/deployment.yaml
@@ -256,10 +356,10 @@ tests:
           pattern: 'sha256sum -c -'
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: 'temporary="\$\{destination\}\.download"'
+          pattern: 'temporary=.*destination.*[.]download'
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: 'mv -f "\$\{temporary\}" "\$\{destination\}"'
+          pattern: 'mv -f .*temporary.*destination'
       - notMatchRegex:
           path: spec.template.spec.initContainers[0].args[0]
           pattern: 'token=[$]value'
@@ -268,7 +368,7 @@ tests:
           pattern: "rm -f /extensions/plugins/sonarqube-community-branch-plugin-\\*.jar"
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: 'chmod g=u "\$\{branch_plugin\}"'
+          pattern: 'chmod g=u .*branch_plugin'
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
           pattern: "find /web -mindepth 1 -exec chmod g=u"
@@ -322,7 +422,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=web
+          pattern: sonar[.]web[.]javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26[.]11[.]0[.]jar=web
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=ce
+          pattern: sonar[.]ce[.]javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26[.]11[.]0[.]jar=ce

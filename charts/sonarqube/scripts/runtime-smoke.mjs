@@ -30,6 +30,40 @@ assert.ok(container, 'SonarQube container not found');
 assert.match(container.image, /:26\.11\.0\.134175-community$/);
 assert.equal(pod.spec.enableServiceLinks, false, 'enableServiceLinks must default to false');
 
+const expectProductionHardening = pod.metadata.labels?.['helmforge.dev/runtime-expect-production-hardening'] === 'true';
+if (expectProductionHardening) {
+  const sysctlContainer = pod.spec.initContainers?.find((item) => item.name === 'configure-sysctl');
+  assert.ok(sysctlContainer, 'configure-sysctl init container not found');
+  assert.equal(sysctlContainer.securityContext?.privileged, true);
+  assert.equal(sysctlContainer.securityContext?.runAsUser, 0);
+  assert.match(sysctlContainer.args?.[0] ?? '', /flock -x 9/);
+  assert.ok(
+    sysctlContainer.volumeMounts?.some(
+      (item) => item.name === 'sysctl-lock' && item.mountPath === '/var/lock/helmforge',
+    ),
+    'configure-sysctl node lock mount not found',
+  );
+  const sysctlLock = pod.spec.volumes?.find((item) => item.name === 'sysctl-lock');
+  assert.equal(sysctlLock?.hostPath?.path, '/var/lock/helmforge');
+  assert.equal(sysctlLock?.hostPath?.type, 'DirectoryOrCreate');
+  const sysctlStatus = pod.status.initContainerStatuses?.find((item) => item.name === 'configure-sysctl');
+  assert.equal(sysctlStatus?.state?.terminated?.exitCode, 0, 'configure-sysctl did not complete successfully');
+  const expectedSizeLimits = {
+    data: '10Gi',
+    extensions: '5Gi',
+    logs: '2Gi',
+    temp: '1Gi',
+    tmp: '512Mi',
+  };
+  for (const [name, sizeLimit] of Object.entries(expectedSizeLimits)) {
+    const volume = pod.spec.volumes?.find((item) => item.name === name);
+    assert.equal(volume?.emptyDir?.sizeLimit, sizeLimit, `${name} emptyDir sizeLimit mismatch`);
+  }
+  assert.match(container.livenessProbe?.exec?.command?.[2] ?? '', /status.*DOWN/s);
+  assert.match(container.readinessProbe?.exec?.command?.[2] ?? '', /DB_MIGRATION_NEEDED/);
+  assert.match(container.readinessProbe?.exec?.command?.[2] ?? '', /DB_MIGRATION_RUNNING/);
+}
+
 const httpContainerPort = container.ports?.find((port) => port.name === 'http')?.containerPort;
 const webPort = container.env?.find((entry) => entry.name === 'SONAR_WEB_PORT')?.value;
 assert.equal(webPort, String(httpContainerPort), 'SONAR_WEB_PORT must match the named HTTP container port');
@@ -100,8 +134,9 @@ if (serviceMonitor) {
   const endpoint = serviceMonitor.spec.endpoints?.[0];
   assert.equal(endpoint?.path, `${contextPath}/api/monitoring/metrics`);
   assert.equal(endpoint?.port, 'http');
-  const passcodeRef = endpoint?.bearerTokenSecret;
-  assert.ok(passcodeRef?.name && passcodeRef?.key, 'ServiceMonitor bearerTokenSecret is incomplete');
+  const passcodeRef = endpoint?.authorization?.credentials ?? endpoint?.bearerTokenSecret;
+  assert.equal(endpoint?.authorization?.type ?? 'Bearer', 'Bearer');
+  assert.ok(passcodeRef?.name && passcodeRef?.key, 'ServiceMonitor authentication Secret reference is incomplete');
   const monitoringSecret = JSON.parse(kubectl(['get', 'secret', passcodeRef.name, '-o', 'json']));
   const encodedPasscode = monitoringSecret.data?.[passcodeRef.key];
   assert.ok(encodedPasscode, 'Monitoring passcode key is missing from Secret');

@@ -47,6 +47,59 @@ SonarQube embeds Elasticsearch. Production nodes must satisfy the SonarQube host
 
 Keep `sonarqube.esBootstrapChecksDisable=true` only for disposable local environments.
 
+Prefer configuring these values in the node pool or through a platform-owned
+DaemonSet. This keeps node initialization independent of application scheduling.
+For managed autoscaled nodes where that is not available, the chart provides an
+explicit fallback:
+
+```yaml
+sonarqube:
+  esBootstrapChecksDisable: false
+
+sysctl:
+  enabled: true
+  vmMaxMapCount: 524288
+  fsFileMax: 131072
+```
+
+The init container is privileged because both sysctls affect the node kernel.
+It only raises values that are below the configured minimum and never lowers an
+existing node setting. A node-local lock under `/var/lock/helmforge` serializes
+concurrent chart releases before they read or write either value. The chart
+creates this directory through a `hostPath` volume. Enabling the fallback is
+incompatible with namespaces that enforce the Restricted or Baseline Pod
+Security Standards without privileged and `hostPath` exceptions.
+
+## Ephemeral Storage
+
+When persistence is disabled, bound every writable `emptyDir` independently:
+
+```yaml
+persistence:
+  data:
+    enabled: false
+  extensions:
+    enabled: false
+
+emptyDir:
+  data:
+    sizeLimit: 50Gi
+  extensions:
+    sizeLimit: 5Gi
+  logs:
+    sizeLimit: 2Gi
+  temp:
+    sizeLimit: 1Gi
+  tmp:
+    sizeLimit: 512Mi
+  webapp:
+    sizeLimit: 256Mi
+```
+
+`emptyDir.sizeLimit` controls eviction accounting for each volume. Keep the
+container `ephemeral-storage` request and limit aligned with the aggregate volume
+budget and expected image writable-layer usage.
+
 ## Persistence
 
 Keep the SonarQube data and extensions volumes persistent:
@@ -114,8 +167,30 @@ metrics:
 ```
 
 The ServiceMonitor scrapes `/api/monitoring/metrics` with the same passcode via
-`bearerTokenSecret`. Add `additionalLabels` when the Prometheus installation
-selects ServiceMonitors by label.
+the Bearer scheme and `authorization.credentials`. The native endpoint accepts
+the SonarQube system passcode as a Bearer token. Add `additionalLabels` when the
+Prometheus installation selects ServiceMonitors by label. For an older
+Prometheus Operator CRD, set `authenticationMode: bearerTokenSecret`; that field
+is deprecated upstream and is retained only as an explicit compatibility mode.
+
+## Probe Semantics
+
+The liveness probe reads `/api/system/status`. Transport errors, malformed
+responses, and `DOWN` fail the probe; transitional statuses do not trigger a
+restart. Readiness accepts only `UP` by default. To keep the SonarQube maintenance
+page reachable while an operator performs a database migration, opt in to the
+migration statuses:
+
+```yaml
+readinessProbe:
+  acceptedStatuses:
+    - UP
+    - DB_MIGRATION_NEEDED
+    - DB_MIGRATION_RUNNING
+```
+
+This exposes the pod through the Service during migration; it does not start the
+database migration automatically.
 
 ## JVM Sizing
 

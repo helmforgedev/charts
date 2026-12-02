@@ -1,5 +1,9 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
 {{- include "sonarqube.validate" . }}
+{{- $podAnnotations := deepCopy .Values.podAnnotations }}
+{{- if .Values.sysctl.enabled }}
+{{- $_ := set $podAnnotations "helmforge.dev/privileged-init-containers" "configure-sysctl" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,7 +25,7 @@ spec:
       annotations:
         checksum/config: {{ include "sonarqube.configData" . | sha256sum }}
         checksum/secret: {{ include "sonarqube.credentialsPayload" . | sha256sum }}
-        {{- with .Values.podAnnotations }}
+        {{- with $podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
@@ -44,8 +48,48 @@ spec:
       {{- end }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- $databaseMode := include "sonarqube.databaseMode" . }}
-      {{- if or (and .Values.waitForDatabase.enabled (eq $databaseMode "postgresql")) .Values.plugins.enabled .Values.communityBranchPlugin.enabled .Values.extraInitContainers }}
+      {{- if or .Values.sysctl.enabled (and .Values.waitForDatabase.enabled (eq $databaseMode "postgresql")) .Values.plugins.enabled .Values.communityBranchPlugin.enabled .Values.extraInitContainers }}
       initContainers:
+        {{- if .Values.sysctl.enabled }}
+        - name: configure-sysctl
+          image: "{{ .Values.sysctl.image.repository }}:{{ .Values.sysctl.image.tag }}"
+          imagePullPolicy: {{ .Values.sysctl.image.pullPolicy }}
+          command: ["sh", "-ec"]
+          args:
+            - |
+              exec 9>/var/lock/helmforge/sonarqube-sysctl.lock
+              flock -x 9
+              ensure_minimum() {
+                key="$1"
+                minimum="$2"
+                current="$(sysctl -n "${key}")"
+                case "${current}" in
+                  ''|*[!0-9]*)
+                    echo "Unable to read numeric sysctl ${key}: ${current}" >&2
+                    exit 1
+                    ;;
+                esac
+                if [ "${current}" -lt "${minimum}" ]; then
+                  sysctl -w "${key}=${minimum}"
+                else
+                  echo "${key}=${current} already satisfies minimum ${minimum}"
+                fi
+              }
+              ensure_minimum vm.max_map_count {{ .Values.sysctl.vmMaxMapCount }}
+              ensure_minimum fs.file-max {{ .Values.sysctl.fsFileMax }}
+          volumeMounts:
+            - name: sysctl-lock
+              mountPath: /var/lock/helmforge
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            runAsNonRoot: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            {{- toYaml .Values.sysctl.resources | nindent 12 }}
+        {{- end }}
         {{- if and .Values.waitForDatabase.enabled (eq $databaseMode "postgresql") }}
         - name: wait-for-database
           image: "{{ .Values.waitForDatabase.image.repository }}:{{ .Values.waitForDatabase.image.tag }}"
@@ -216,9 +260,16 @@ spec:
           {{- end }}
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
-            httpGet:
-              path: {{ include "sonarqube.probePath" (dict "root" . "path" .Values.livenessProbe.path) | quote }}
-              port: http
+            exec:
+              command:
+                - sh
+                - -ec
+                - |
+                  response="$(curl -fsS "http://127.0.0.1:${SONAR_WEB_PORT}{{ include "sonarqube.probePath" (dict "root" . "path" .Values.livenessProbe.path) }}")"
+                  printf '%s\n' "${response}" | grep -Eq '^[[:space:]]*\{.*\}[[:space:]]*$'
+                  status="$(printf '%s\n' "${response}" | sed -n 's/.*"status"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+                  test -n "${status}"
+                  test "${status}" != "DOWN"
             initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
@@ -231,7 +282,14 @@ spec:
                 - sh
                 - -ec
                 - |
-                  curl -fsS "http://127.0.0.1:${SONAR_WEB_PORT}{{ include "sonarqube.probePath" (dict "root" . "path" .Values.readinessProbe.path) }}" | grep -q '"status":"UP"'
+                  response="$(curl -fsS "http://127.0.0.1:${SONAR_WEB_PORT}{{ include "sonarqube.probePath" (dict "root" . "path" .Values.readinessProbe.path) }}")"
+                  printf '%s\n' "${response}" | grep -Eq '^[[:space:]]*\{.*\}[[:space:]]*$'
+                  status="$(printf '%s\n' "${response}" | sed -n 's/.*"status"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+                  test -n "${status}"
+                  case "${status}" in
+                    {{ join "|" .Values.readinessProbe.acceptedStatuses }}) exit 0 ;;
+                    *) exit 1 ;;
+                  esac
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
@@ -270,26 +328,51 @@ spec:
           persistentVolumeClaim:
             claimName: {{ include "sonarqube.dataClaimName" . }}
           {{- else }}
+          {{- if .Values.emptyDir.data.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.data.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
+          {{- end }}
           {{- end }}
         - name: extensions
           {{- if .Values.persistence.extensions.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "sonarqube.extensionsClaimName" . }}
           {{- else }}
+          {{- if .Values.emptyDir.extensions.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.extensions.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
+          {{- end }}
           {{- end }}
         - name: logs
           {{- if .Values.persistence.logs.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "sonarqube.logsClaimName" . }}
           {{- else }}
+          {{- if .Values.emptyDir.logs.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.logs.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
           {{- end }}
+          {{- end }}
         - name: temp
+          {{- if .Values.emptyDir.temp.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.temp.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
+          {{- end }}
         - name: tmp
+          {{- if .Values.emptyDir.tmp.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.tmp.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
+          {{- end }}
         - name: config
           configMap:
             name: {{ include "sonarqube.configMapName" . }}
@@ -298,7 +381,18 @@ spec:
                 path: sonar.properties
         {{- if .Values.communityBranchPlugin.enabled }}
         - name: webapp
+          {{- if .Values.emptyDir.webapp.sizeLimit }}
+          emptyDir:
+            sizeLimit: {{ .Values.emptyDir.webapp.sizeLimit | quote }}
+          {{- else }}
           emptyDir: {}
+          {{- end }}
+        {{- end }}
+        {{- if .Values.sysctl.enabled }}
+        - name: sysctl-lock
+          hostPath:
+            path: /var/lock/helmforge
+            type: DirectoryOrCreate
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
