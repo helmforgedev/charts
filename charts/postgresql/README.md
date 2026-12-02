@@ -334,7 +334,7 @@ Operational documents:
 |-----------|-------------|---------|
 | `architecture` | `standalone` or `replication` | `standalone` |
 | `image.repository` | PostgreSQL image repository | `docker.io/library/postgres` |
-| `image.tag` | PostgreSQL image tag | `18.7-trixie` |
+| `image.tag` | PostgreSQL image tag | `19.0-trixie` |
 | `enableServiceLinks` | Enable legacy Kubernetes Service environment variable injection | `false` |
 | `commonAnnotations` | Annotations added to every chart-owned resource | `{}` |
 | `auth.database` | App database created at bootstrap | `app` |
@@ -408,20 +408,20 @@ Verify the feature gate before relying on automatic PVC deletion.
 
 ## Upgrade Notes
 
-The chart 2.x line uses PostgreSQL `18.7`. This restores the PostgreSQL 18
-default after chart `2.2.2` incorrectly selected PostgreSQL 19 in a patch
-release. Upgrades from chart `2.2.0` or `2.2.1` can remain on the same data
-directory format.
+Chart 3.x upgrades PostgreSQL from `18.7` to `19.0`. PostgreSQL major versions
+use incompatible data-directory formats, so a Helm upgrade cannot migrate an
+existing PostgreSQL 18 PVC in place.
 
-Never downgrade a data directory created or migrated by PostgreSQL 19 to
-PostgreSQL 18. If chart `2.2.2` successfully initialized or migrated your data,
-pin `image.tag` and `backup.images.postgresql.tag` to `19.0-trixie` until you
-adopt the PostgreSQL 19 chart release. Test extensions, authentication,
-replication, and application queries in staging before every database upgrade.
+Back up the source database and follow the tested logical dump-and-restore
+procedure in [Migrating from PostgreSQL 18 to 19](docs/migration-18-to-19.md)
+before directing applications to PostgreSQL 19. The migration test installs the
+last 2.x release, writes deterministic data, restores it into the current chart,
+and verifies both the retained rows and the PostgreSQL 19 server version.
 
-Changing PostgreSQL major versions for a cluster with persistent data requires
-`pg_upgrade`, logical replication, or a logical dump and restore. A Helm upgrade
-alone does not migrate the PostgreSQL data directory.
+Never attach a PostgreSQL 18 data directory directly to PostgreSQL 19, and never
+downgrade a PostgreSQL 19 data directory to PostgreSQL 18. Test extensions,
+authentication, replication, backup restore, and application queries in a
+staging environment before every production migration.
 
 ## CI scenarios
 
