@@ -2,6 +2,7 @@
 name: Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -39,7 +40,11 @@ jobs:
         run: |
           set -euo pipefail
           # Validate the full PR, including after a rebase or force-push.
-          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_SHA=$(git merge-base HEAD origin/main)
+          fi
           CHANGED_FILES=$(git diff --name-only "$BASE_SHA" HEAD -- charts/)
 
           CHANGED_DIRS=$(printf '%s\n' "$CHANGED_FILES" \
