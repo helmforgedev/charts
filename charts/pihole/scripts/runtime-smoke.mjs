@@ -55,7 +55,9 @@ if (exporter) {
     ],
     { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] },
   );
-  assert.notEqual(rejectedAuthentication.status, 0, 'The startup probe must reject an invalid Pi-hole credential');
+  assert.equal(rejectedAuthentication.error, undefined, 'The invalid-credential probe subprocess must complete');
+  assert.equal(rejectedAuthentication.signal, null, 'The invalid-credential probe subprocess must not be signaled');
+  assert.equal(rejectedAuthentication.status, 4, 'The startup probe must reject an invalid Pi-hole credential');
   kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', authenticationProbe]);
 
   const metricsPort = exporter.ports.find((port) => port.name === 'metrics')?.containerPort;
