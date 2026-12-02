@@ -99,7 +99,7 @@ Production hardening uses opt-in controls:
 - fencing
 - Patroni, repmgr, or operator-like orchestration
 - bundled PgBouncer or Pgpool
-- major version migration automation
+- in-place or automatic major version migration
 - PITR controller logic
 - backup controller logic inside the chart
 
@@ -142,6 +142,7 @@ backup freshness, restore testing, and certificate or credential expiry.
 - replication uses a fixed primary and does not automate promotion, fencing, failback, or split-brain prevention
 - the built-in backup CronJob creates logical dumps but does not provide continuous archiving or point-in-time recovery
 - replication slots can retain WAL until storage is exhausted unless operators configure limits and alerts
-- major PostgreSQL upgrades and storage-class migrations require an external migration plan
+- major PostgreSQL upgrades and storage-class migrations require an operator-executed migration plan; the chart
+  documents and tests the PostgreSQL 18 to 19 logical dump-and-restore baseline
 - TLS certificates and database credentials are not issued or rotated automatically by this chart
 - connection pooling and automatic read/write routing require separate platform components
