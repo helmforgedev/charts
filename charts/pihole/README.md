@@ -274,8 +274,8 @@ when the Pi-hole listeners must be restricted.
 | `metrics.image.tag` | `v1.4.0` | pihole-exporter version |
 | `metrics.port` | `9617` | Metrics port |
 | `metrics.resources` | requests `25m/64Mi`, limits `100m/128Mi` | Resources for the pihole-exporter sidecar |
-| `metrics.startupProbe.enabled` | `true` | Keep the pod unready until the exporter authenticates and returns metrics |
-| `metrics.startupProbe.failureThreshold` | `60` | Maximum failed startup checks before restarting the exporter |
+| `metrics.authenticationProbe.enabled` | `true` | Keep the pod unready until the Pi-hole API accepts the configured Secret |
+| `metrics.authenticationProbe.failureThreshold` | `60` | Maximum failed authentication checks before restarting Pi-hole |
 | `metrics.serviceMonitor.enabled` | `false` | Create ServiceMonitor |
 | `metrics.serviceMonitor.interval` | `30s` | Scrape interval |
 

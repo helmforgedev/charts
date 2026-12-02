@@ -497,11 +497,13 @@ tests:
           path: spec.template.spec.containers[1].env[1].value
           value: "80"
       - equal:
-          path: spec.template.spec.containers[1].startupProbe.httpGet.path
-          value: /metrics
-      - equal:
-          path: spec.template.spec.containers[1].startupProbe.httpGet.port
-          value: metrics
+          path: spec.template.spec.containers[0].startupProbe.exec.command[0]
+          value: /bin/sh
+      - matchRegex:
+          path: spec.template.spec.containers[0].startupProbe.exec.command[2]
+          pattern: "/api/auth"
+      - isNull:
+          path: spec.template.spec.containers[1].startupProbe
       - equal:
           path: spec.template.spec.containers[1].resources.requests.cpu
           value: 25m
@@ -514,26 +516,36 @@ tests:
     set:
       metrics.enabled: true
       containerPorts.http: 8080
-      metrics.startupProbe.initialDelaySeconds: 3
-      metrics.startupProbe.periodSeconds: 7
-      metrics.startupProbe.timeoutSeconds: 9
-      metrics.startupProbe.failureThreshold: 11
+      metrics.authenticationProbe.initialDelaySeconds: 3
+      metrics.authenticationProbe.periodSeconds: 7
+      metrics.authenticationProbe.timeoutSeconds: 9
+      metrics.authenticationProbe.failureThreshold: 11
     asserts:
       - equal:
           path: spec.template.spec.containers[1].env[1].value
           value: "8080"
       - equal:
-          path: spec.template.spec.containers[1].startupProbe.initialDelaySeconds
+          path: spec.template.spec.containers[0].startupProbe.initialDelaySeconds
           value: 3
       - equal:
-          path: spec.template.spec.containers[1].startupProbe.periodSeconds
+          path: spec.template.spec.containers[0].startupProbe.periodSeconds
           value: 7
       - equal:
-          path: spec.template.spec.containers[1].startupProbe.timeoutSeconds
+          path: spec.template.spec.containers[0].startupProbe.timeoutSeconds
           value: 9
       - equal:
-          path: spec.template.spec.containers[1].startupProbe.failureThreshold
+          path: spec.template.spec.containers[0].startupProbe.failureThreshold
           value: 11
+
+  - it: should fall back to the web startup probe when metrics authentication probing is disabled
+    template: templates/deployment.yaml
+    set:
+      metrics.enabled: true
+      metrics.authenticationProbe.enabled: false
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /admin/
 
   - it: should not render metrics sidecar by default
     template: templates/deployment.yaml

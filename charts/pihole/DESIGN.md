@@ -131,9 +131,10 @@ threshold to allow gravity downloads and first-boot initialization.
 
 Prometheus metrics are optional through the `pihole-exporter` sidecar. When
 enabled, the chart exposes a metrics port on the web service and can render a
-ServiceMonitor for Prometheus Operator. The exporter startup probe calls
-`/metrics`, so the pod cannot become Ready until the exporter reaches Pi-hole,
-authenticates with the configured Secret, and returns a successful collection.
+ServiceMonitor for Prometheus Operator. The Pi-hole startup probe authenticates
+against `/api/auth` with the same Secret used by the exporter. The pod cannot
+become Ready until the API accepts that credential; runtime validation then
+requires the exporter to return live metrics.
 
 Container logs, HTTP probes, the live DNS query runtime smoke, and optional
 Prometheus metrics are the supported signals. The chart does not provision a

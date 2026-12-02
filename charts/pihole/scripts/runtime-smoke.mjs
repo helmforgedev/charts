@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const [context, namespace, release] = process.argv.slice(2);
 assert.ok(context?.startsWith('k3d-helmforge-') && namespace && release,
@@ -45,6 +45,19 @@ kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', check]);
 
 const exporter = pod.spec.containers.find((candidate) => candidate.name === 'exporter');
 if (exporter) {
+  const authenticationProbe = container.startupProbe?.exec?.command?.[2];
+  assert.match(authenticationProbe ?? '', /\/api\/auth/, 'Metrics must render the authentication startup probe');
+  const rejectedAuthentication = spawnSync(
+    'kubectl',
+    [
+      '--context', context, '-n', namespace, 'exec', pod.metadata.name, '-c', 'pihole', '--',
+      'sh', '-ec', `FTLCONF_webserver_api_password='helmforge-invalid-probe-password'; ${authenticationProbe}`,
+    ],
+    { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  assert.notEqual(rejectedAuthentication.status, 0, 'The startup probe must reject an invalid Pi-hole credential');
+  kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', authenticationProbe]);
+
   const metricsPort = exporter.ports.find((port) => port.name === 'metrics')?.containerPort;
   assert.ok(Number.isInteger(metricsPort), 'The exporter must expose a named metrics port');
   const metrics = kubectl([

@@ -243,7 +243,24 @@ spec:
               containerPort: 67
               protocol: UDP
             {{- end }}
-          {{- if .Values.startupProbe.enabled }}
+          {{- if and .Values.metrics.enabled .Values.metrics.authenticationProbe.enabled }}
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  payload="$(jq -cn --arg password "$FTLCONF_webserver_api_password" '{password:$password}')"
+                  curl -fsS --max-time {{ .Values.metrics.authenticationProbe.timeoutSeconds }} \
+                    -H 'Content-Type: application/json' \
+                    --data-binary "$payload" \
+                    "http://127.0.0.1:{{ .Values.containerPorts.http }}/api/auth" \
+                    | jq -e '.session.valid == true' >/dev/null
+            initialDelaySeconds: {{ .Values.metrics.authenticationProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.metrics.authenticationProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.metrics.authenticationProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.metrics.authenticationProbe.failureThreshold }}
+          {{- else if .Values.startupProbe.enabled }}
           startupProbe:
             httpGet:
               path: /admin/
@@ -329,16 +346,6 @@ spec:
             - name: metrics
               containerPort: {{ .Values.metrics.port }}
               protocol: TCP
-          {{- if .Values.metrics.startupProbe.enabled }}
-          startupProbe:
-            httpGet:
-              path: /metrics
-              port: metrics
-            initialDelaySeconds: {{ .Values.metrics.startupProbe.initialDelaySeconds }}
-            periodSeconds: {{ .Values.metrics.startupProbe.periodSeconds }}
-            timeoutSeconds: {{ .Values.metrics.startupProbe.timeoutSeconds }}
-            failureThreshold: {{ .Values.metrics.startupProbe.failureThreshold }}
-          {{- end }}
           {{- with .Values.metrics.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

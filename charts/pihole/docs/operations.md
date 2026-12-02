@@ -99,10 +99,11 @@ container only after the pod becomes Ready.
 
 Inspect both the `pihole` and `exporter` container logs. The exporter uses the
 same admin Secret as Pi-hole and connects to the primary HTTP listener at
-`127.0.0.1:<containerPorts.http>`. Its startup probe keeps the pod unready until
-`/metrics` succeeds, allowing Pi-hole first-boot initialization to finish. If
-the probe exhausts its retry budget, confirm that the Secret key is correct and
-that `pihole.webserverPort` directly serves the configured HTTP port.
+`127.0.0.1:<containerPorts.http>`. When metrics are enabled, an authentication
+startup probe keeps the pod unready until `/api/auth` accepts that credential,
+allowing Pi-hole first-boot initialization to finish. If the probe exhausts its
+retry budget, confirm that the Secret key is correct and that
+`pihole.webserverPort` directly serves the configured HTTP port.
 
 ### Unbound Does Not Resolve
 
