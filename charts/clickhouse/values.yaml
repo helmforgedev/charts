@@ -3,8 +3,8 @@
 # ClickHouse Helm Chart
 # =============================================================================
 # Uses the official clickhouse/clickhouse-server image.
-# This chart intentionally targets production-safe standalone deployments.
-# For sharded or replicated clusters, use the ClickHouse Operator/Altinity CRDs.
+# Supports architecture=standalone (default) and architecture=replicated
+# (shards x replicas + optional in-chart ClickHouse Keeper).
 # =============================================================================
 
 # -- Override chart name
@@ -25,8 +25,82 @@ commonLabels: {}
 # -- Extra annotations applied to mutable resource metadata (not pod or PVC templates)
 commonAnnotations: {}
 
-# -- Number of ClickHouse pods. Keep 1 unless you are deliberately managing replication outside this chart.
+# -- Deployment mode: standalone | replicated
+architecture: standalone
+
+# -- Number of ClickHouse pods when architecture=standalone. Must remain 1.
 replicaCount: 1
+
+# Replicated / multi-node topology (architecture=replicated)
+replicated:
+  # -- ClickHouse cluster name used in remote_servers / macros / ON CLUSTER
+  clusterName: default
+  # -- Number of shards
+  shards: 1
+  # -- Replicas per shard (e.g. 3 for a 1-shard HA cluster; max 1000)
+  replicasPerShard: 3
+  # -- Enable internal_replication in remote_servers
+  internalReplication: true
+  # -- Configure distributed_ddl path under Keeper/ZooKeeper
+  distributedDDL: true
+  # In-chart ClickHouse Keeper (ignored when externalZookeeper.servers is set)
+  keeper:
+    # -- Deploy ClickHouse Keeper StatefulSet
+    enabled: true
+    # -- Keeper replica count (use an odd number, typically 3; max 1000)
+    replicaCount: 3
+    image:
+      # -- Official ClickHouse Keeper image repository
+      repository: docker.io/clickhouse/clickhouse-keeper
+      # -- Tag. Empty uses the ClickHouse server image.tag / appVersion.
+      tag: ""
+      pullPolicy: IfNotPresent
+    ports:
+      # -- Keeper client port (ZooKeeper-compatible)
+      client: 9181
+      # -- Keeper Raft port
+      raft: 9234
+      # -- Keeper HTTP control port exposing /ready and /alive probes
+      control: 9182
+    persistence:
+      enabled: true
+      storageClass: ""
+      accessModes:
+        - ReadWriteOnce
+      size: 8Gi
+      retentionPolicy:
+        whenDeleted: Retain
+        whenScaled: Retain
+    resources:
+      requests:
+        cpu: 250m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    podLabels: {}
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+    topologySpreadConstraints: []
+    podDisruptionBudget:
+      enabled: true
+      maxUnavailable: 1
+      minAvailable: ""
+    extraConfig: ""
+  # -- External ZooKeeper/Keeper servers. When non-empty, in-chart keeper is not rendered.
+  # Example: [{ host: zk-0.zk-hs, port: 2181 }]
+  # NOTE: when networkPolicy.enabled and networkPolicy.egress.enabled are set,
+  # external coordinator endpoints are not covered by the generated rules. Add
+  # allowances for them under networkPolicy.egress.extraEgress (NetworkPolicy
+  # needs IP blocks or pod selectors; DNS names are not supported). See
+  # docs/production.md for an example.
+  externalZookeeper:
+    servers: []
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+    minAvailable: ""
 
 image:
   # -- Official ClickHouse image repository
@@ -207,6 +281,17 @@ terminationGracePeriodSeconds: 60
 podManagementPolicy: Parallel
 updateStrategy:
   type: RollingUpdate
+
+# -- Resources for the chart-generated config init containers (shard macros and
+# Keeper server_id). Empty skips the resources block. Set requests/limits when a
+# namespace ResourceQuota requires every container to declare resources.
+initContainerResources: {}
+#  requests:
+#    cpu: 50m
+#    memory: 64Mi
+#  limits:
+#    cpu: 100m
+#    memory: 128Mi
 
 podLabels: {}
 podAnnotations: {}
