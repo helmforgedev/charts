@@ -25,10 +25,13 @@ tests:
           path: spec.endpoints[0].port
           value: http
       - equal:
-          path: spec.endpoints[0].bearerTokenSecret.name
+          path: spec.endpoints[0].authorization.type
+          value: Bearer
+      - equal:
+          path: spec.endpoints[0].authorization.credentials.name
           value: test-sonarqube-secrets
       - equal:
-          path: spec.endpoints[0].bearerTokenSecret.key
+          path: spec.endpoints[0].authorization.credentials.key
           value: monitoring-passcode
 
   - it: should use an existing monitoring Secret and honor context
@@ -42,10 +45,10 @@ tests:
           path: spec.endpoints[0].path
           value: /sonar/api/monitoring/metrics
       - equal:
-          path: spec.endpoints[0].bearerTokenSecret.name
+          path: spec.endpoints[0].authorization.credentials.name
           value: sonar-monitoring
       - equal:
-          path: spec.endpoints[0].bearerTokenSecret.key
+          path: spec.endpoints[0].authorization.credentials.key
           value: system-passcode
 
   - it: should prepend context even when it overlaps the endpoint prefix
@@ -68,5 +71,20 @@ tests:
       externalSecrets.monitoringPasscode.remoteRef.key: sonarqube/monitoring
     asserts:
       - equal:
-          path: spec.endpoints[0].bearerTokenSecret.name
+          path: spec.endpoints[0].authorization.credentials.name
           value: sonar-eso-monitoring
+
+  - it: should preserve explicit legacy bearerTokenSecret compatibility
+    set:
+      metrics.serviceMonitor.enabled: true
+      metrics.serviceMonitor.authenticationMode: bearerTokenSecret
+      sonarqube.monitoringPasscode: metrics-passcode
+    asserts:
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.name
+          value: test-sonarqube-secrets
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.key
+          value: monitoring-passcode
+      - notExists:
+          path: spec.endpoints[0].authorization

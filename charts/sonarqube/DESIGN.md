@@ -25,6 +25,7 @@ flowchart LR
   App --> Database[(Bundled or external PostgreSQL)]
   Installer[Plugin init container] --> Extensions
   Installer --> Web[Patched web volume]
+  Sysctl[Optional privileged sysctl init] --> Node[Node kernel]
   ESO[External Secrets Operator] --> Config
 ```
 
@@ -68,7 +69,7 @@ extensions volume, and adds the required web and compute-engine Java agents. The
 The chart owns Kubernetes resources and application wiring. Operators own:
 
 - PostgreSQL capacity, availability, retention, and restore testing
-- node kernel settings required by embedded Elasticsearch
+- preferred node-pool or DaemonSet configuration for Elasticsearch sysctls
 - TLS termination, DNS, authentication policy, and ingress-controller lifecycle
 - plugin compatibility decisions and internal artifact availability
 - backup scheduling and recovery-point objectives
@@ -83,6 +84,12 @@ The pod defaults to UID/GID 1000, a read-only root filesystem, no privilege
 escalation, dropped Linux capabilities, RuntimeDefault seccomp, and no service
 account token. Writable SonarQube paths are explicit volumes.
 
+`sysctl.enabled=true` is a deliberate exception: the init container runs as root
+and privileged because `vm.max_map_count` and `fs.file-max` are node-level kernel
+settings. It is disabled by default, only raises values below the configured
+minimum, and must be admitted explicitly by the cluster security policy. The
+application and all other chart-owned containers retain their hardened contexts.
+
 NetworkPolicy is opt-in because CNI behavior and ingress identities vary by
 cluster. When enabled, it can restrict ingress and DNS, HTTP, HTTPS, and PostgreSQL
 egress. Plugin download destinations and checksums are operator-controlled; the
@@ -93,9 +100,11 @@ supported for evaluation but should not be committed to source control.
 
 ## Observability Boundary
 
-Startup and liveness probes call the system status endpoint. Readiness requires
-the response to report `UP`. The Helm test and runtime smoke test verify the same
-product-level API, including the pinned application version and configured
+Startup calls the system status endpoint. Liveness parses its status and fails
+on transport errors, malformed responses, or `DOWN`, while allowing transitional
+startup and database-migration states. Readiness accepts the configured exact
+status list and defaults to `UP`. The Helm test and runtime smoke test verify the
+same product-level API, including the pinned application version and configured
 listener port.
 
 An optional ServiceMonitor exposes the native `/api/monitoring/metrics` endpoint
@@ -112,13 +121,15 @@ Kubernetes events, and persistent-volume capacity.
   operator-supplied rules.
 - Plugin downloads require init-time network access unless artifacts are mirrored
   to an accessible internal endpoint.
-- Host kernel requirements cannot be configured safely from a namespaced chart.
+- Privileged sysctl initialization requires a cluster policy exception and is
+  less desirable than platform-owned node configuration.
 
 ## Non-goals
 
 - Operating multiple SonarQube application replicas or Data Center Edition
 - Managing PostgreSQL outside the optional dependency lifecycle
-- Configuring node kernel settings, ingress controllers, certificate issuers, or DNS
+- Managing node kernel settings outside the explicit opt-in sysctl fallback,
+  ingress controllers, certificate issuers, or DNS
 - Scheduling backups, restoring state, or choosing plugin compatibility on behalf
   of the operator
 

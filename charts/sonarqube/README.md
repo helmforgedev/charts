@@ -31,6 +31,7 @@ helm install sonarqube oci://ghcr.io/helmforgedev/helm/sonarqube -f values.yaml
 - optional monitoring passcode secret handling and Prometheus Operator ServiceMonitor
 - plugin download init container with persistent extensions volume
 - bundled PostgreSQL wait init container to avoid first-start connection races
+- opt-in privileged sysctl init container for autoscaled or managed nodes
 - first-class community branch plugin wiring, including Java agents and webapp replacement
 - Gateway API `HTTPRoute`, Ingress, and dual-stack Service fields
 - default non-root pod security context, dropped Linux capabilities, and read-only root filesystem
@@ -216,8 +217,10 @@ metrics:
       release: prometheus
 ```
 
-The Prometheus Operator reads the passcode through `bearerTokenSecret`; the
-passcode is never rendered into the ServiceMonitor.
+The Prometheus Operator reads the passcode through `authorization.credentials`
+with the Bearer scheme; the passcode is never rendered into the ServiceMonitor.
+Set `metrics.serviceMonitor.authenticationMode=bearerTokenSecret` only when an
+older installed CRD does not support `authorization`.
 
 ## Configuration
 
@@ -242,6 +245,11 @@ passcode is never rendered into the ServiceMonitor.
 | `communityBranchPlugin.jarSha256` | `""` | Uses the pinned 26.11.0 JAR digest; required for other versions |
 | `communityBranchPlugin.webappSha256` | `""` | Uses the pinned 26.11.0 webapp digest; required for other versions |
 | `metrics.serviceMonitor.enabled` | `false` | Render an authenticated native-metrics ServiceMonitor |
+| `metrics.serviceMonitor.authenticationMode` | `authorization` | Modern `authorization` or legacy `bearerTokenSecret` authentication field |
+| `sysctl.enabled` | `false` | Run the opt-in privileged node-sysctl init container |
+| `sysctl.vmMaxMapCount` | `524288` | Minimum `vm.max_map_count` enforced when sysctl initialization is enabled |
+| `readinessProbe.acceptedStatuses` | `["UP"]` | SonarQube statuses accepted by readiness |
+| `emptyDir.data.sizeLimit` | `""` | Optional data emptyDir size limit when its PVC is disabled |
 | `persistence.data.enabled` | `true` | Persist SonarQube data |
 | `persistence.extensions.enabled` | `true` | Persist installed plugins |
 | `service.ipFamilyPolicy` | `~` | Optional Kubernetes Service IP family policy |
@@ -256,7 +264,11 @@ passcode is never rendered into the ServiceMonitor.
 
 Before production use, read [Production](docs/production.md).
 SonarQube embeds Elasticsearch and requires host kernel settings for production bootstrap checks.
-The chart defaults to disabled bootstrap checks for k3d and evaluation; production clusters should set the host requirements and use bundled or external PostgreSQL.
+The chart defaults to disabled bootstrap checks for k3d and evaluation;
+production clusters should set the host requirements and use bundled or
+external PostgreSQL. Prefer configuring a managed node pool or DaemonSet. When
+that is unavailable, `sysctl.enabled=true` provides an explicit privileged
+init-container fallback for autoscaled nodes.
 
 The default JVM heaps are 1 GiB for web, 2 GiB for the compute engine, and 1 GiB
 for search, with a 5 GiB container memory limit. Tune requests, limits, and JVM
@@ -275,7 +287,8 @@ schedule backups or restores.
 - If plugin installation fails, verify outbound access, artifact compatibility,
   and the configured SHA-256 checksum.
 - If production bootstrap checks fail, prepare the node kernel and process limits
-  documented in [Production](docs/production.md).
+  documented in [Production](docs/production.md), or explicitly enable the
+  sysctl init container where privileged pods are permitted.
 
 ## References
 
@@ -288,6 +301,6 @@ schedule backups or restores.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **92.42425%** |
+| MITRE + NSA + SOC2 | **94.95%** |
 
 Security posture acceptable.

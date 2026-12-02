@@ -22,7 +22,15 @@ spec:
       path: {{ printf "%s/api/monitoring/metrics" (trimSuffix "/" .Values.sonarqube.context) | quote }}
       interval: {{ .Values.metrics.serviceMonitor.interval | quote }}
       scrapeTimeout: {{ .Values.metrics.serviceMonitor.scrapeTimeout | quote }}
+      {{- if eq .Values.metrics.serviceMonitor.authenticationMode "bearerTokenSecret" }}
       bearerTokenSecret:
         name: {{ include "sonarqube.monitoringSecretName" . }}
         key: {{ include "sonarqube.monitoringSecretKey" . }}
+      {{- else }}
+      authorization:
+        type: Bearer
+        credentials:
+          name: {{ include "sonarqube.monitoringSecretName" . }}
+          key: {{ include "sonarqube.monitoringSecretKey" . }}
+      {{- end }}
 {{- end }}
