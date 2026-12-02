@@ -36,6 +36,16 @@ if (expectProductionHardening) {
   assert.ok(sysctlContainer, 'configure-sysctl init container not found');
   assert.equal(sysctlContainer.securityContext?.privileged, true);
   assert.equal(sysctlContainer.securityContext?.runAsUser, 0);
+  assert.match(sysctlContainer.args?.[0] ?? '', /flock -x 9/);
+  assert.ok(
+    sysctlContainer.volumeMounts?.some(
+      (item) => item.name === 'sysctl-lock' && item.mountPath === '/var/lock/helmforge',
+    ),
+    'configure-sysctl node lock mount not found',
+  );
+  const sysctlLock = pod.spec.volumes?.find((item) => item.name === 'sysctl-lock');
+  assert.equal(sysctlLock?.hostPath?.path, '/var/lock/helmforge');
+  assert.equal(sysctlLock?.hostPath?.type, 'DirectoryOrCreate');
   const sysctlStatus = pod.status.initContainerStatuses?.find((item) => item.name === 'configure-sysctl');
   assert.equal(sysctlStatus?.state?.terminated?.exitCode, 0, 'configure-sysctl did not complete successfully');
   const expectedSizeLimits = {

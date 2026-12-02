@@ -64,8 +64,11 @@ sysctl:
 
 The init container is privileged because both sysctls affect the node kernel.
 It only raises values that are below the configured minimum and never lowers an
-existing node setting. Enabling it is incompatible with namespaces that enforce
-the Restricted or Baseline Pod Security Standards without a privileged exception.
+existing node setting. A node-local lock under `/var/lock/helmforge` serializes
+concurrent chart releases before they read or write either value. The chart
+creates this directory through a `hostPath` volume. Enabling the fallback is
+incompatible with namespaces that enforce the Restricted or Baseline Pod
+Security Standards without privileged and `hostPath` exceptions.
 
 ## Ephemeral Storage
 

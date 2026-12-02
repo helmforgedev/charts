@@ -87,8 +87,10 @@ account token. Writable SonarQube paths are explicit volumes.
 `sysctl.enabled=true` is a deliberate exception: the init container runs as root
 and privileged because `vm.max_map_count` and `fs.file-max` are node-level kernel
 settings. It is disabled by default, only raises values below the configured
-minimum, and must be admitted explicitly by the cluster security policy. The
-application and all other chart-owned containers retain their hardened contexts.
+minimum, and uses a node-local lock in `/var/lock/helmforge` to serialize releases
+before reading or writing the shared kernel values. The privileged init container
+and its `hostPath` lock must be admitted explicitly by the cluster security policy.
+The application and all other chart-owned containers retain their hardened contexts.
 
 NetworkPolicy is opt-in because CNI behavior and ingress identities vary by
 cluster. When enabled, it can restrict ingress and DNS, HTTP, HTTPS, and PostgreSQL

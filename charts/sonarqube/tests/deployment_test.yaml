@@ -79,6 +79,9 @@ tests:
           path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
           pattern: "curl -fsS"
       - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: 'grep -Eq.*[{].*[}]'
+      - matchRegex:
           path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
           pattern: 'UP[)] exit 0'
       - matchRegex:
@@ -124,10 +127,10 @@ tests:
           value: sh
       - matchRegex:
           path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
-          pattern: "http://127\.0\.0\.1:\$\{SONAR_WEB_PORT\}/sonar/api/system/status"
+          pattern: 'http://127\.0\.0\.1:\$\{SONAR_WEB_PORT\}/sonar/api/system/status'
       - matchRegex:
           path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
-          pattern: "http://127\\.0\\.0\\.1:\\$\\{SONAR_WEB_PORT\\}/sonar/api/system/status"
+          pattern: 'http://127\.0\.0\.1:\$\{SONAR_WEB_PORT\}/sonar/api/system/status'
 
   - it: should not duplicate context when probe path already includes it
     template: templates/deployment.yaml
@@ -179,6 +182,20 @@ tests:
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
           pattern: 'ensure_minimum fs[.]file-max 200000'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: 'flock -x 9'
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: sysctl-lock
+            mountPath: /var/lock/helmforge
+      - equal:
+          path: spec.template.spec.volumes[6].hostPath.path
+          value: /var/lock/helmforge
+      - equal:
+          path: spec.template.spec.volumes[6].hostPath.type
+          value: DirectoryOrCreate
 
   - it: should apply independent limits to every emptyDir volume
     template: templates/deployment.yaml
