@@ -28,7 +28,7 @@ helm install sonarqube oci://ghcr.io/helmforgedev/helm/sonarqube -f values.yaml
 - `postgresql` mode backed by the HelmForge PostgreSQL subchart
 - `external` mode for PostgreSQL-backed production deployments
 - generated, existing, or External Secrets Operator-backed database password handling
-- optional monitoring passcode secret handling
+- optional monitoring passcode secret handling and Prometheus Operator ServiceMonitor
 - plugin download init container with persistent extensions volume
 - bundled PostgreSQL wait init container to avoid first-start connection races
 - first-class community branch plugin wiring, including Java agents and webapp replacement
@@ -115,14 +115,18 @@ The chart can install the community branch plugin and patch the SonarQube web ap
 ```yaml
 communityBranchPlugin:
   enabled: true
-  version: "26.4.0"
-  jarSha256: ""
-  webappSha256: ""
+  version: "26.11.0"
 ```
 
-The chart pins plugin `26.4.0` independently from the SonarQube image release.
-This combination is covered by the chart's plugin validation scenario; review
-upstream compatibility notes before selecting another plugin or image version.
+The chart aligns plugin `26.11.0` with the SonarQube 26.11 release line and pins
+the upstream JAR and webapp checksums. This combination is covered by the chart's
+plugin validation scenario; review upstream compatibility notes before selecting
+another plugin or image version.
+
+When selecting another plugin version, set both `jarSha256` and
+`webappSha256` to the matching upstream digests. During an upgrade, remove stale
+checksum overrides to use the pinned 26.11.0 defaults or update both overrides
+together; an old digest intentionally blocks the replacement pod from starting.
 
 See [Community Branch Plugin](docs/community-branch-plugin.md).
 
@@ -194,6 +198,27 @@ networkPolicy:
             port: 443
 ```
 
+## Metrics
+
+SonarQube exposes native Prometheus metrics at `/api/monitoring/metrics`. Enable
+the ServiceMonitor and reference the same system-passcode Secret used by the
+application:
+
+```yaml
+sonarqube:
+  existingMonitoringPasscodeSecret: sonarqube-monitoring
+  existingMonitoringPasscodeSecretKey: monitoring-passcode
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: prometheus
+```
+
+The Prometheus Operator reads the passcode through `bearerTokenSecret`; the
+passcode is never rendered into the ServiceMonitor.
+
 ## Configuration
 
 ### Main Values
@@ -201,19 +226,22 @@ networkPolicy:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/library/sonarqube` | Official SonarQube image repository |
-| `image.tag` | `26.8.0.126808-community` | SonarQube Community Build image tag |
+| `image.tag` | `26.11.0.134175-community` | SonarQube Community Build image tag |
+| `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into chart-owned pods |
 | `containerPorts.http` | `9000` | Real SonarQube listener port, wired through `SONAR_WEB_PORT` |
 | `service.port` | `9000` | Client-facing Service port; targets the named application port |
 | `sonarqube.databaseMode` | `auto` | `auto`, `embedded`, `postgresql`, or `external` |
 | `postgresql.enabled` | `false` | Deploy HelmForge PostgreSQL as a subchart |
+| `postgresql.image.tag` | `18.6-trixie` | PostgreSQL major preserved for safe in-place chart upgrades |
 | `waitForDatabase.enabled` | `true` | Wait for bundled PostgreSQL before starting SonarQube |
 | `database.external.jdbcUrl` | `""` | JDBC URL when using external mode |
 | `database.external.existingSecret` | `""` | Existing database password Secret |
 | `externalSecrets.enabled` | `false` | Render ExternalSecret resources |
 | `plugins.enabled` | `false` | Enable plugin download init container |
 | `communityBranchPlugin.enabled` | `false` | Install and wire the branch plugin |
-| `communityBranchPlugin.jarSha256` | `""` | Optional plugin JAR checksum |
-| `communityBranchPlugin.webappSha256` | `""` | Optional patched webapp checksum |
+| `communityBranchPlugin.jarSha256` | `""` | Uses the pinned 26.11.0 JAR digest; required for other versions |
+| `communityBranchPlugin.webappSha256` | `""` | Uses the pinned 26.11.0 webapp digest; required for other versions |
+| `metrics.serviceMonitor.enabled` | `false` | Render an authenticated native-metrics ServiceMonitor |
 | `persistence.data.enabled` | `true` | Persist SonarQube data |
 | `persistence.extensions.enabled` | `true` | Persist installed plugins |
 | `service.ipFamilyPolicy` | `~` | Optional Kubernetes Service IP family policy |
@@ -229,6 +257,10 @@ networkPolicy:
 Before production use, read [Production](docs/production.md).
 SonarQube embeds Elasticsearch and requires host kernel settings for production bootstrap checks.
 The chart defaults to disabled bootstrap checks for k3d and evaluation; production clusters should set the host requirements and use bundled or external PostgreSQL.
+
+The default JVM heaps are 1 GiB for web, 2 GiB for the compute engine, and 1 GiB
+for search, with a 5 GiB container memory limit. Tune requests, limits, and JVM
+options together for the workload and node capacity.
 
 Back up PostgreSQL together with the data and extensions volumes. The logs volume
 is optional and is not required to restore application state. The chart does not

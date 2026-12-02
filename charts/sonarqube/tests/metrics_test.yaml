@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Metrics
+templates:
+  - templates/servicemonitor.yaml
+release:
+  name: test
+  namespace: default
+tests:
+  - it: should not render ServiceMonitor by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render native metrics with inline passcode Secret
+    set:
+      metrics.serviceMonitor.enabled: true
+      sonarqube.monitoringPasscode: metrics-passcode
+    asserts:
+      - isKind:
+          of: ServiceMonitor
+      - equal:
+          path: spec.endpoints[0].path
+          value: /api/monitoring/metrics
+      - equal:
+          path: spec.endpoints[0].port
+          value: http
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.name
+          value: test-sonarqube-secrets
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.key
+          value: monitoring-passcode
+
+  - it: should use an existing monitoring Secret and honor context
+    set:
+      metrics.serviceMonitor.enabled: true
+      sonarqube.context: /sonar
+      sonarqube.existingMonitoringPasscodeSecret: sonar-monitoring
+      sonarqube.existingMonitoringPasscodeSecretKey: system-passcode
+    asserts:
+      - equal:
+          path: spec.endpoints[0].path
+          value: /sonar/api/monitoring/metrics
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.name
+          value: sonar-monitoring
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.key
+          value: system-passcode
+
+  - it: should prepend context even when it overlaps the endpoint prefix
+    set:
+      metrics.serviceMonitor.enabled: true
+      sonarqube.context: /api/monitoring
+      sonarqube.monitoringPasscode: metrics-passcode
+    asserts:
+      - equal:
+          path: spec.endpoints[0].path
+          value: /api/monitoring/api/monitoring/metrics
+
+  - it: should use the External Secrets monitoring target
+    set:
+      metrics.serviceMonitor.enabled: true
+      externalSecrets.enabled: true
+      externalSecrets.secretStoreRef.name: platform-secrets
+      externalSecrets.monitoringPasscode.enabled: true
+      externalSecrets.monitoringPasscode.targetName: sonar-eso-monitoring
+      externalSecrets.monitoringPasscode.remoteRef.key: sonarqube/monitoring
+    asserts:
+      - equal:
+          path: spec.endpoints[0].bearerTokenSecret.name
+          value: sonar-eso-monitoring

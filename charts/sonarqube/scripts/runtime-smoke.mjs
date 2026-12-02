@@ -6,10 +6,11 @@ const [context, namespace, release] = process.argv.slice(2);
 assert.match(context ?? '', /^k3d-/);
 assert.ok(namespace && release);
 
-const kubectl = (args) =>
+const kubectl = (args, options = {}) =>
   execFileSync('kubectl', ['--context', context, '-n', namespace, ...args], {
     encoding: 'utf8',
     timeout: 120_000,
+    ...options,
   });
 
 const selector = `app.kubernetes.io/instance=${release},app.kubernetes.io/component=sonarqube`;
@@ -26,7 +27,8 @@ const pod = pods.items.find(
 assert.ok(pod, 'Ready SonarQube pod not found');
 const container = pod.spec.containers.find((item) => item.name === 'sonarqube');
 assert.ok(container, 'SonarQube container not found');
-assert.match(container.image, /:26\.8\.0\.126808-community$/);
+assert.match(container.image, /:26\.11\.0\.134175-community$/);
+assert.equal(pod.spec.enableServiceLinks, false, 'enableServiceLinks must default to false');
 
 const httpContainerPort = container.ports?.find((port) => port.name === 'http')?.containerPort;
 const webPort = container.env?.find((entry) => entry.name === 'SONAR_WEB_PORT')?.value;
@@ -64,7 +66,64 @@ for (let attempt = 1; attempt <= 5; attempt += 1) {
 if (statusOutput === undefined) throw lastError;
 const status = JSON.parse(statusOutput);
 assert.equal(status.status, 'UP');
-assert.equal(status.version, '26.8.0.126808');
+assert.equal(status.version, '26.11.0.134175');
+
+const pluginInstaller = pod.spec.initContainers?.find((item) => item.name === 'install-plugins');
+if (pluginInstaller?.env?.some((entry) => entry.name === 'HELMFORGE_BRANCH_PLUGIN_JAR_URL')) {
+  kubectl([
+    'exec',
+    pod.metadata.name,
+    '-c',
+    'sonarqube',
+    '--',
+    'test',
+    '-f',
+    '/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.11.0.jar',
+  ]);
+}
+
+let serviceMonitors = { items: [] };
+const expectMetrics = pod.metadata.labels?.['helmforge.dev/runtime-expect-metrics'] === 'true';
+const serviceMonitorSelector = `app.kubernetes.io/instance=${release},app.kubernetes.io/component=monitoring`;
+if (expectMetrics) {
+  serviceMonitors = JSON.parse(kubectl(['get', 'servicemonitors', '-l', serviceMonitorSelector, '-o', 'json']));
+  assert.equal(serviceMonitors.items.length, 1, 'expected exactly one ServiceMonitor for metrics scenario');
+} else {
+  try {
+    serviceMonitors = JSON.parse(kubectl(['get', 'servicemonitors', '-l', serviceMonitorSelector, '-o', 'json']));
+  } catch {
+    serviceMonitors = { items: [] };
+  }
+}
+const serviceMonitor = serviceMonitors.items[0];
+if (serviceMonitor) {
+  const endpoint = serviceMonitor.spec.endpoints?.[0];
+  assert.equal(endpoint?.path, `${contextPath}/api/monitoring/metrics`);
+  assert.equal(endpoint?.port, 'http');
+  const passcodeRef = endpoint?.bearerTokenSecret;
+  assert.ok(passcodeRef?.name && passcodeRef?.key, 'ServiceMonitor bearerTokenSecret is incomplete');
+  const monitoringSecret = JSON.parse(kubectl(['get', 'secret', passcodeRef.name, '-o', 'json']));
+  const encodedPasscode = monitoringSecret.data?.[passcodeRef.key];
+  assert.ok(encodedPasscode, 'Monitoring passcode key is missing from Secret');
+  const passcode = Buffer.from(encodedPasscode, 'base64').toString('utf8');
+  const metricsOutput = kubectl([
+    'exec',
+    '-i',
+    pod.metadata.name,
+    '-c',
+    'sonarqube',
+    '--',
+    'curl',
+    '-fsS',
+    '--max-time',
+    '20',
+    '-H',
+    '@-',
+    `http://127.0.0.1:${httpContainerPort}${endpoint.path}`,
+  ], { input: `Authorization: Bearer ${passcode}\n` });
+  assert.match(metricsOutput, /^# HELP /m, 'native Prometheus metrics help text was not returned');
+  assert.match(metricsOutput, /^sonarqube_/m, 'native SonarQube metrics were not returned');
+}
 
 let jdbcUrl;
 try {

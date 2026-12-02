@@ -53,3 +53,27 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: gatewayAPI.parentRefs must contain at least one parentRef when gatewayAPI.enabled=true
+
+  - it: should require a passcode source for ServiceMonitor
+    set:
+      metrics.serviceMonitor.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: a monitoring passcode source is required when metrics.serviceMonitor.enabled=true
+
+  - it: should require a JAR checksum for a custom branch plugin version
+    set:
+      communityBranchPlugin.enabled: true
+      communityBranchPlugin.version: 26.4.0
+    asserts:
+      - failedTemplate:
+          errorMessage: communityBranchPlugin.jarSha256 is required when communityBranchPlugin.version is not 26.11.0
+
+  - it: should require a webapp checksum for a custom branch plugin version
+    set:
+      communityBranchPlugin.enabled: true
+      communityBranchPlugin.version: 26.4.0
+      communityBranchPlugin.jarSha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    asserts:
+      - failedTemplate:
+          errorMessage: communityBranchPlugin.webappSha256 is required when communityBranchPlugin.version is not 26.11.0
