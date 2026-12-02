@@ -612,6 +612,7 @@ persistentVolumeClaimRetentionPolicy:
 {{- end -}}
 
 {{- define "postgresql.podSpecCommon" -}}
+enableServiceLinks: {{ .Values.enableServiceLinks }}
 {{- with .Values.imagePullSecrets }}
 imagePullSecrets:
   {{- toYaml . | nindent 2 }}
