@@ -19,7 +19,7 @@ spec:
       app.kubernetes.io/component: sonarqube
   endpoints:
     - port: http
-      path: {{ include "sonarqube.probePath" (dict "root" . "path" "/api/monitoring/metrics") | quote }}
+      path: {{ printf "%s/api/monitoring/metrics" (trimSuffix "/" .Values.sonarqube.context) | quote }}
       interval: {{ .Values.metrics.serviceMonitor.interval | quote }}
       scrapeTimeout: {{ .Values.metrics.serviceMonitor.scrapeTimeout | quote }}
       bearerTokenSecret:

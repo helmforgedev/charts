@@ -98,6 +98,11 @@ database:
 postgresql:
   # -- Deploy HelmForge PostgreSQL as a subchart for SonarQube.
   enabled: false
+  image:
+    # -- PostgreSQL image repository. Pinned to the existing major for in-place chart upgrades.
+    repository: docker.io/library/postgres
+    # -- PostgreSQL image tag. Upgrade the major only through a tested PostgreSQL migration.
+    tag: "18.6-trixie"
   # -- PostgreSQL architecture from the HelmForge PostgreSQL chart.
   architecture: standalone
   auth:
@@ -190,12 +195,12 @@ communityBranchPlugin:
   version: "26.11.0"
   # -- Override plugin JAR URL. Empty uses the release URL for communityBranchPlugin.version.
   jarUrl: ""
-  # -- Optional SHA-256 checksum for the community branch plugin JAR.
-  jarSha256: "5f56fa2a94d0a1de7d1d7aee0a8b5451d2ce3d41a8eaa0611003c6e889049e40"
+  # -- SHA-256 for the plugin JAR. Empty uses the pinned 26.11.0 digest; required for other versions.
+  jarSha256: ""
   # -- Override webapp ZIP URL. Empty uses the release URL for communityBranchPlugin.version.
   webappUrl: ""
-  # -- Optional SHA-256 checksum for the community branch plugin webapp ZIP.
-  webappSha256: "41cdf93de9ddc94cc55a047229f7c462f75cdf1afadee5b2aaf98b906eba0dee"
+  # -- SHA-256 for the webapp ZIP. Empty uses the pinned 26.11.0 digest; required for other versions.
+  webappSha256: ""
 
 metrics:
   serviceMonitor:

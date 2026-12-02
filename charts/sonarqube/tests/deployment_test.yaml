@@ -281,6 +281,22 @@ tests:
       - exists:
           path: spec.template.spec.containers[0].volumeMounts[6]
 
+  - it: should use pinned checksums for the default branch plugin version
+    template: templates/deployment.yaml
+    set:
+      communityBranchPlugin.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HELMFORGE_BRANCH_PLUGIN_JAR_SHA256
+            value: 5f56fa2a94d0a1de7d1d7aee0a8b5451d2ce3d41a8eaa0611003c6e889049e40
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HELMFORGE_BRANCH_PLUGIN_WEBAPP_SHA256
+            value: 41cdf93de9ddc94cc55a047229f7c462f75cdf1afadee5b2aaf98b906eba0dee
+
   - it: should preserve selector labels when podLabels uses selector keys
     template: templates/deployment.yaml
     set:

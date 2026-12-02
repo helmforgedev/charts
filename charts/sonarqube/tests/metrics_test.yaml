@@ -48,6 +48,16 @@ tests:
           path: spec.endpoints[0].bearerTokenSecret.key
           value: system-passcode
 
+  - it: should prepend context even when it overlaps the endpoint prefix
+    set:
+      metrics.serviceMonitor.enabled: true
+      sonarqube.context: /api/monitoring
+      sonarqube.monitoringPasscode: metrics-passcode
+    asserts:
+      - equal:
+          path: spec.endpoints[0].path
+          value: /api/monitoring/api/monitoring/metrics
+
   - it: should use the External Secrets monitoring target
     set:
       metrics.serviceMonitor.enabled: true

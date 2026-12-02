@@ -6,10 +6,11 @@ const [context, namespace, release] = process.argv.slice(2);
 assert.match(context ?? '', /^k3d-/);
 assert.ok(namespace && release);
 
-const kubectl = (args) =>
+const kubectl = (args, options = {}) =>
   execFileSync('kubectl', ['--context', context, '-n', namespace, ...args], {
     encoding: 'utf8',
     timeout: 120_000,
+    ...options,
   });
 
 const selector = `app.kubernetes.io/instance=${release},app.kubernetes.io/component=sonarqube`;
@@ -82,11 +83,17 @@ if (pluginInstaller?.env?.some((entry) => entry.name === 'HELMFORGE_BRANCH_PLUGI
 }
 
 let serviceMonitors = { items: [] };
-try {
-  const serviceMonitorSelector = `app.kubernetes.io/instance=${release},app.kubernetes.io/component=monitoring`;
+const expectMetrics = pod.metadata.labels?.['helmforge.dev/runtime-expect-metrics'] === 'true';
+const serviceMonitorSelector = `app.kubernetes.io/instance=${release},app.kubernetes.io/component=monitoring`;
+if (expectMetrics) {
   serviceMonitors = JSON.parse(kubectl(['get', 'servicemonitors', '-l', serviceMonitorSelector, '-o', 'json']));
-} catch {
-  serviceMonitors = { items: [] };
+  assert.equal(serviceMonitors.items.length, 1, 'expected exactly one ServiceMonitor for metrics scenario');
+} else {
+  try {
+    serviceMonitors = JSON.parse(kubectl(['get', 'servicemonitors', '-l', serviceMonitorSelector, '-o', 'json']));
+  } catch {
+    serviceMonitors = { items: [] };
+  }
 }
 const serviceMonitor = serviceMonitors.items[0];
 if (serviceMonitor) {
@@ -101,6 +108,7 @@ if (serviceMonitor) {
   const passcode = Buffer.from(encodedPasscode, 'base64').toString('utf8');
   const metricsOutput = kubectl([
     'exec',
+    '-i',
     pod.metadata.name,
     '-c',
     'sonarqube',
@@ -110,9 +118,9 @@ if (serviceMonitor) {
     '--max-time',
     '20',
     '-H',
-    `Authorization: Bearer ${passcode}`,
+    '@-',
     `http://127.0.0.1:${httpContainerPort}${endpoint.path}`,
-  ]);
+  ], { input: `Authorization: Bearer ${passcode}\n` });
   assert.match(metricsOutput, /^# HELP /m, 'native Prometheus metrics help text was not returned');
   assert.match(metricsOutput, /^sonarqube_/m, 'native SonarQube metrics were not returned');
 }

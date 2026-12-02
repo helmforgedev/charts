@@ -47,6 +47,9 @@ use bundled or external PostgreSQL and persistent data and extensions volumes.
 The bundled PostgreSQL integration includes a TCP readiness init container to
 avoid a first-start connection race. Database credentials can come from generated
 Secrets, existing Secrets, or External Secrets Operator resources.
+The dependency is current while its image stays pinned to PostgreSQL 18.6, which
+preserves the existing data-major contract; moving to PostgreSQL 19 requires an
+operator-managed database migration.
 
 ## Plugin Design
 

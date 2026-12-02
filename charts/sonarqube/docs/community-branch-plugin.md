@@ -33,6 +33,11 @@ The chart validates plugin `26.11.0` with its default SonarQube 26.11 image. Whe
 changing either version, consult the plugin compatibility notes and rerun the
 `ci/plugins.yaml` scenario before deployment.
 
+The default 26.11.0 artifacts use checksums pinned by the chart. Any other
+plugin version requires both `jarSha256` and `webappSha256`. Existing releases
+that override checksums must remove stale overrides when adopting the default
+26.11.0 artifacts or update both values together with the version.
+
 ## Additional Plugins
 
 Use `plugins.install` for extra plugin JARs:

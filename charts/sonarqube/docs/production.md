@@ -132,5 +132,16 @@ the removed `pullRequest` parameter from `api/project_analyses/search`. SonarSou
 also recommends 26.11 over 26.10 and earlier because the release removes affected
 eMudhra certificate authorities from the bundled truststore.
 
+The bundled dependency is updated independently, but this chart keeps
+`postgresql.image.tag=18.6-trixie` so an existing PostgreSQL 18 data directory is
+not opened by PostgreSQL 19. Do not change the image to another PostgreSQL major
+in place. Perform a tested logical dump and restore or `pg_upgrade` migration,
+then update the image override only after validating recovery.
+
+If the Community Branch Plugin was previously installed with explicit checksum
+overrides, remove the old values to adopt the pinned 26.11.0 digests or update
+both `jarSha256` and `webappSha256` with the plugin version. Stale overrides
+correctly stop the init container rather than installing unverified artifacts.
+
 Validate database migrations and restore readiness in a non-production namespace
 before promoting an upgrade.

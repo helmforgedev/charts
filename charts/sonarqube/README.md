@@ -123,6 +123,11 @@ the upstream JAR and webapp checksums. This combination is covered by the chart'
 plugin validation scenario; review upstream compatibility notes before selecting
 another plugin or image version.
 
+When selecting another plugin version, set both `jarSha256` and
+`webappSha256` to the matching upstream digests. During an upgrade, remove stale
+checksum overrides to use the pinned 26.11.0 defaults or update both overrides
+together; an old digest intentionally blocks the replacement pod from starting.
+
 See [Community Branch Plugin](docs/community-branch-plugin.md).
 
 Additional plugins accept an optional SHA-256 checksum. URLs are supplied to the
@@ -227,14 +232,15 @@ passcode is never rendered into the ServiceMonitor.
 | `service.port` | `9000` | Client-facing Service port; targets the named application port |
 | `sonarqube.databaseMode` | `auto` | `auto`, `embedded`, `postgresql`, or `external` |
 | `postgresql.enabled` | `false` | Deploy HelmForge PostgreSQL as a subchart |
+| `postgresql.image.tag` | `18.6-trixie` | PostgreSQL major preserved for safe in-place chart upgrades |
 | `waitForDatabase.enabled` | `true` | Wait for bundled PostgreSQL before starting SonarQube |
 | `database.external.jdbcUrl` | `""` | JDBC URL when using external mode |
 | `database.external.existingSecret` | `""` | Existing database password Secret |
 | `externalSecrets.enabled` | `false` | Render ExternalSecret resources |
 | `plugins.enabled` | `false` | Enable plugin download init container |
 | `communityBranchPlugin.enabled` | `false` | Install and wire the branch plugin |
-| `communityBranchPlugin.jarSha256` | pinned | SHA-256 for the default plugin JAR |
-| `communityBranchPlugin.webappSha256` | pinned | SHA-256 for the default patched webapp |
+| `communityBranchPlugin.jarSha256` | `""` | Uses the pinned 26.11.0 JAR digest; required for other versions |
+| `communityBranchPlugin.webappSha256` | `""` | Uses the pinned 26.11.0 webapp digest; required for other versions |
 | `metrics.serviceMonitor.enabled` | `false` | Render an authenticated native-metrics ServiceMonitor |
 | `persistence.data.enabled` | `true` | Persist SonarQube data |
 | `persistence.extensions.enabled` | `true` | Persist installed plugins |

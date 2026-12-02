@@ -183,6 +183,26 @@ embedded
 {{- printf "sonarqube-community-branch-plugin-%s.jar" .Values.communityBranchPlugin.version }}
 {{- end }}
 
+{{- define "sonarqube.communityBranchJarSha256" -}}
+{{- if .Values.communityBranchPlugin.jarSha256 -}}
+{{- .Values.communityBranchPlugin.jarSha256 -}}
+{{- else if eq .Values.communityBranchPlugin.version "26.11.0" -}}
+5f56fa2a94d0a1de7d1d7aee0a8b5451d2ce3d41a8eaa0611003c6e889049e40
+{{- else -}}
+{{- fail "communityBranchPlugin.jarSha256 is required when communityBranchPlugin.version is not 26.11.0" -}}
+{{- end -}}
+{{- end }}
+
+{{- define "sonarqube.communityBranchWebappSha256" -}}
+{{- if .Values.communityBranchPlugin.webappSha256 -}}
+{{- .Values.communityBranchPlugin.webappSha256 -}}
+{{- else if eq .Values.communityBranchPlugin.version "26.11.0" -}}
+41cdf93de9ddc94cc55a047229f7c462f75cdf1afadee5b2aaf98b906eba0dee
+{{- else -}}
+{{- fail "communityBranchPlugin.webappSha256 is required when communityBranchPlugin.version is not 26.11.0" -}}
+{{- end -}}
+{{- end }}
+
 {{- define "sonarqube.configData" -}}
 sonar.properties: |
   {{- if .Values.sonarqube.context }}
@@ -290,5 +310,9 @@ sonar.properties: |
 {{- end -}}
 {{- if and .Values.metrics.serviceMonitor.enabled (not .Values.sonarqube.monitoringPasscode) (not .Values.sonarqube.existingMonitoringPasscodeSecret) (not (and .Values.externalSecrets.enabled .Values.externalSecrets.monitoringPasscode.enabled)) -}}
 {{- fail "a monitoring passcode source is required when metrics.serviceMonitor.enabled=true" -}}
+{{- end -}}
+{{- if .Values.communityBranchPlugin.enabled -}}
+{{- $_ := include "sonarqube.communityBranchJarSha256" . -}}
+{{- $_ := include "sonarqube.communityBranchWebappSha256" . -}}
 {{- end -}}
 {{- end }}
