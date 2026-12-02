@@ -419,6 +419,10 @@ pin `image.tag` and `backup.images.postgresql.tag` to `19.0-trixie` until you
 adopt the PostgreSQL 19 chart release. Test extensions, authentication,
 replication, and application queries in staging before every database upgrade.
 
+Changing PostgreSQL major versions for a cluster with persistent data requires
+`pg_upgrade`, logical replication, or a logical dump and restore. A Helm upgrade
+alone does not migrate the PostgreSQL data directory.
+
 ## CI scenarios
 
 The `ci/` scenarios validate the main chart behaviors:
