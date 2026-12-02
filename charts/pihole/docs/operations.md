@@ -95,6 +95,15 @@ Inspect both init-container logs and confirm outbound DNS and HTTPS access.
 Validate PVC capacity and permissions, then run `pihole -g` in the application
 container only after the pod becomes Ready.
 
+### Metrics Exporter Cannot Authenticate
+
+Inspect both the `pihole` and `exporter` container logs. The exporter uses the
+same admin Secret as Pi-hole and connects to the primary HTTP listener at
+`127.0.0.1:<containerPorts.http>`. Its startup probe keeps the pod unready until
+`/metrics` succeeds, allowing Pi-hole first-boot initialization to finish. If
+the probe exhausts its retry budget, confirm that the Secret key is correct and
+that `pihole.webserverPort` directly serves the configured HTTP port.
+
 ### Unbound Does Not Resolve
 
 Inspect the `unbound` sidecar and confirm that Pi-hole points to

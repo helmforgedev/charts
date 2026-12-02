@@ -43,4 +43,15 @@ const check = [
 ].join('; ');
 kubectl(['exec', pod.metadata.name, '-c', 'pihole', '--', 'sh', '-ec', check]);
 
-console.log(`PASS: live Pi-hole HTTP ${httpPort} and DNS TCP/UDP ${dnsPort} listener contracts verified.`);
+const exporter = pod.spec.containers.find((candidate) => candidate.name === 'exporter');
+if (exporter) {
+  const metricsPort = exporter.ports.find((port) => port.name === 'metrics')?.containerPort;
+  assert.ok(Number.isInteger(metricsPort), 'The exporter must expose a named metrics port');
+  const metrics = kubectl([
+    'exec', pod.metadata.name, '-c', 'pihole', '--',
+    'curl', '-fsSL', '--max-time', '15', `http://127.0.0.1:${metricsPort}/metrics`,
+  ]);
+  assert.match(metrics, /^pihole_status\{/m, 'The exporter must authenticate and expose Pi-hole metrics');
+}
+
+console.log(`PASS: live Pi-hole HTTP ${httpPort}, DNS TCP/UDP ${dnsPort}, and optional exporter metrics verified.`);
