@@ -67,7 +67,7 @@ RESET ROLE;
 SQL'
 
 "${kubectl_bin}" --context "${context}" exec -n "${namespace}" "${old_pod}" -- bash -ec \
-  'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --clean --if-exists -U postgres -d app' \
+  'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --format=custom -U postgres -d app' \
   > "${dump_file}"
 [[ -s "${dump_file}" ]] || fail "source dump is empty"
 
@@ -80,7 +80,7 @@ SQL'
 
 new_pod="${new_release}-postgresql-0"
 "${kubectl_bin}" --context "${context}" exec -i -n "${namespace}" "${new_pod}" -- bash -ec \
-  'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -U postgres -d app' \
+  'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore --clean --if-exists --exit-on-error -U postgres -d app' \
   < "${dump_file}"
 
 new_major="$("${kubectl_bin}" --context "${context}" exec -n "${namespace}" "${new_pod}" -- \
