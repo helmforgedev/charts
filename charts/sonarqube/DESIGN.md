@@ -16,6 +16,9 @@ flowchart LR
   Client[HTTP client] --> Edge[Ingress or Gateway API]
   Edge --> Service[Kubernetes Service]
   Service --> App[SonarQube pod]
+  Prometheus[Prometheus Operator] --> Monitor[ServiceMonitor]
+  Monitor --> MetricsProxy[Authenticated metrics proxy]
+  MetricsProxy --> App
   App --> Config[ConfigMap and Secrets]
   App --> Data[(Data PVC)]
   App --> Extensions[(Extensions PVC)]
@@ -35,7 +38,7 @@ controls the client-facing Service port.
 
 The Deployment uses the `Recreate` strategy because a single Community Build
 instance owns local search state and writable directories. The image is pinned to
-`docker.io/library/sonarqube:26.8.0.126808-community`.
+`docker.io/library/sonarqube:26.11.0.134175-community`.
 
 `sonarqube.databaseMode=auto` selects external settings first, then bundled
 PostgreSQL when `postgresql.enabled=true`, and otherwise embedded evaluation.
@@ -53,7 +56,8 @@ remains the official upstream image. Download URLs and optional SHA-256 checksum
 are passed as environment variables, preventing shell interpretation of URL
 characters. A configured checksum is verified before SonarQube starts.
 
-The community branch plugin is pinned independently to `26.4.0`. Enabling it
+The community branch plugin is aligned to the SonarQube release line at
+`26.11.0`. Enabling it
 downloads both the plugin JAR and patched web application, persists the JAR in the
 extensions volume, and adds the required web and compute-engine Java agents. The
 `ci/plugins.yaml` runtime scenario validates this enabled combination.
@@ -93,9 +97,12 @@ the response to report `UP`. The Helm test and runtime smoke test verify the sam
 product-level API, including the pinned application version and configured
 listener port.
 
-The chart does not deploy a metrics collector, dashboard, log shipper, or alerting
-rules. Platform operators own collection and alerting for SonarQube, PostgreSQL,
-Kubernetes events, and persistent-volume capacity.
+The optional ServiceMonitor scrapes SonarQube's native Prometheus endpoint through
+an in-pod Caddy proxy. The proxy injects `X-Sonar-Passcode` from the same Secret
+used by SonarQube, so the credential never appears in the ServiceMonitor or
+ConfigMap. The chart does not deploy Prometheus, dashboards, log shippers, or
+alerting rules. Platform operators own collection and alerting for SonarQube,
+PostgreSQL, Kubernetes events, and persistent-volume capacity.
 
 ## Known Gaps
 
@@ -118,7 +125,7 @@ Kubernetes events, and persistent-volume capacity.
 ## Validation
 
 Unit tests cover database modes, security settings, plugin checksum wiring,
-exposure resources, persistence, Secrets, and custom ports. Runtime scenarios
+exposure resources, persistence, Secrets, metrics, and custom ports. Runtime scenarios
 exercise embedded, bundled, external-database, plugin, NetworkPolicy, context-path,
 and non-default listener configurations. `scripts/runtime-smoke.mjs` verifies the
 live `/api/system/status` contract rather than relying only on pod readiness.

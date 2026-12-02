@@ -7,11 +7,10 @@ metadata:
   labels:
     {{- include "sonarqube.labels" . | nindent 4 }}
     app.kubernetes.io/component: test
-  annotations:
-    "helm.sh/hook": test
-    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  {{- include "sonarqube.renderAnnotations" (dict "root" . "specific" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 2 }}
 spec:
   restartPolicy: Never
+  enableServiceLinks: {{ .Values.enableServiceLinks }}
   automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true

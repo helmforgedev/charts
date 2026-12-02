@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Metrics
+templates:
+  - templates/configmap.yaml
+  - templates/servicemonitor.yaml
+release:
+  name: test
+  namespace: default
+tests:
+  - it: should configure the authenticated proxy without embedding the passcode
+    template: templates/configmap.yaml
+    set:
+      metrics.enabled: true
+      sonarqube.monitoringPasscode: test-passcode
+    asserts:
+      - matchRegex:
+          path: data.Caddyfile
+          pattern: 'header_up X-Sonar-Passcode "\{\$SONAR_WEB_SYSTEMPASSCODE\}"'
+      - notMatchRegex:
+          path: data.Caddyfile
+          pattern: test-passcode
+
+  - it: should render a ServiceMonitor for the native endpoint
+    template: templates/servicemonitor.yaml
+    set:
+      metrics.enabled: true
+      metrics.serviceMonitor.enabled: true
+      metrics.serviceMonitor.labels:
+        prometheus: platform
+      sonarqube.monitoringPasscode: test-passcode
+    asserts:
+      - isKind:
+          of: ServiceMonitor
+      - equal:
+          path: metadata.labels.prometheus
+          value: platform
+      - equal:
+          path: spec.endpoints[0].port
+          value: metrics
+      - equal:
+          path: spec.endpoints[0].path
+          value: /api/monitoring/metrics
+
+  - it: should prefix the metrics endpoint with the SonarQube context
+    template: templates/servicemonitor.yaml
+    set:
+      metrics.enabled: true
+      metrics.serviceMonitor.enabled: true
+      sonarqube.context: /sonar
+      sonarqube.monitoringPasscode: test-passcode
+    asserts:
+      - equal:
+          path: spec.endpoints[0].path
+          value: /sonar/api/monitoring/metrics

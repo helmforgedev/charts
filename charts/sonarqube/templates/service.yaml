@@ -6,10 +6,7 @@ metadata:
   labels:
     {{- include "sonarqube.labels" . | nindent 4 }}
     app.kubernetes.io/component: sonarqube
-  {{- with .Values.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "sonarqube.renderAnnotations" (dict "root" . "specific" .Values.service.annotations) | nindent 2 }}
 spec:
   type: {{ .Values.service.type }}
   {{- with .Values.service.ipFamilyPolicy }}
@@ -27,3 +24,9 @@ spec:
       port: {{ .Values.service.port }}
       targetPort: http
       protocol: TCP
+    {{- if .Values.metrics.enabled }}
+    - name: metrics
+      port: {{ .Values.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+    {{- end }}

@@ -3,6 +3,16 @@
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
+{{- define "sonarqube.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | indent 2 }}
+{{- end -}}
+{{- end }}
+
 {{- define "sonarqube.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
@@ -245,6 +255,12 @@ embedded
 {{- end -}}
 {{- if and .Values.externalSecrets.monitoringPasscode.enabled (not .Values.externalSecrets.enabled) -}}
 {{- fail "externalSecrets.enabled must be true when externalSecrets.monitoringPasscode.enabled=true" -}}
+{{- end -}}
+{{- if and .Values.metrics.serviceMonitor.enabled (not .Values.metrics.enabled) -}}
+{{- fail "metrics.enabled must be true when metrics.serviceMonitor.enabled=true" -}}
+{{- end -}}
+{{- if and .Values.metrics.enabled (not (or .Values.sonarqube.monitoringPasscode .Values.sonarqube.existingMonitoringPasscodeSecret .Values.externalSecrets.monitoringPasscode.enabled)) -}}
+{{- fail "metrics.enabled requires sonarqube.monitoringPasscode, sonarqube.existingMonitoringPasscodeSecret, or externalSecrets.monitoringPasscode.enabled" -}}
 {{- end -}}
 {{- if .Values.externalSecrets.enabled -}}
   {{- if not .Values.externalSecrets.secretStoreRef.name -}}

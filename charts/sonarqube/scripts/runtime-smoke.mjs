@@ -26,7 +26,7 @@ const pod = pods.items.find(
 assert.ok(pod, 'Ready SonarQube pod not found');
 const container = pod.spec.containers.find((item) => item.name === 'sonarqube');
 assert.ok(container, 'SonarQube container not found');
-assert.match(container.image, /:26\.8\.0\.126808-community$/);
+assert.match(container.image, /:26\.11\.0\.134175-community$/);
 
 const httpContainerPort = container.ports?.find((port) => port.name === 'http')?.containerPort;
 const webPort = container.env?.find((entry) => entry.name === 'SONAR_WEB_PORT')?.value;
@@ -64,7 +64,27 @@ for (let attempt = 1; attempt <= 5; attempt += 1) {
 if (statusOutput === undefined) throw lastError;
 const status = JSON.parse(statusOutput);
 assert.equal(status.status, 'UP');
-assert.equal(status.version, '26.8.0.126808');
+assert.equal(status.version, '26.11.0.134175');
+
+const metricsServicePort = service.spec.ports.find((port) => port.name === 'metrics');
+if (metricsServicePort) {
+  const metricsProxy = pod.spec.containers.find((item) => item.name === 'metrics-proxy');
+  assert.ok(metricsProxy, 'Metrics Service port requires the metrics-proxy container');
+  const metricsUrl = `http://${service.metadata.name}.${namespace}.svc:${metricsServicePort.port}${contextPath}/api/monitoring/metrics`;
+  const metricsOutput = kubectl([
+    'exec',
+    pod.metadata.name,
+    '-c',
+    'sonarqube',
+    '--',
+    'curl',
+    '-fsS',
+    '--max-time',
+    '20',
+    metricsUrl,
+  ]);
+  assert.match(metricsOutput, /(^|\n)# (HELP|TYPE) /, 'Native Prometheus metrics were not returned');
+}
 
 let jdbcUrl;
 try {
@@ -74,5 +94,5 @@ try {
 }
 if (jdbcUrl) assert.match(jdbcUrl, /^jdbc:postgresql:\/\//);
 console.log(
-  `PASS SonarQube ${status.version} status=${status.status} listener=${httpContainerPort} service=${httpServicePort.port} database=${jdbcUrl ? 'postgresql' : 'embedded'}`,
+  `PASS SonarQube ${status.version} status=${status.status} listener=${httpContainerPort} service=${httpServicePort.port} database=${jdbcUrl ? 'postgresql' : 'embedded'} metrics=${metricsServicePort ? 'enabled' : 'disabled'}`,
 );

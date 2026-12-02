@@ -109,9 +109,25 @@ sonarqube:
   existingMonitoringPasscodeSecretKey: monitoring-passcode
 ```
 
+To expose native Prometheus metrics to Prometheus Operator, enable the local
+authentication proxy and ServiceMonitor. Both SonarQube and the proxy read the
+same Secret key.
+
+```yaml
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+```
+
 ## Upgrades
 
 Read SonarSource upgrade notes before changing `image.tag`. Keep plugins compatible with the target SonarQube version, especially when `communityBranchPlugin.enabled=true`.
+
+SonarQube 26.11 no longer bundles the Ruby, Rust, and Scala analyzers or the
+advanced Java reliability rules in the default package. Confirm that existing
+projects do not depend on those bundled analyzers before upgrading, or provision
+the required supported analyzers separately.
 
 Validate database migrations and restore readiness in a non-production namespace
 before promoting an upgrade.

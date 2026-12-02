@@ -12,6 +12,10 @@ nameOverride: ""
 fullnameOverride: ""
 # -- Labels added to all chart resources.
 commonLabels: {}
+# -- Annotations added to every chart-owned Kubernetes resource.
+commonAnnotations: {}
+# -- Disable Kubernetes service environment variable injection into the pod.
+enableServiceLinks: false
 # -- Kubernetes cluster DNS domain used when building bundled PostgreSQL JDBC URLs.
 clusterDomain: cluster.local
 
@@ -19,7 +23,7 @@ image:
   # -- SonarQube image repository. Uses the official Docker image.
   repository: docker.io/library/sonarqube
   # -- SonarQube Community Build image tag.
-  tag: "26.8.0.126808-community"
+  tag: "26.11.0.134175-community"
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 
@@ -58,11 +62,11 @@ sonarqube:
   # -- HTTP context path, for example /sonar.
   context: ""
   # -- JVM options for the web process.
-  webJavaOpts: "-Xms256m -Xmx512m"
+  webJavaOpts: "-Xms1g -Xmx1g"
   # -- JVM options for the compute engine process.
-  ceJavaOpts: "-Xms256m -Xmx512m"
+  ceJavaOpts: "-Xms2g -Xmx2g"
   # -- JVM options for embedded search.
-  searchJavaOpts: "-Xms512m -Xmx512m"
+  searchJavaOpts: "-Xms1g -Xmx1g"
   # -- Disable embedded search bootstrap checks. Keep true for k3d/evaluation; set false only after preparing production nodes.
   esBootstrapChecksDisable: true
   # -- Inline monitoring passcode. Prefer existingMonitoringPasscodeSecret or External Secrets for production.
@@ -183,7 +187,7 @@ communityBranchPlugin:
   # -- Install and wire the SonarQube Community Branch Plugin.
   enabled: false
   # -- Community Branch Plugin version aligned with the SonarQube Community Build line.
-  version: "26.4.0"
+  version: "26.11.0"
   # -- Override plugin JAR URL. Empty uses the release URL for communityBranchPlugin.version.
   jarUrl: ""
   # -- Optional SHA-256 checksum for the community branch plugin JAR.
@@ -313,6 +317,39 @@ networkPolicy:
     # -- Additional complete NetworkPolicy egress rules.
     extraEgress: []
 
+metrics:
+  # -- Expose authenticated native SonarQube Prometheus metrics through an in-pod proxy.
+  enabled: false
+  # -- Port used by the internal metrics proxy.
+  port: 9119
+  proxy:
+    image:
+      # -- Official Caddy image repository used by the metrics authentication proxy.
+      repository: docker.io/library/caddy
+      # -- Pinned Caddy image tag.
+      tag: "2.11.2-alpine"
+      # -- Metrics proxy image pull policy.
+      pullPolicy: IfNotPresent
+    # -- Metrics proxy resources.
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+  serviceMonitor:
+    # -- Create a Prometheus Operator ServiceMonitor. Requires metrics.enabled=true.
+    enabled: false
+    # -- ServiceMonitor annotations.
+    annotations: {}
+    # -- Additional ServiceMonitor labels used by Prometheus selectors.
+    labels: {}
+    # -- Scrape interval.
+    interval: 30s
+    # -- Scrape timeout. Empty uses the Prometheus default.
+    scrapeTimeout: ""
+
 # -- SonarQube container resources.
 resources:
   requests:
@@ -320,7 +357,7 @@ resources:
     memory: 2Gi
   limits:
     cpu: 2
-    memory: 3Gi
+    memory: 5Gi
 
 # -- Pod-level security context.
 podSecurityContext:

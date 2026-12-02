@@ -29,6 +29,7 @@ helm install sonarqube oci://ghcr.io/helmforgedev/helm/sonarqube -f values.yaml
 - `external` mode for PostgreSQL-backed production deployments
 - generated, existing, or External Secrets Operator-backed database password handling
 - optional monitoring passcode secret handling
+- optional Prometheus Operator ServiceMonitor for authenticated native metrics
 - plugin download init container with persistent extensions volume
 - bundled PostgreSQL wait init container to avoid first-start connection races
 - first-class community branch plugin wiring, including Java agents and webapp replacement
@@ -115,14 +116,14 @@ The chart can install the community branch plugin and patch the SonarQube web ap
 ```yaml
 communityBranchPlugin:
   enabled: true
-  version: "26.4.0"
+  version: "26.11.0"
   jarSha256: ""
   webappSha256: ""
 ```
 
-The chart pins plugin `26.4.0` independently from the SonarQube image release.
-This combination is covered by the chart's plugin validation scenario; review
-upstream compatibility notes before selecting another plugin or image version.
+The chart aligns plugin `26.11.0` with the SonarQube 26.11 release line. This
+combination is covered by the chart's plugin validation scenario; review upstream
+compatibility notes before selecting another plugin or image version.
 
 See [Community Branch Plugin](docs/community-branch-plugin.md).
 
@@ -176,6 +177,26 @@ service:
     - IPv6
 ```
 
+## Prometheus Metrics
+
+SonarQube protects `/api/monitoring/metrics` with the system passcode. The chart
+can expose it through a local authentication proxy and create a ServiceMonitor.
+The proxy reads the same Kubernetes Secret as SonarQube; the passcode is not
+stored in the ServiceMonitor or ConfigMap.
+
+```yaml
+sonarqube:
+  existingMonitoringPasscodeSecret: sonarqube-monitoring
+  existingMonitoringPasscodeSecretKey: monitoring-passcode
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    labels:
+      prometheus: platform
+```
+
 ## Network Policy
 
 Enable NetworkPolicy after confirming the required ingress controller, database, DNS, plugin download, and external service paths for your cluster.
@@ -201,7 +222,7 @@ networkPolicy:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/library/sonarqube` | Official SonarQube image repository |
-| `image.tag` | `26.8.0.126808-community` | SonarQube Community Build image tag |
+| `image.tag` | `26.11.0.134175-community` | SonarQube Community Build image tag |
 | `containerPorts.http` | `9000` | Real SonarQube listener port, wired through `SONAR_WEB_PORT` |
 | `service.port` | `9000` | Client-facing Service port; targets the named application port |
 | `sonarqube.databaseMode` | `auto` | `auto`, `embedded`, `postgresql`, or `external` |
@@ -212,6 +233,7 @@ networkPolicy:
 | `externalSecrets.enabled` | `false` | Render ExternalSecret resources |
 | `plugins.enabled` | `false` | Enable plugin download init container |
 | `communityBranchPlugin.enabled` | `false` | Install and wire the branch plugin |
+| `communityBranchPlugin.version` | `26.11.0` | Branch plugin version aligned with SonarQube |
 | `communityBranchPlugin.jarSha256` | `""` | Optional plugin JAR checksum |
 | `communityBranchPlugin.webappSha256` | `""` | Optional patched webapp checksum |
 | `persistence.data.enabled` | `true` | Persist SonarQube data |
@@ -221,6 +243,8 @@ networkPolicy:
 | `gatewayAPI.enabled` | `false` | Render Gateway API HTTPRoute |
 | `networkPolicy.enabled` | `false` | Render NetworkPolicy |
 | `networkPolicy.egress.extraEgress` | `[]` | Additional complete NetworkPolicy egress rules |
+| `metrics.enabled` | `false` | Expose authenticated native Prometheus metrics through the local proxy |
+| `metrics.serviceMonitor.enabled` | `false` | Render a Prometheus Operator ServiceMonitor |
 | `pdb.enabled` | `false` | Render PodDisruptionBudget |
 | `extraManifests` | `[]` | Additional Kubernetes manifests rendered with the release |
 

@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "sonarqube.labels" . | nindent 4 }}
     app.kubernetes.io/component: sonarqube
+  {{- include "sonarqube.renderAnnotations" (dict "root" .) | nindent 2 }}
 data:
   sonar.properties: |
     {{- if .Values.sonarqube.context }}
@@ -18,3 +19,15 @@ data:
     {{- range $key, $value := .Values.sonarqube.sonarProperties }}
     {{ $key }}={{ $value }}
     {{- end }}
+  {{- if .Values.metrics.enabled }}
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+    }
+    :{{ .Values.metrics.port }} {
+      reverse_proxy 127.0.0.1:{{ .Values.containerPorts.http }} {
+        header_up X-Sonar-Passcode "{$SONAR_WEB_SYSTEMPASSCODE}"
+      }
+    }
+  {{- end }}

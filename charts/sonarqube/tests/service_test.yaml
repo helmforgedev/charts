@@ -46,3 +46,16 @@ tests:
       - equal:
           path: spec.ports[0].targetPort
           value: http
+
+  - it: should expose the metrics proxy port when enabled
+    set:
+      metrics.enabled: true
+      sonarqube.monitoringPasscode: test-passcode
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: metrics
+            port: 9119
+            targetPort: metrics
+            protocol: TCP

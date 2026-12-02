@@ -53,6 +53,10 @@ Secret: {{ include "sonarqube.databaseSecretName" . }} / {{ include "sonarqube.d
 
   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "sonarqube.fullname" . }}
   kubectl get events -n {{ .Release.Namespace }} --sort-by=.lastTimestamp
+{{- if .Values.metrics.enabled }}
+  Native metrics: http://{{ include "sonarqube.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.metrics.port }}{{ include "sonarqube.probePath" (dict "root" . "path" "/api/monitoring/metrics") }}
+  ServiceMonitor enabled: {{ .Values.metrics.serviceMonitor.enabled }}
+{{- end }}
 
 6. Community Branch Plugin
 

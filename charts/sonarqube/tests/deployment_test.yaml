@@ -24,7 +24,10 @@ tests:
           value: false
       - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/library/sonarqube:26.8.0.126808-community
+          value: docker.io/library/sonarqube:26.11.0.134175-community
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
       - equal:
           path: spec.template.spec.containers[0].securityContext.runAsNonRoot
           value: true
@@ -210,7 +213,7 @@ tests:
           value: install-plugins
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: sonarqube-community-branch-plugin-26.4.0.jar
+          pattern: sonarqube-community-branch-plugin-26.11.0.jar
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
@@ -276,7 +279,31 @@ tests:
     asserts:
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.4\.0\.jar=web
+          pattern: sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=web
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.4\.0\.jar=ce
+          pattern: sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.11\.0\.jar=ce
+
+  - it: should expose authenticated native metrics through the proxy
+    template: templates/deployment.yaml
+    set:
+      metrics.enabled: true
+      sonarqube.existingMonitoringPasscodeSecret: sonar-monitoring
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: metrics-proxy
+      - equal:
+          path: spec.template.spec.containers[1].image
+          value: docker.io/library/caddy:2.11.2-alpine
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: SONAR_WEB_SYSTEMPASSCODE
+            valueFrom:
+              secretKeyRef:
+                name: sonar-monitoring
+                key: monitoring-passcode
+      - equal:
+          path: spec.template.spec.containers[1].ports[0].name
+          value: metrics

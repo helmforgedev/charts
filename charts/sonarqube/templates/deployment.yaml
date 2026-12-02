@@ -7,6 +7,7 @@ metadata:
   labels:
     {{- include "sonarqube.labels" . | nindent 4 }}
     app.kubernetes.io/component: sonarqube
+  {{- include "sonarqube.renderAnnotations" (dict "root" . "specific" .Values.annotations) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
@@ -18,8 +19,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/config: {{ (include (print $.Template.BasePath "/configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
+        checksum/secret: {{ toJson (dict "database" .Values.database "sonarqubeMonitoring" (dict "monitoringPasscode" .Values.sonarqube.monitoringPasscode "existingMonitoringPasscodeSecret" .Values.sonarqube.existingMonitoringPasscodeSecret "existingMonitoringPasscodeSecretKey" .Values.sonarqube.existingMonitoringPasscodeSecretKey) "externalSecrets" .Values.externalSecrets "postgresqlAuth" .Values.postgresql.auth) | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -30,6 +31,7 @@ spec:
         {{- include "sonarqube.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: sonarqube
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -259,6 +261,38 @@ spec:
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+        {{- if .Values.metrics.enabled }}
+        - name: metrics-proxy
+          image: "{{ .Values.metrics.proxy.image.repository }}:{{ .Values.metrics.proxy.image.tag }}"
+          imagePullPolicy: {{ .Values.metrics.proxy.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - cp /usr/bin/caddy /tmp/caddy-metrics && exec /tmp/caddy-metrics run --config /etc/caddy/Caddyfile --adapter caddyfile
+          env:
+            - name: SONAR_WEB_SYSTEMPASSCODE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sonarqube.monitoringSecretName" . }}
+                  key: {{ include "sonarqube.monitoringSecretKey" . }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.metrics.proxy.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: config
+              mountPath: /etc/caddy
+              readOnly: true
+            - name: caddy-data
+              mountPath: /data
+            - name: caddy-config
+              mountPath: /config
+        {{- end }}
         {{- with .Values.extraContainers }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -294,8 +328,18 @@ spec:
             items:
               - key: sonar.properties
                 path: sonar.properties
+              {{- if .Values.metrics.enabled }}
+              - key: Caddyfile
+                path: Caddyfile
+              {{- end }}
         {{- if .Values.communityBranchPlugin.enabled }}
         - name: webapp
+          emptyDir: {}
+        {{- end }}
+        {{- if .Values.metrics.enabled }}
+        - name: caddy-data
+          emptyDir: {}
+        - name: caddy-config
           emptyDir: {}
         {{- end }}
         {{- with .Values.extraVolumes }}
