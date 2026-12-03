@@ -1,0 +1,70 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kafka.fullname" . }}
+  labels:
+    {{- include "kafka.labels" . | nindent 4 }}
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "kafka.selectorLabels" . | nindent 6 }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [single-broker, controller, broker] }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "kafka.selectorLabels" . | nindent 14 }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [single-broker, controller, broker] }
+      ports:
+        - { port: {{ .Values.listeners.interBroker.port }}, protocol: TCP }
+        - { port: {{ .Values.listeners.controller.port }}, protocol: TCP }
+        - { port: {{ .Values.listeners.client.port }}, protocol: TCP }
+    {{- with .Values.networkPolicy.clientPeers }}
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports: [{ port: client, protocol: TCP }]
+    {{- end }}
+    {{- if .Values.metrics.enabled }}
+    {{- with .Values.networkPolicy.metricsPeers }}
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports: [{ port: metrics, protocol: TCP }]
+    {{- end }}
+    {{- end }}
+    {{- if .Values.externalAccess.enabled }}
+    - from:
+        {{- toYaml .Values.networkPolicy.externalPeers | nindent 8 }}
+      ports: [{ port: external, protocol: TCP }]
+    {{- end }}
+    {{- with .Values.networkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "kafka.selectorLabels" . | nindent 14 }}
+      ports:
+        - { port: {{ .Values.listeners.interBroker.port }}, protocol: TCP }
+        - { port: {{ .Values.listeners.controller.port }}, protocol: TCP }
+        - { port: {{ .Values.listeners.client.port }}, protocol: TCP }
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    {{- if .Values.metrics.enabled }}
+    - ports: [{ port: 443, protocol: TCP }]
+    {{- end }}
+    {{- with .Values.networkPolicy.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

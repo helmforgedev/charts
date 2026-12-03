@@ -17,11 +17,13 @@ Use `architecture=cluster` for production-oriented Kafka deployments that need d
 - persistent storage on both controllers and brokers
 - `pdb.enabled=true`
 
-## Non-goals of v1
+## Companion configuration
+
+See [security and upgrades](security-and-upgrades.md) for authenticated listeners and ACLs.
+
+## Out of scope
 
 - ZooKeeper mode
-- external listeners and load balancer matrices
-- TLS and SASL/ACL automation
 - Kafka Connect, MirrorMaker, Schema Registry, or UI bundles
 
 ## Validation before production

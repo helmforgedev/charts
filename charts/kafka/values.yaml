@@ -24,6 +24,9 @@ commonLabels: {}
 # -- Annotations added to all chart-owned resources
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into Kafka Pods. DNS discovery works without them.
+enableServiceLinks: false
+
 # -- Kubernetes cluster domain
 clusterDomain: cluster.local
 
@@ -68,6 +71,35 @@ kraft:
 # =============================================================================
 # Listeners and Services
 # =============================================================================
+
+# -- JVM TLS mode uses SCRAM for clients and mutually authenticated node traffic.
+security:
+  mode: plaintext
+  tlsSecret: ""
+  nodePrincipal: CN=kafka-node
+
+# -- Each endpoint belongs to the broker with the matching ordinal.
+externalAccess:
+  enabled: false
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  port: 9095
+  endpoints: []
+  annotations: {}
+
+rackAwareness:
+  enabled: false
+  podLabel: topology.kubernetes.io/zone
+
+networkPolicy:
+  enabled: true
+  clientPeers:
+    - podSelector: {}
+  metricsPeers:
+    - podSelector: {}
+  externalPeers: []
+  extraIngress: []
+  extraEgress: []
 
 listeners:
   client:
@@ -243,6 +275,9 @@ metrics:
 # Security and Scheduling
 # =============================================================================
 
+# -- Optional resource budgets for chart-owned utility containers.
+initResources: {}
+
 # -- Pod security context for Kafka pods
 podSecurityContext:
   fsGroup: 1000
@@ -256,7 +291,7 @@ securityContext:
   runAsGroup: 1000
   runAsNonRoot: true
   allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: false
+  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL

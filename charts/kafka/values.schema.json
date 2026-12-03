@@ -5,6 +5,156 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "initResources": { "type": "object" },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "plaintext",
+            "scram"
+          ]
+        },
+        "tlsSecret": {
+          "type": "string"
+        },
+        "nodePrincipal": {
+          "type": "string",
+          "pattern": "^CN=[A-Za-z0-9_.-]+$"
+        }
+      },
+      "required": [
+        "mode",
+        "tlsSecret",
+        "nodePrincipal"
+      ]
+    },
+    "externalAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "externalTrafficPolicy": { "enum": ["Local", "Cluster"] },
+        "enabled": {
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "port"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              }
+            }
+          }
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "type",
+        "port",
+        "endpoints",
+        "annotations"
+      ]
+    },
+    "rackAwareness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "podLabel": {
+          "type": "string",
+          "pattern": "^([a-zA-Z0-9_.-]+/)?[a-zA-Z0-9_.-]+$"
+        }
+      },
+      "required": [
+        "enabled",
+        "podLabel"
+      ]
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "clientPeers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "metricsPeers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "externalPeers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extraIngress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extraEgress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "clientPeers",
+        "metricsPeers",
+        "externalPeers",
+        "extraIngress",
+        "extraEgress"
+      ]
+    },
+    "enableServiceLinks": {
+      "type": "boolean",
+      "default": false,
+      "description": "Inject Kubernetes Service environment variables into Kafka Pods."
+    },
     "global": {
       "type": "object",
       "description": "Global settings shared by the chart.",
@@ -159,7 +309,7 @@
         "type": {
           "type": "string",
           "description": "Client bootstrap service type",
-          "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+          "enum": ["ClusterIP"]
         },
         "annotations": {
           "type": "object",
