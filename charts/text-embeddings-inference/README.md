@@ -180,9 +180,10 @@ includes the complete values reference. Unsafe storage, model revision, monitori
 before Kubernetes resources are installed. `extraEnv` cannot override chart-owned model, auth or budget settings.
 
 Use `commonAnnotations` for metadata on chart-managed resources. Resource-specific annotations
-take precedence. Use `podAnnotations` for Pod-template metadata and
-`cache.persistence.annotations` for cache PVC overrides. Updating resource annotations or labels
-does not roll the Deployment. Changes to the NGINX configuration content do.
+take precedence. Use `cache.persistence.annotations` for cache PVC overrides. Changes to top-level
+resource annotations or labels leave the Deployment's Pod template unchanged. Updating
+`podAnnotations` changes the Pod template and triggers a rollout. Changes to the NGINX
+configuration content also trigger a rollout.
 
 ## Examples and operations
 
