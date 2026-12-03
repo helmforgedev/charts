@@ -158,6 +158,9 @@ Policy enforcement requires a compatible CNI. Custom peer rules replace the defa
 dual-stack cluster; PreferDualStack may fall back. IPv4 sockets are the default. Set `proxy.ipv6: true` for IPv6 or dual-stack Services;
 the chart rejects incompatible listener/Service settings. Keep it false when kernel IPv6 support is disabled.
 
+Pods use DNS for Service discovery by default. Set `enableServiceLinks: true` if a container
+needs the legacy Service environment variables.
+
 ## Observability
 
 Enable `metrics.enabled`, explicit `metrics.ingressFrom` and optionally `metrics.serviceMonitor.enabled`.
@@ -175,6 +178,12 @@ Every supported option and default is documented in [values.yaml](values.yaml), 
 [values.schema.json](values.schema.json). The [site guide](https://helmforge.dev/docs/charts/text-embeddings-inference)
 includes the complete values reference. Unsafe storage, model revision, monitoring and scaling combinations fail
 before Kubernetes resources are installed. `extraEnv` cannot override chart-owned model, auth or budget settings.
+
+Use `commonAnnotations` for metadata on chart-managed resources. Resource-specific annotations
+take precedence. Use `cache.persistence.annotations` for cache PVC overrides. Changes to top-level
+resource annotations or labels leave the Deployment's Pod template unchanged. Updating
+`podAnnotations` changes the Pod template and triggers a rollout. Changes to the NGINX
+configuration content also trigger a rollout.
 
 ## Examples and operations
 

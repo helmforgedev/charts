@@ -62,6 +62,7 @@ async function check(base,negative=false){
  }
 }
 for(const p of pods()){
+ assert.equal(p.spec.enableServiceLinks, values.enableServiceLinks);
  assert.equal(p.spec.automountServiceAccountToken,false);
  assert.ok(!p.spec.volumes.some(v=>v.projected?.sources?.some(s=>s.serviceAccountToken)));
  assert.equal(p.spec.securityContext.runAsUser,1000);
