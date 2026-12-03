@@ -45,6 +45,26 @@ tests:
       - matchRegex:
           path: data["nginx.conf"]
           pattern: location \^~ /metrics \{ return 404; \}
+  - it: applies readiness probe timing to the proxy container
+    template: deployment.yaml
+    set:
+      probes.readiness.periodSeconds: 15
+      probes.readiness.timeoutSeconds: 10
+      probes.readiness.failureThreshold: 4
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: proxy
+      - equal:
+          path: spec.template.spec.containers[1].readinessProbe
+          value:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 4
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.timeoutSeconds
+          value: 10
   - it: requests and limits an NVIDIA device without replacing the CUDA entrypoint
     template: deployment.yaml
     set:

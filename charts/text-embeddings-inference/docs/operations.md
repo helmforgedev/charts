@@ -36,6 +36,7 @@ traffic and the exact release's metric labels. Restrict access to monitoring met
 | Reranking returns 424 | The default embedding model is not a reranker; select and validate an appropriate model separately. |
 | OOMKilled or GPU allocation failure | Reduce concurrent/batch/token budgets or reserve sufficient model and activation memory. |
 | Startup health returns 502 | NGINX may start before model loading finishes; inspect native logs and startup-probe budget. |
+| Pod turns NotReady under load | `/health` can wait behind a running batch; raise `probes.readiness.timeoutSeconds` (applies to both containers) or lower `inference.maxBatchTokens`. |
 | Prometheus target absent | Check ServiceMonitor namespace/label selection and installed Operator CRDs. |
 | Metrics target is down | Check explicit monitoring peers, Service endpoints and the private metrics port. |
 | CPU HPA has unknown metrics | Check metrics-server health, CPU requests and container `tei` resource metrics. |
