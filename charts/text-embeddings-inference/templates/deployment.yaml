@@ -4,6 +4,7 @@ kind: Deployment
 metadata:
   name: {{ include "text-embeddings-inference.fullname" . }}
   labels: {{ include "text-embeddings-inference.labels" . | nindent 4 }}
+  {{- include "text-embeddings-inference.renderAnnotations" . | nindent 2 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
@@ -21,9 +22,10 @@ spec:
         {{- include "text-embeddings-inference.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{- end }}
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ include "text-embeddings-inference.nginxConfig" . | sha256sum }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "text-embeddings-inference.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}

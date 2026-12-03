@@ -14,6 +14,14 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/part-of: helmforge
 {{ with .Values.commonLabels }}{{ toYaml . }}{{- end }}
 {{- end -}}
+{{- define "text-embeddings-inference.renderAnnotations" -}}
+{{- $root := .root | default . -}}
+{{- $annotations := mergeOverwrite (deepCopy ($root.Values.commonAnnotations | default dict)) (.specific | default dict) -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
 {{- define "text-embeddings-inference.serviceAccountName" -}}{{- if .Values.serviceAccount.create -}}{{- default (include "text-embeddings-inference.fullname" .) .Values.serviceAccount.name -}}{{- else -}}{{- default "default" .Values.serviceAccount.name -}}{{- end -}}{{- end -}}
 {{- define "text-embeddings-inference.image" -}}{{- printf "%s:%s" .Values.image.repository .Values.image.tag -}}{{- end -}}
 

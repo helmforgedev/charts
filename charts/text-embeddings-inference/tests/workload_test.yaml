@@ -36,6 +36,28 @@ tests:
       - equal:
           path: spec.strategy.type
           value: Recreate
+  - it: keeps resource annotations off the Pod template and disables legacy Service links
+    template: deployment.yaml
+    set:
+      commonAnnotations:
+        example.com/team: inference
+    asserts:
+      - equal:
+          path: metadata.annotations["example.com/team"]
+          value: inference
+      - notExists:
+          path: spec.template.metadata.annotations["example.com/team"]
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: supports legacy Service environment variables explicitly
+    template: deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
   - it: renders integer payload limits in the proxy and denies public metrics
     template: configmap.yaml
     asserts:

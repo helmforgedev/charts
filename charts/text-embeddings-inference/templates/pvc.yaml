@@ -5,9 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: {{ include "text-embeddings-inference.cacheClaim" . }}
   labels: {{ include "text-embeddings-inference.labels" . | nindent 4 }}
-  {{- with .Values.cache.persistence.annotations }}
-  annotations: {{ toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "text-embeddings-inference.renderAnnotations" (dict "root" . "specific" .Values.cache.persistence.annotations) | nindent 2 }}
 spec:
   accessModes: [ReadWriteOnce]
   {{- if eq .Values.cache.persistence.storageClass "-" }}
