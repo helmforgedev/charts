@@ -105,7 +105,8 @@ by default.
 
 ## Observability Boundary
 
-- Optional mysqld-exporter sidecar provides metrics on a dedicated port.
+- The exporter and local probes connect to `containerPorts.mysql`. Replicas and backup clients connect through the source Service on `service.port`. 
+  Headless discovery advertises the Pod port. The optional slow query table belongs to each individual MySQL instance.
 - ServiceMonitor integration connects with Prometheus Operator without bundling unmanaged CRDs.
 - Error log output is captured through container logging. The slow query log is disabled by default;
   when enabled through `config.myCnf`, MySQL writes it to a file that standard Kubernetes container

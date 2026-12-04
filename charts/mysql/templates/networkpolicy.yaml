@@ -16,7 +16,10 @@ spec:
     {{- if .Values.networkPolicy.egress.enabled }}
     - Egress
     {{- end }}
-  ingress:
+  {{- $clients := or .Values.networkPolicy.ingress.allowSameNamespace .Values.networkPolicy.ingress.extraFrom }}
+  {{- $metrics := and .Values.metrics.enabled .Values.networkPolicy.metrics.enabled (or .Values.networkPolicy.metrics.allowSameNamespace .Values.networkPolicy.metrics.extraFrom) }}
+  ingress:{{ if not (or $clients $metrics) }} []{{ end }}
+    {{- if $clients }}
     - from:
         {{- if .Values.networkPolicy.ingress.allowSameNamespace }}
         - podSelector: {}
@@ -26,8 +29,9 @@ spec:
         {{- end }}
       ports:
         - protocol: TCP
-          port: {{ .Values.service.port }}
-    {{- if and .Values.metrics.enabled .Values.networkPolicy.metrics.enabled }}
+          port: {{ .Values.containerPorts.mysql }}
+    {{- end }}
+    {{- if $metrics }}
     - from:
         {{- if .Values.networkPolicy.metrics.allowSameNamespace }}
         - podSelector: {}
@@ -57,7 +61,7 @@ spec:
         - podSelector: {}
       ports:
         - protocol: TCP
-          port: {{ .Values.service.port }}
+          port: {{ .Values.containerPorts.mysql }}
     {{- end }}
     {{- if .Values.networkPolicy.egress.allowHTTPS }}
     - to:

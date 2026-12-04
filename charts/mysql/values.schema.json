@@ -131,11 +131,25 @@
         }
       }
     },
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "containerPorts": {
+      "type": "object",
+      "required": ["mysql"],
+      "properties": { "mysql": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+    },
     "config": {
       "type": "object",
       "description": "MySQL configuration",
       "additionalProperties": false,
       "properties": {
+        "slowQueryLog": {
+          "type": "object",
+          "required": ["enabled", "longQueryTime"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "longQueryTime": { "type": "number", "minimum": 0, "maximum": 31536000 }
+          }
+        },
         "preset": {
           "type": "string",
           "description": "Optional configuration preset: none | small | medium | large | oltp | read-heavy | analytics",
@@ -544,7 +558,9 @@
         },
         "port": {
           "type": "integer",
-          "description": "MySQL listener port",
+          "description": "Client-facing Service port",
+          "minimum": 1,
+          "maximum": 65535,
           "default": 3306
         },
         "metricsPort": {

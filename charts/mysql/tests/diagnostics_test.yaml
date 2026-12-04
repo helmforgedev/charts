@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: mysql endpoint and diagnostics settings
+templates:
+  - templates/statefulset-source.yaml
+  - templates/service.yaml
+  - templates/configmap.yaml
+tests:
+  - it: keeps the database listener independent of the client Service
+    template: templates/statefulset-source.yaml
+    set: {containerPorts.mysql: 13306, service.port: 13307}
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].ports[0].containerPort', value: 13306}
+      - equal: {path: 'spec.template.spec.enableServiceLinks', value: false}
+  - it: routes the Service to the named database listener
+    template: templates/service.yaml
+    documentIndex: 0
+    set: {containerPorts.mysql: 13306, service.port: 13307}
+    asserts:
+      - equal: {path: 'spec.ports[0].port', value: 13307}
+      - equal: {path: 'spec.ports[0].targetPort', value: mysql}
+  - it: renders an explicit slow query table and fractional threshold
+    template: templates/configmap.yaml
+    documentIndex: 0
+    set: {config.slowQueryLog.enabled: true, config.slowQueryLog.longQueryTime: 0.1}
+    asserts:
+      - matchRegex: {path: 'data["my.cnf"]', pattern: 'log_output = TABLE'}
+      - matchRegex: {path: 'data["my.cnf"]', pattern: 'long_query_time = 0\.1'}

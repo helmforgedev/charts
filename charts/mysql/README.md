@@ -324,6 +324,49 @@ See `examples/`:
 - `production.yaml`
 - `external-secrets.yaml`
 
+## Upgrade from 2.x and inspect slow queries
+
+The public MySQL Service still defaults to port 3306. To preserve a custom
+2.x process port, set both `containerPorts.mysql` and `service.port` to the
+previous port. Regular Services use a named target. Direct Pod and headless
+connections use the process port. Keep the source Service port stable when
+upgrading existing replicas because MySQL persists the source connection port.
+If moving it separately, update existing replication channels during a
+maintenance window. Keep your database Secrets and PVCs, take a tested backup
+and record the Helm revision before upgrading. To roll back, restore the former
+revision and confirm client connections and replication lag.
+
+Chart-owned Pods now default to DNS discovery with `enableServiceLinks: false`.
+Set it to true if startup scripts require Kubernetes-injected Service variables.
+With NetworkPolicy enabled, a port with no allowed peers now denies ingress.
+Review the database and metrics peer selectors before upgrading.
+
+```yaml
+containerPorts:
+  mysql: 13306
+service:
+  port: 3306
+config:
+  slowQueryLog:
+    enabled: true
+    longQueryTime: 2
+```
+
+The optional slow query log writes to `mysql.slow_log` on each server.
+Inspect `start_time`, `query_time` and `sql_text` with an authorized account.
+Restrict access to statement text and manage retention on each instance. The
+profile sets the shared MySQL log destination to TABLE, which also applies to
+the general log if you enable it. Raw `config.myCnf` settings are applied last.
+
+Bitnami exposes server configuration through its role-specific configuration
+files. The Oracle Operator provides an InnoDB Cluster logs API. This chart
+offers typed slow-query settings on the official image and keeps the source,
+read replicas, probes and exporter aligned with the configured process port.
+
+- [Bitnami MySQL chart](https://github.com/bitnami/charts/tree/main/bitnami/mysql)
+- [MySQL slow query log](https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html)
+- [MySQL Operator logging](https://dev.mysql.com/doc/mysql-operator/en/mysql-operator-logs.html)
+
 ### Security Scan: `mysql`
 
 | Framework | Score |
