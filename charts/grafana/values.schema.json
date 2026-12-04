@@ -4,6 +4,19 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "oauth": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" }, "allowSignUp": { "type": "boolean" },
+        "existingSecret": { "type": "string" },
+        "authUrl": { "type": "string" }, "tokenUrl": { "type": "string" }, "apiUrl": { "type": "string" }
+      }
+    },
+    "alertingHA": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" }, "port": { "type": "integer", "minimum": 1024, "maximum": 65535 } }
+    },
     "global": { "type": "object", "additionalProperties": true },
     "nameOverride": { "type": "string" },
     "fullnameOverride": { "type": "string" },
@@ -106,6 +119,8 @@
       "additionalProperties": false,
       "required": ["datasources", "dashboardProviders", "dashboards", "alerting"],
       "properties": {
+        "datasourcesSecret": { "type": "string" },
+        "alertingSecret": { "type": "string" },
         "datasources": { "type": "object", "additionalProperties": true },
         "dashboardProviders": { "type": "object", "additionalProperties": true },
         "dashboards": { "type": "object", "additionalProperties": { "type": "object" } },
@@ -281,7 +296,31 @@
     "extraManifests": { "type": "array", "items": { "type": "object" } }
   },
   "required": ["image", "serviceAccount", "service", "grafana", "admin", "database", "persistence", "provisioning", "plugins", "externalSecrets", "ingress", "gatewayAPI", "metrics", "probes", "resources", "runtimeStorage", "pdb", "networkPolicy"],
+  "allOf": [
+    {
+      "if": {
+        "required": ["oauth"],
+        "properties": { "oauth": { "required": ["enabled"], "properties": { "enabled": { "const": true } } } }
+      },
+      "then": {
+        "required": ["grafana"],
+        "properties": {
+          "oauth": {
+            "required": ["existingSecret", "authUrl", "tokenUrl", "apiUrl"],
+            "properties": {
+              "existingSecret": { "type": "string", "minLength": 1 },
+              "authUrl": { "$ref": "#/definitions/httpsUrl" },
+              "tokenUrl": { "$ref": "#/definitions/httpsUrl" },
+              "apiUrl": { "$ref": "#/definitions/httpsUrl" }
+            }
+          },
+          "grafana": { "required": ["rootUrl"], "properties": { "rootUrl": { "$ref": "#/definitions/httpsUrl" } } }
+        }
+      }
+    }
+  ],
   "definitions": {
+    "httpsUrl": { "type": "string", "format": "uri", "pattern": "^https://[^/?#:\\s]" },
     "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
     "envVar": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "minLength": 1 }, "value": { "type": "string" }, "valueFrom": { "type": "object" } }, "additionalProperties": false },
     "probe": {

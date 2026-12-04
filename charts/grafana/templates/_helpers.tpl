@@ -36,7 +36,28 @@ annotations:
 {{- end -}}
 {{- end -}}
 
+{{- define "grafana.peerName" -}}
+{{- $name := printf "%s-peers" (include "grafana.fullname" .) -}}
+{{- if gt (len $name) 63 -}}{{ printf "%s-%s" ($name | trunc 52 | trimSuffix "-") ($name | sha256sum | trunc 10) }}{{- else -}}{{ $name }}{{- end -}}
+{{- end -}}
 {{- define "grafana.validate" -}}
+{{- if .Values.oauth.enabled -}}
+{{- $ini := index .Values.grafana.ini "auth.generic_oauth" | default dict -}}
+{{- range $key := list "client_id" "client_secret" "enabled" "use_pkce" "allow_sign_up" "auth_url" "token_url" "api_url" -}}
+{{- if hasKey $ini $key -}}{{ fail (printf "remove grafana.ini auth.generic_oauth.%s before enabling oauth" $key) }}{{- end -}}
+{{- end -}}
+{{- if not .Values.oauth.existingSecret -}}{{ fail "oauth.existingSecret is required" }}{{- end -}}
+{{- range $url := list .Values.grafana.rootUrl .Values.oauth.authUrl .Values.oauth.tokenUrl .Values.oauth.apiUrl -}}
+{{- if or (not (hasPrefix "https://" $url)) (regexMatch "[[:space:]]" $url) (empty (urlParse $url).hostname) -}}{{ fail "OAuth requires HTTPS grafana.rootUrl, oauth.authUrl, oauth.tokenUrl and oauth.apiUrl" }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.alertingHA.enabled (or (lt (int .Values.replicaCount) 2) (eq (int .Values.alertingHA.port) (int .Values.grafana.port))) -}}{{ fail "alertingHA requires multiple replicas and a port distinct from grafana.port" }}{{- end -}}
+{{- range $key := list "datasources" "alerting" -}}
+{{- if and (index $.Values.provisioning $key) (index $.Values.provisioning (printf "%sSecret" $key)) -}}{{ fail (printf "provisioning.%s and provisioning.%sSecret are mutually exclusive" $key $key) }}{{- end -}}
+{{- end -}}
+{{- range .Values.grafana.extraEnv -}}
+{{- if or (and $.Values.oauth.enabled (has .name (list "GF_AUTH_GENERIC_OAUTH_ENABLED" "GF_AUTH_GENERIC_OAUTH_USE_PKCE" "GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP" "GF_AUTH_GENERIC_OAUTH_AUTH_URL" "GF_AUTH_GENERIC_OAUTH_TOKEN_URL" "GF_AUTH_GENERIC_OAUTH_API_URL" "GF_AUTH_GENERIC_OAUTH_CLIENT_ID" "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"))) (and $.Values.alertingHA.enabled (has .name (list "POD_IP" "GF_UNIFIED_ALERTING_HA_PEERS" "GF_UNIFIED_ALERTING_HA_LISTEN_ADDRESS" "GF_UNIFIED_ALERTING_HA_ADVERTISE_ADDRESS"))) -}}{{ fail (printf "grafana.extraEnv duplicates managed setting %s" .name) }}{{- end -}}
+{{- end -}}
 {{- range $key, $_ := .Values.podLabels -}}{{- if has $key (list "app.kubernetes.io/name" "app.kubernetes.io/instance") -}}{{ fail "podLabels cannot override workload selector labels" }}{{- end -}}{{- end -}}
 {{- if and (gt (int .Values.replicaCount) 1) (eq .Values.database.type "sqlite3") -}}{{ fail "replicaCount greater than one requires database.type postgres or mysql; SQLite is not an HA database" }}{{- end -}}
 {{- if and (gt (int .Values.replicaCount) 1) .Values.persistence.enabled (or (has "ReadWriteOnce" .Values.persistence.accessModes) (has "ReadWriteOncePod" .Values.persistence.accessModes)) -}}{{ fail "multiple replicas cannot share a ReadWriteOnce or ReadWriteOncePod data volume; disable persistence for externally stored HA metadata or use a shared ReadWriteMany volume" }}{{- end -}}

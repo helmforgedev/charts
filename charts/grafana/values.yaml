@@ -13,6 +13,28 @@ commonLabels: {}
 commonAnnotations: {}
 # -- Number of Grafana replicas. Values above one require database.type postgres or mysql.
 replicaCount: 1
+# -- Inject Kubernetes Service environment variables into the Grafana Pod.
+enableServiceLinks: false
+
+oauth:
+  # -- Enable generic OAuth with PKCE and credentials from an existing Secret.
+  enabled: false
+  # -- Secret with client-id and client-secret keys.
+  existingSecret: ""
+  # -- HTTPS authorization endpoint reached by the browser.
+  authUrl: ""
+  # -- HTTPS token endpoint reached by Grafana.
+  tokenUrl: ""
+  # -- HTTPS user information endpoint reached by Grafana.
+  apiUrl: ""
+  # -- Allow authenticated users to create a Grafana account on first login.
+  allowSignUp: false
+
+alertingHA:
+  # -- Discover alerting peers through a release-scoped headless Service.
+  enabled: false
+  # -- Grafana memberlist TCP and UDP port.
+  port: 9094
 
 image:
   # -- Official Grafana OSS image repository.
@@ -114,6 +136,10 @@ persistence:
   annotations: {}
 
 provisioning:
+  # -- Existing Secret with Grafana datasource provisioning YAML files as keys.
+  datasourcesSecret: ""
+  # -- Existing Secret with Grafana alerting provisioning YAML files as keys.
+  alertingSecret: ""
   # -- Grafana datasource provisioning document keyed by apiVersion and datasources.
   datasources: {}
   # -- Grafana dashboard-provider provisioning document keyed by apiVersion and providers.

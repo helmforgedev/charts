@@ -18,8 +18,18 @@ spec:
     {{- if .Values.networkPolicy.egress.enabled }}
     - Egress
     {{- end }}
-  {{- if or .Values.networkPolicy.ingress.allowSameNamespace (gt (len $extraFrom) 0) }}
+  {{- if or .Values.alertingHA.enabled .Values.networkPolicy.ingress.allowSameNamespace (gt (len $extraFrom) 0) }}
   ingress:
+    {{- if .Values.alertingHA.enabled }}
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "grafana.selectorLabels" . | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: gossip-tcp}
+        - {protocol: UDP, port: gossip-udp}
+    {{- end }}
+    {{- if or .Values.networkPolicy.ingress.allowSameNamespace (gt (len $extraFrom) 0) }}
     - from:
         {{- if .Values.networkPolicy.ingress.allowSameNamespace }}
         - podSelector: {}
@@ -28,11 +38,21 @@ spec:
       ports:
         - protocol: TCP
           port: http
+    {{- end }}
   {{- else }}
   ingress: []
   {{- end }}
   {{- if .Values.networkPolicy.egress.enabled }}
   egress:
+    {{- if .Values.alertingHA.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "grafana.selectorLabels" . | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: gossip-tcp}
+        - {protocol: UDP, port: gossip-udp}
+    {{- end }}
     {{- if .Values.networkPolicy.egress.allowDNS }}
     - ports:
         - {protocol: UDP, port: 53}
@@ -46,6 +66,6 @@ spec:
           port: {{ include "grafana.databasePort" . }}
     {{- end }}
     {{- with $extraEgress }}{{ toYaml . | nindent 4 }}{{- end }}
-    {{- if and (not .Values.networkPolicy.egress.allowDNS) (not .Values.database.networkPolicyPeers) (eq (len $extraEgress) 0) }} []{{- end }}
+    {{- if and (not .Values.alertingHA.enabled) (not .Values.networkPolicy.egress.allowDNS) (not .Values.database.networkPolicyPeers) (eq (len $extraEgress) 0) }} []{{- end }}
   {{- end }}
 {{- end }}

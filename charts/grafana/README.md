@@ -9,6 +9,9 @@ availability.
 - durable single-replica SQLite default with retained storage;
 - fail-fast PostgreSQL/MySQL requirements for active-active replicas;
 - declarative datasources, dashboard providers, dashboards, and alerting;
+- generic OAuth with PKCE and Secret-backed client credentials;
+- private datasource and alerting provisioning from Secret files;
+- release-scoped TCP/UDP peer discovery for clustered alerting;
 - administrator and database credentials through managed or existing Secrets;
 - native External Secrets Operator resources;
 - secure non-root, read-only filesystem defaults;
@@ -28,9 +31,11 @@ helm install grafana helmforge/grafana --namespace observability --create-namesp
 
 ### OCI registry
 
+Set `CHART_VERSION` to the published chart version you intend to install.
+
 ```bash
 helm install grafana oci://ghcr.io/helmforgedev/helm/grafana \
-  --version 1.0.0 \
+  --version "${CHART_VERSION}" \
   --namespace observability \
   --create-namespace
 ```
@@ -263,6 +268,14 @@ The Prometheus Operator CRD must exist before installing a ServiceMonitor.
 
 | Parameter | Description | Default |
 |---|---|---:|
+| `enableServiceLinks` | Inject Kubernetes Service environment variables | `false` |
+| `oauth.enabled` | Enable the generic OAuth PKCE profile | `false` |
+| `oauth.existingSecret` | Secret with client-id and client-secret keys | `""` |
+| `oauth.authUrl`, `oauth.tokenUrl`, `oauth.apiUrl` | HTTPS provider endpoints | `""` |
+| `oauth.allowSignUp` | Create an account on first provider login | `false` |
+| `alertingHA.enabled` | Enable memberlist peer discovery | `false` |
+| `alertingHA.port` | TCP and UDP gossip port | `9094` |
+| `provisioning.datasourcesSecret`, `provisioning.alertingSecret` | Mount private provisioning directories from Secrets | `""` |
 | `replicaCount` | Grafana replicas | `1` |
 | `image.repository` | Official image | `docker.io/grafana/grafana` |
 | `image.tag` | Pinned image tag | `13.3.2` |
@@ -304,11 +317,21 @@ database backup tools and test restoration independently.
 
 ## Upgrade
 
+The v2 chart disables Kubernetes Service environment injection in Grafana Pods.
+Replace references such as `PROMETHEUS_SERVICE_HOST` with Service DNS names,
+or set `enableServiceLinks: true` while migrating. The Pod rolls on upgrade.
+A single SQLite replica has an interruption during its Recreate rollout.
+
+Use the new chart defaults together with your reviewed overrides. Helm
+3.14+ and Helm 4 support the following command. Review the
+[private provisioning, HA and migration guide](docs/private-provisioning.md)
+for prerequisites and rollback.
+
 ```bash
 helm repo update
 helm upgrade grafana helmforge/grafana \
   --namespace observability \
-  --reuse-values
+  --reset-then-reuse-values
 ```
 
 Before upgrading, review Grafana release notes, confirm plugin compatibility,
