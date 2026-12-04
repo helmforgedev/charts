@@ -47,6 +47,10 @@ def verify():
     def resource(kind, name):
         return json.loads(read("get", kind, name, "-o", "json"))
 
+    invalid = subprocess.run(["helm", "template", "demo", str(CHART), "-f", str(CHART / "ci/private-values.yaml"),
+                              "--set-string", "oauth.existingSecret="], text=True, capture_output=True)
+    assert invalid.returncode and "schema" in invalid.stderr and "existingSecret" in invalid.stderr, invalid.stderr
+
     subprocess.run(kub + ["create", "namespace", namespace], check=True)
     try:
         subprocess.run(helm + ["install", "demo", "grafana", "--repo", "https://repo.helmforge.dev",

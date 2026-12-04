@@ -68,10 +68,15 @@ tests:
       provisioning.datasourcesSecret: private
     asserts:
       - failedTemplate: {errorMessage: "provisioning.datasources and provisioning.datasourcesSecret are mutually exclusive"}
-  - it: requires a private OAuth credential source
-    set: {oauth.enabled: true}
+  - it: rejects inline client credentials alongside the OAuth profile
+    values:
+      - ../ci/private-values.yaml
+    set:
+      grafana.ini:
+        auth.generic_oauth:
+          client_secret: should-be-in-secret
     asserts:
-      - failedTemplate: {errorMessage: "oauth.existingSecret is required"}
+      - failedTemplate: {errorMessage: "remove grafana.ini auth.generic_oauth.client_secret before enabling oauth"}
   - it: rejects alerting peer discovery on a single replica
     set: {alertingHA.enabled: true}
     asserts:

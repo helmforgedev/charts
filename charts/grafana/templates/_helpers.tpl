@@ -48,7 +48,7 @@ annotations:
 {{- end -}}
 {{- if not .Values.oauth.existingSecret -}}{{ fail "oauth.existingSecret is required" }}{{- end -}}
 {{- range $url := list .Values.grafana.rootUrl .Values.oauth.authUrl .Values.oauth.tokenUrl .Values.oauth.apiUrl -}}
-{{- if not (regexMatch "^https://[^/?#[:space:]]+(/[^[:space:]]*)?$" $url) -}}{{ fail "OAuth requires HTTPS grafana.rootUrl, oauth.authUrl, oauth.tokenUrl and oauth.apiUrl" }}{{- end -}}
+{{- if or (not (hasPrefix "https://" $url)) (regexMatch "[[:space:]]" $url) (empty (urlParse $url).hostname) -}}{{ fail "OAuth requires HTTPS grafana.rootUrl, oauth.authUrl, oauth.tokenUrl and oauth.apiUrl" }}{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- if and .Values.alertingHA.enabled (or (lt (int .Values.replicaCount) 2) (eq (int .Values.alertingHA.port) (int .Values.grafana.port))) -}}{{ fail "alertingHA requires multiple replicas and a port distinct from grafana.port" }}{{- end -}}
