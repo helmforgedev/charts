@@ -5,6 +5,9 @@
 
 {{/* Validate chart values before rendering resources. */}}
 {{- define "ntfy.validate" -}}
+{{- if and .Values.ntfy.proxyTrustedHosts (not .Values.ntfy.behindProxy) -}}
+  {{- fail "ntfy.proxyTrustedHosts requires ntfy.behindProxy=true" -}}
+{{- end -}}
 {{- if .Values.oidc.enabled -}}
   {{- if and (not .Values.oidc.existingSecret) (not .Values.oidc.clientSecret) -}}
     {{- fail "ntfy: oidc.clientSecret or oidc.existingSecret must be provided when oidc.enabled is true" -}}

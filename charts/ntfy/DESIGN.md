@@ -49,6 +49,7 @@ flowchart LR
 Recommended production controls:
 
 - set `ntfy.baseUrl` to the public HTTPS URL clients will use
+- Configure request buckets per visitor and explicitly enable forwarded addresses behind a trusted proxy.
 - enable authentication and set `ntfy.authDefaultAccess: deny-all` for private deployments
 - enable `ntfy.admin.enabled: true` for one-time initial bootstrap
 - keep persistence enabled with a durable storage class

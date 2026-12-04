@@ -7,6 +7,36 @@ Deploy [ntfy](https://ntfy.sh) on Kubernetes using the official
 A simple HTTP-based pub-sub notification service that lets you send push notifications
 to phones and desktops via scripts — no signup, no fees.
 
+## Upgrade from 1.x
+
+When a reverse proxy supplies the visitor address, explicitly set
+`ntfy.behindProxy: true` and configure the proxy to replace client-supplied
+forwarded headers. Restrict direct access to the backend. Use
+`ntfy.proxyTrustedHosts` for known proxy addresses or networks that ntfy
+should strip from the right of the forwarded chain. With direct connections,
+the server uses the remote address by default.
+
+Chart-owned Pods default to DNS discovery. Set `enableServiceLinks: true` if
+custom containers require injected Service variables. Keep the same SQLite
+PVC or external database and credentials on upgrade. The bundled PostgreSQL
+server and its backup client stay on major 18. Back up the database and
+verify publish and poll against a known topic before and after upgrading.
+Use `helm rollback RELEASE REVISION` to restore the former configuration
+and check the same topic again.
+
+When enabling managed limits, remove duplicate visitor request keys from
+`ntfy.extraConfig`. A request consumes one token and ntfy returns HTTP 429
+after the burst is exhausted. The replenish interval controls how quickly
+requests are accepted again. Anonymous access defaults to read-write.
+For private topics, provision accounts and ACLs before enabling deny-all.
+
+The rm3l chart supports mounting a complete server configuration. HelmForge
+exposes visitor limits and proxy handling through typed values alongside
+backup identity, SQLite and PostgreSQL options.
+
+- [ntfy server configuration](https://docs.ntfy.sh/config/)
+- [rm3l ntfy chart](https://github.com/rm3l/helm-charts/tree/main/charts/ntfy)
+
 ## Features
 
 - **HTTP pub-sub** — send notifications via simple HTTP PUT/POST requests
@@ -15,7 +45,7 @@ to phones and desktops via scripts — no signup, no fees.
 - **PostgreSQL support** — load the connection URL from a Kubernetes Secret
 - **External Secrets** — materialize database credentials through External Secrets Operator
 - **Prometheus metrics** — opt-in `/metrics` endpoint with ServiceMonitor
-- **Behind proxy** — trusts X-Forwarded-For headers by default
+- **Behind proxy** — uses forwarded visitor addresses when explicitly enabled
 - **Attachment support** — configurable file size and expiry limits
 - **Abuse ban-feed** — opt-in weighted offender feed for fail2ban or equivalent tooling
 - **Ingress support** — TLS with cert-manager
@@ -78,7 +108,12 @@ curl -s http://localhost:8080/test/json
 | `commonAnnotations` | `{}` | Annotations applied to every chart-owned Kubernetes resource |
 | `ntfy.baseUrl` | `""` | Public base URL of the instance |
 | `ntfy.authDefaultAccess` | `"read-write"` | Default access for unauthenticated users |
-| `ntfy.behindProxy` | `true` | Trust X-Forwarded-For headers |
+| `ntfy.behindProxy` | `false` | Use forwarded visitor addresses when behind a trusted proxy |
+| `ntfy.proxyTrustedHosts` | `""` | Proxy addresses or CIDRs to strip from the forwarded chain |
+| `ntfy.visitorRequests.enabled` | `false` | Manage the per-visitor request bucket |
+| `ntfy.visitorRequests.burst` | `60` | Initial request capacity |
+| `ntfy.visitorRequests.replenishSeconds` | `5` | Seconds per new request token |
+| `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables |
 | `ntfy.enableMetrics` | `false` | Enable Prometheus `/metrics` endpoint |
 | `ntfy.banFeed.enabled` | `false` | Append confirmed abusive visitors to a ban-feed file |
 | `ntfy.banFeed.file` | `/var/cache/ntfy/ban.log` | Writable ban-feed file on the data volume |

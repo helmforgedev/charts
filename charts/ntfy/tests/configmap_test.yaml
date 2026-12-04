@@ -27,7 +27,7 @@ tests:
           pattern: "auth-default-access.*read-write"
       - matchRegex:
           path: data["server.yml"]
-          pattern: "behind-proxy.*true"
+          pattern: "behind-proxy.*false"
       - notMatchRegex:
           path: data["server.yml"]
           pattern: "ban-file"
@@ -96,3 +96,13 @@ tests:
       - matchRegex:
           path: data["server.yml"]
           pattern: "ban-weights:[\\s\\S]*\\*:1"
+
+  - it: configures visitor request tokens and proxy addresses
+    set:
+      ntfy.behindProxy: true
+      ntfy.proxyTrustedHosts: "192.0.2.10/32"
+      ntfy.visitorRequests: {enabled: true, burst: 3, replenishSeconds: 10}
+    asserts:
+      - matchRegex: {path: 'data["server.yml"]', pattern: 'visitor-request-limit-burst: 3'}
+      - matchRegex: {path: 'data["server.yml"]', pattern: 'visitor-request-limit-replenish: "10s"'}
+      - matchRegex: {path: 'data["server.yml"]', pattern: 'proxy-trusted-hosts: "192.0.2.10/32"'}
