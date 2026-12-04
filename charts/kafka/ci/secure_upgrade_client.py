@@ -109,14 +109,20 @@ def verify(context, namespace, release, port, topology="single"):
             access("password", "reader", password=fresh)
             for ordinal in range(len(ports)):
                 assert authenticated_metadata(fresh, ordinal).brokers
-            for rejected in [client("reader", reader), {**settings, "security.protocol": "ssl"}]:
-                connect_tunnel(0, port)
-                # A fresh connection cannot even fetch metadata with old or absent credentials.
-                try:
-                    AdminClient(rejected).list_topics(timeout=5)
-                except KafkaException:
-                    continue
-                raise AssertionError("Unauthenticated client fetched metadata")
+            connect_tunnel(0, port)
+            errors = []
+            stale = Producer({**client("reader", reader), "error_cb": lambda error: errors.append(error.code())})
+            deadline = time.monotonic() + 20
+            while KafkaError._AUTHENTICATION not in errors and time.monotonic() < deadline:
+                stale.poll(0.5)
+            assert KafkaError._AUTHENTICATION in errors, ("Expected SCRAM authentication failure", errors)
+            connect_tunnel(0, port)
+            try:
+                AdminClient({**settings, "security.protocol": "ssl"}).list_topics(timeout=5)
+            except KafkaException:
+                pass
+            else:
+                raise AssertionError("Non-SASL client fetched metadata")
             assert authenticated_metadata(fresh).brokers
             print("PASS: external metadata, retained record and group offset, authorized I/O, ACL denial, revocation and rotation")
         finally:

@@ -14,7 +14,7 @@ for name in "$user" "$@"; do
   case "$name" in ''|*[!a-zA-Z0-9._-]*) echo "Expected a literal Kafka name" >&2; exit 2;; esac
 done
 command_config=/opt/helmforge/kafka/node-client.properties
-bootstrap=$(sed -n 's/^advertised.listeners=.*INTERNAL:\/\/\([^,]*\).*/\1/p' /tmp/server.properties)
+bootstrap=$(sed -n 's/^advertised.listeners=.*INTERNAL:\/\/\([^,]*\).*/\1/p' "${KAFKA_CONFIG_FILE:-/tmp/server.properties}")
 [ -n "$bootstrap" ] || { echo "Run on a broker with security.mode=scram" >&2; exit 1; }
 export KAFKA_OPTS=
 configs() {

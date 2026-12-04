@@ -5,11 +5,15 @@
 {{- $sts = ternary (include "kafka.controllerStatefulSetName" .) (include "kafka.brokerStatefulSetName" .) (eq (int .Values.cluster.brokers.replicaCount) 0) }}
 {{- end }}
 {{- range $i, $endpoint := .Values.externalAccess.endpoints }}
+{{- $name := printf "%s-external-%d" (include "kafka.fullname" $) $i }}
+{{- if gt (len $name) 63 }}
+{{- $name = printf "%s-%s" ($name | trunc 52 | trimSuffix "-") ($name | sha256sum | trunc 10) }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "kafka.fullname" $ | trunc 48 | trimSuffix "-" }}-external-{{ $i }}
+  name: {{ $name }}
   labels:
     {{- include "kafka.labels" $ | nindent 4 }}
   {{- with mergeOverwrite (dict) $.Values.commonAnnotations $.Values.externalAccess.annotations }}

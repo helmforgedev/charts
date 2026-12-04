@@ -66,6 +66,7 @@ def main(topology, port):
         with tempfile.TemporaryDirectory() as folder:
             values = Path(folder) / "values.json"
             values.write_text(json.dumps({
+                "extraEnv": [{"name": "KAFKA_CONFIG_FILE", "value": "/tmp/upgrade-server.properties"}],
                 "security": {"mode": "scram", "tlsSecret": "node-tls"},
                 "externalAccess": {"enabled": True, "type": "NodePort", "port": 19095,
                                    "endpoints": [{"host": "localhost", "port": port + i} for i in range(3 if cluster else 1)]},
