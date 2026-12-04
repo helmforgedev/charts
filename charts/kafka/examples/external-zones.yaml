@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Substitute certificate SANs, DNS records and source CIDR for the client network.
+architecture: cluster
+security:
+  mode: scram
+  tlsSecret: node-tls
+externalAccess:
+  enabled: true
+  type: LoadBalancer
+  endpoints:
+    - {host: kafka-0.example.com, port: 9095}
+    - {host: kafka-1.example.com, port: 9095}
+    - {host: kafka-2.example.com, port: 9095}
+networkPolicy:
+  externalPeers:
+    - ipBlock: {cidr: 192.0.2.0/24}
+rackAwareness:
+  enabled: true
+topologySpreadConstraints:
+  - maxSkew: 1
+    minDomains: 3
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+    matchLabelKeys:
+      - app.kubernetes.io/component
+      - app.kubernetes.io/instance
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: kafka

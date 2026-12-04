@@ -5,10 +5,16 @@ cluster:
   minInSyncReplicas: 2
   controllers:
     replicaCount: 3
+    resources:
+      requests: {cpu: 500m, memory: 1Gi}
+      limits: {cpu: "2", memory: 2Gi}
     persistence:
       size: 8Gi
   brokers:
     replicaCount: 3
+    resources:
+      requests: {cpu: 500m, memory: 1Gi}
+      limits: {cpu: "2", memory: 2Gi}
     persistence:
       size: 50Gi
 
@@ -19,3 +25,11 @@ metrics:
   enabled: true
   serviceMonitor:
     enabled: true
+
+security:
+  mode: scram
+  tlsSecret: kafka-node-tls
+
+initResources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: "1", memory: 1Gi}

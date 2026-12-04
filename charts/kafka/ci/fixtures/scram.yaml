@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kafka-ci-tls
+type: Opaque
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kafka-ci-certificate
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kafka-ci-certificate
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [kafka-ci-tls]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kafka-ci-certificate
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kafka-ci-certificate
+subjects:
+  - kind: ServiceAccount
+    name: kafka-ci-certificate
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-ci-certificate
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        helmforge.dev/runtime-fixture: "true"
+    spec:
+      serviceAccountName: kafka-ci-certificate
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: issue-certificate
+          image: docker.io/apache/kafka:4.4.0
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              cd /work
+              openssl req -x509 -newkey rsa:2048 -nodes -days 2 -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign -subj /CN=kafka-ci-ca -keyout ca.key -out ca.crt 2>/dev/null
+              openssl req -newkey rsa:2048 -nodes -subj /CN=kafka-node -keyout node.key -out node.csr 2>/dev/null
+              printf 'extendedKeyUsage=serverAuth,clientAuth\nsubjectAltName=DNS:kafka-secure-ci.%s.svc.cluster.local,DNS:*.kafka-secure-ci-headless.%s.svc.cluster.local\n' "$NAMESPACE" "$NAMESPACE" > ext
+              openssl x509 -req -in node.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out node.crt
+              cat node.key node.crt > node.pem
+              printf '{"data":{"ca.crt":"%s","node.pem":"%s"}}' "$(base64 -w0 ca.crt)" "$(base64 -w0 node.pem)" > patch.json
+          env:
+            - name: NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          securityContext: &containerSecurity
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      containers:
+        - name: install-certificate
+          image: registry.k8s.io/kubectl:v1.35.5
+          args: [patch, secret, kafka-ci-tls, --type=merge, --patch-file=/work/patch.json]
+          securityContext: *containerSecurity
+          volumeMounts:
+            - {name: work, mountPath: /work, readOnly: true}
+      volumes:
+        - name: work
+          emptyDir: {medium: Memory}

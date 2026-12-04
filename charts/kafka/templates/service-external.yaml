@@ -1,0 +1,37 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.externalAccess.enabled }}
+{{- $sts := include "kafka.singleStatefulSetName" . }}
+{{- if eq .Values.architecture "cluster" }}
+{{- $sts = ternary (include "kafka.controllerStatefulSetName" .) (include "kafka.brokerStatefulSetName" .) (eq (int .Values.cluster.brokers.replicaCount) 0) }}
+{{- end }}
+{{- range $i, $endpoint := .Values.externalAccess.endpoints }}
+{{- $name := printf "%s-external-%d" (include "kafka.fullname" $) $i }}
+{{- if gt (len $name) 63 }}
+{{- $name = printf "%s-%s" ($name | trunc 52 | trimSuffix "-") ($name | sha256sum | trunc 10) }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kafka.labels" $ | nindent 4 }}
+  {{- with mergeOverwrite (dict) $.Values.commonAnnotations $.Values.externalAccess.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $.Values.externalAccess.type }}
+  externalTrafficPolicy: {{ $.Values.externalAccess.externalTrafficPolicy }}
+  selector:
+    {{- include "kafka.selectorLabels" $ | nindent 4 }}
+    statefulset.kubernetes.io/pod-name: {{ $sts }}-{{ $i }}
+  ports:
+    - name: external
+      port: {{ $endpoint.port }}
+      targetPort: external
+      {{- if eq $.Values.externalAccess.type "NodePort" }}
+      nodePort: {{ $endpoint.port }}
+      {{- end }}
+{{- end }}
+{{- end }}

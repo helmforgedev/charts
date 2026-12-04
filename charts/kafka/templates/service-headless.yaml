@@ -28,6 +28,12 @@ spec:
       port: {{ .Values.listeners.client.port }}
       targetPort: client
       protocol: TCP
+    {{- if eq .Values.security.mode "scram" }}
+    - name: internal
+      port: {{ .Values.listeners.interBroker.port }}
+      targetPort: internal
+      protocol: TCP
+    {{- end }}
     - name: controller
       port: {{ .Values.listeners.controller.port }}
       targetPort: controller
@@ -63,6 +69,12 @@ spec:
       targetPort: controller
       protocol: TCP
     {{- if eq (.Values.cluster.brokers.replicaCount | int) 0 }}
+    {{- if eq .Values.security.mode "scram" }}
+    - name: internal
+      port: {{ .Values.listeners.interBroker.port }}
+      targetPort: internal
+      protocol: TCP
+    {{- end }}
     - name: client
       port: {{ .Values.listeners.client.port }}
       targetPort: client

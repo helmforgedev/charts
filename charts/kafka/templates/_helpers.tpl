@@ -211,6 +211,39 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{- define "kafka.validate" -}}
+{{- $secure := eq .Values.security.mode "scram" -}}
+{{- if and $secure (or (ne .Values.runtime "jvm") (not .Values.security.tlsSecret)) -}}
+{{- fail "security.mode=scram requires runtime=jvm and security.tlsSecret" -}}
+{{- end -}}
+{{- if ne .Values.service.type "ClusterIP" -}}
+{{- fail "service.type must be ClusterIP. Use externalAccess for authenticated per-broker endpoints." -}}
+{{- end -}}
+{{- if .Values.externalAccess.enabled -}}
+{{- $count := 1 -}}
+{{- if eq .Values.architecture "cluster" -}}
+{{- $count = int (default .Values.cluster.controllers.replicaCount .Values.cluster.brokers.replicaCount) -}}
+{{- end -}}
+{{- if or (not $secure) (ne (len .Values.externalAccess.endpoints) $count) -}}
+{{- fail "externalAccess requires SCRAM over TLS and exactly one endpoint per broker ordinal" -}}
+{{- end -}}
+{{- if and .Values.networkPolicy.enabled (empty .Values.networkPolicy.externalPeers) -}}
+{{- fail "set networkPolicy.externalPeers for externalAccess" -}}
+{{- end -}}
+{{- $seen := dict -}}
+{{- $ports := dict -}}
+{{- range .Values.externalAccess.endpoints -}}
+{{- $key := printf "%s:%d" .host (int .port) -}}
+{{- if or (hasKey $seen $key) (and (eq $.Values.externalAccess.type "NodePort") (hasKey $ports (toString .port))) -}}
+{{- fail "each broker needs a distinct endpoint and NodePort" -}}
+{{- end -}}
+{{- $_ := set $seen $key true -}}
+{{- $_ := set $ports (toString .port) true -}}
+{{- end -}}
+{{- end -}}
+{{- $ports := list (int .Values.listeners.client.port) (int .Values.listeners.controller.port) (int .Values.listeners.interBroker.port) -}}
+{{- if .Values.externalAccess.enabled -}}{{- $ports = append $ports (int .Values.externalAccess.port) -}}{{- end -}}
+{{- if .Values.metrics.enabled -}}{{- $ports = append $ports (int .Values.metrics.port) -}}{{- end -}}
+{{- if ne (len $ports) (len (uniq $ports)) -}}{{- fail "listener and metrics ports must be distinct" -}}{{- end -}}
 {{- if not (or (eq .Values.runtime "jvm") (eq .Values.runtime "native")) -}}
 {{- fail "runtime must be jvm or native" -}}
 {{- end -}}

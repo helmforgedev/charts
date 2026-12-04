@@ -22,11 +22,13 @@ Combined mode is ideal for:
 ## Trade-offs
 
 **Advantages:**
+
 - Fewer pods to manage (3 instead of 6)
 - Lower resource consumption
 - Simpler topology
 
 **Disadvantages:**
+
 - Controllers handle both metadata coordination and client traffic
 - Cannot scale brokers independently from controllers
 - Controller nodes must be sized for both controller and broker workload
@@ -92,11 +94,13 @@ When `brokers.replicaCount=0`:
 - [ ] Document that this topology cannot scale brokers independently
 - [ ] Monitor both controller metrics and broker metrics on the same pods
 
-## Non-goals of v1
+## Companion configuration
+
+See [security and upgrades](security-and-upgrades.md) for authenticated listeners and ACLs.
+
+## Out of scope
 
 - ZooKeeper mode
-- External listeners and load balancer matrices
-- TLS and SASL/ACL automation
 - Kafka Connect, MirrorMaker, Schema Registry, or UI bundles
 
 <!-- @AI-METADATA

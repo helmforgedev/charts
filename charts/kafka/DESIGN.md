@@ -11,8 +11,7 @@ topologies with either dedicated controller and broker StatefulSets or combined
 controller/broker pods.
 
 The chart is intentionally Kafka-only. It does not install ZooKeeper, Kafka
-Connect, MirrorMaker, Schema Registry, UIs, TLS/SASL automation, or external
-listener matrices.
+Connect, MirrorMaker, Schema Registry, or UIs. TLS credentials are supplied by an existing Kubernetes Secret.
 
 ## Architecture
 
@@ -23,6 +22,9 @@ flowchart LR
   bootstrap --> brokers[Broker StatefulSet]
   brokers --> brokerpvc[(Broker PVCs)]
   controllers[Controller StatefulSet] --> controllerpvc[(Controller PVCs)]
+  external[External clients] --> perPod[Per-broker TLS Services]
+  perPod --> brokers
+  zone[Scheduled Pod zone] --> brokers
   controllers <--> brokers
   kraft[KRaft Secret optional] --> controllers
   metrics[JMX exporter javaagent optional] --> sm[ServiceMonitor optional]
@@ -61,8 +63,8 @@ Runtime selection:
   `config.autoCreateTopicsEnabled=false`.
 - Support Prometheus metrics through the JMX exporter javaagent and an optional
   ServiceMonitor.
-- Keep external listener, TLS, SASL, ACL, and ecosystem component lifecycle out
-  of scope until each can be modeled safely.
+- Authenticate clients with SCRAM and nodes with mutual TLS in the JVM security profile.
+  Operators manage literal topic and group ACLs through the authenticated internal listener.
 
 ## Production Boundary
 
@@ -83,21 +85,19 @@ factor: 1 in single-broker mode and up to 3 in cluster mode.
 
 - Pods run as uid and gid 1000 with `runAsNonRoot`, no privilege escalation,
   every capability dropped, `RuntimeDefault` seccomp, and no ServiceAccount
-  token. The root filesystem stays writable because the startup scripts render
-  `server.properties` inside the container.
-- Every listener is `PLAINTEXT`. Client, controller, and inter-broker traffic is
-  unauthenticated and unencrypted, so the chart is only safe inside a trusted
-  network boundary; restrict access with NetworkPolicies or a service mesh.
+  token. Root filesystems are read-only with writable temporary, log and data volumes.
+- The default policy limits clients and metrics to the release namespace. Operators supply
+  permitted external peers and any additional egress. The default internal protocol is plaintext.
+- See [security and upgrades](docs/security-and-upgrades.md) for node identities, rack labels,
+  advertised endpoints, credential rotation and rollback.
 - The KRaft cluster ID is stored in a chart Secret or `kraft.existingSecret`.
 
 ## Observability Boundary
 
-- Brokers (single-broker pods and cluster brokers or combined nodes) use TCP
-  startup and liveness probes on the client listener; with the JVM runtime,
-  their readiness probe runs `kafka-broker-api-versions.sh`. Dedicated cluster
-  controllers use TCP probes on the controller listener for startup,
-  liveness, and readiness, with either runtime. None of the probes verify
-  partition health or under-replicated partitions.
+- JVM brokers in the SCRAM profile probe Kafka's broker API over the authenticated INTERNAL
+  listener, including when the controller shares the Pod. Dedicated controllers probe the
+  controller TCP listener. Native brokers use a TCP probe. The probes check process availability;
+  verify partition health and ISR membership separately.
 - With `metrics.enabled=true`, the JMX exporter javaagent exposes broker and
   controller metrics on `metrics.port`, and `metrics.serviceMonitor.enabled`
   creates ServiceMonitors. Alerting rules and dashboards are not shipped.
@@ -105,21 +105,14 @@ factor: 1 in single-broker mode and up to 3 in cluster mode.
 
 ## Current Gaps and Improvement Candidates
 
-- Add first-class NetworkPolicy support for client, controller, broker, and
-  metrics traffic.
-- Add explicit resource defaults for production examples without forcing
-  restrictive defaults on development installs.
 - Add an offline-friendly JMX exporter option for clusters that cannot download
   the javaagent artifact from Maven Central during init.
-- Add TLS/SASL and external listener designs only after the value contract can
-  represent certificate, credential, DNS, and load balancer lifecycles clearly.
 
 ## Explicit Non-Goals
 
 - ZooKeeper mode
 - automatic KRaft migration from ZooKeeper-based clusters
-- external listener automation
-- TLS, SASL, ACL, and credential lifecycle management
+- certificate issuance and automatic application Secret reconciliation
 - Kafka Connect, MirrorMaker, Schema Registry, REST Proxy, or Kafka UI
 - installing Prometheus Operator or External Secrets Operator
 

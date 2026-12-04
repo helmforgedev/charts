@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: secure listeners and network boundaries
+templates:
+  - templates/service-external.yaml
+  - templates/secret.yaml
+  - templates/networkpolicy.yaml
+tests:
+  - it: isolates Kafka by default
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value: [Ingress, Egress]
+      - equal:
+          path: spec.ingress[1].from
+          value: [{podSelector: {}}]
+  - it: rejects external plaintext access
+    template: templates/secret.yaml
+    set:
+      externalAccess.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: externalAccess requires SCRAM over TLS and exactly one endpoint per broker ordinal
+  - it: only creates a Service for each broker-capable ordinal
+    template: templates/service-external.yaml
+    set:
+      architecture: cluster
+      cluster.brokers.replicaCount: 0
+      security: {mode: scram, tlsSecret: tls}
+      externalAccess.enabled: true
+      externalAccess.type: NodePort
+      externalAccess.endpoints:
+        - {host: a.example.com, port: 32091}
+        - {host: b.example.com, port: 32092}
+        - {host: c.example.com, port: 32093}
+      networkPolicy.externalPeers: [{ipBlock: {cidr: 192.0.2.0/24}}]
+    asserts:
+      - hasDocuments: {count: 3}
+      - equal:
+          path: spec.selector["statefulset.kubernetes.io/pod-name"]
+          value: RELEASE-NAME-kafka-controller-1
+        documentIndex: 1
+      - equal:
+          path: spec.ports[0].nodePort
+          value: 32092
+        documentIndex: 1
+  - it: keeps external listeners disabled by default
+    template: templates/service-external.yaml
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: requires the JVM for the TLS and SCRAM profile
+    template: templates/secret.yaml
+    set:
+      runtime: native
+      security: {mode: scram, tlsSecret: tls}
+    asserts:
+      - failedTemplate:
+          errorMessage: security.mode=scram requires runtime=jvm and security.tlsSecret
+  - it: requires explicit allowed peers before exposing external brokers
+    template: templates/secret.yaml
+    set:
+      security: {mode: scram, tlsSecret: tls}
+      externalAccess.enabled: true
+      externalAccess.endpoints: [{host: kafka.example.com, port: 9095}]
+    asserts:
+      - failedTemplate:
+          errorMessage: set networkPolicy.externalPeers for externalAccess
+  - it: maps a LoadBalancer port to the external Kafka listener
+    template: templates/service-external.yaml
+    set:
+      security: {mode: scram, tlsSecret: node-tls}
+      externalAccess.enabled: true
+      externalAccess.port: 19095
+      externalAccess.endpoints: [{host: kafka.example.com, port: 443}]
+      networkPolicy.externalPeers: [{ipBlock: {cidr: 192.0.2.0/24}}]
+    asserts:
+      - equal: {path: spec.type, value: LoadBalancer}
+      - equal: {path: "spec.ports[0].port", value: 443}
+      - equal: {path: "spec.ports[0].targetPort", value: external}

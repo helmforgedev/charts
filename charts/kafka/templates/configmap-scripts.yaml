@@ -26,7 +26,7 @@ data:
     process.roles=__PROCESS_ROLES__
     controller.listener.names=CONTROLLER
     controller.quorum.bootstrap.servers={{ include "kafka.controllerBootstrapServers" . }}
-    listener.security.protocol.map=CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT
+    listener.security.protocol.map={{ if eq .Values.security.mode "scram" }}CLIENT:SASL_SSL,CONTROLLER:SSL,INTERNAL:SSL{{ if .Values.externalAccess.enabled }},EXTERNAL:SASL_SSL{{ end }}{{ else }}CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT{{ end }}
     listeners=__LISTENERS__
     advertised.listeners=__ADVERTISED_LISTENERS__
     log.dirs=${data_dir}
@@ -65,13 +65,7 @@ data:
     EOF
       {{- end }}
       echo "inter.broker.listener.name=CLIENT" >> "${config_file}"
-      if [ ! -f "${data_dir}/meta.properties" ]; then
-        /opt/kafka/bin/kafka-storage.sh format \
-          --ignore-formatted \
-          --config "${config_file}" \
-          --cluster-id "${cluster_id}" \
-          --standalone
-      fi
+      set -- --standalone
     elif [ "${component}" = "controller" ]; then
       initial_controllers=""
       controller_count="{{ .Values.cluster.controllers.replicaCount }}"
@@ -115,13 +109,7 @@ data:
 {{- . | nindent 4 }}
     EOF
       {{- end }}
-      if [ ! -f "${data_dir}/meta.properties" ]; then
-        /opt/kafka/bin/kafka-storage.sh format \
-          --ignore-formatted \
-          --config "${config_file}" \
-          --cluster-id "${cluster_id}" \
-          --initial-controllers "${initial_controllers}"
-      fi
+      set -- --initial-controllers "${initial_controllers}"
     else
       broker_id=$(({{ .Values.cluster.controllers.replicaCount }} + ordinal))
       advertised_host="${HOSTNAME}.{{ include "kafka.brokerHeadlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
@@ -141,14 +129,56 @@ data:
 {{- . | nindent 4 }}
     EOF
       {{- end }}
-      if [ ! -f "${data_dir}/meta.properties" ]; then
-        /opt/kafka/bin/kafka-storage.sh format \
-          --ignore-formatted \
-          --config "${config_file}" \
-          --cluster-id "${cluster_id}" \
-          --no-initial-controllers
-      fi
+      set -- --no-initial-controllers
     fi
+    {{- if .Values.rackAwareness.enabled }}
+    if [ "$component" != controller ] || [ "{{ .Values.cluster.brokers.replicaCount }}" = 0 ]; then
+      : "${KAFKA_RACK:?rackAwareness requires a topology label on the scheduled Pod}"
+      printf 'broker.rack=%s\n' "$KAFKA_RACK" >> "$config_file"
+    fi
+    {{- end }}
+    {{- if eq .Values.security.mode "scram" }}
+    cat >> "$config_file" <<'EOF'
+    ssl.keystore.type=PEM
+    ssl.keystore.location=/etc/kafka/tls/node.pem
+    ssl.truststore.type=PEM
+    ssl.truststore.location=/etc/kafka/tls/ca.crt
+    listener.name.internal.ssl.client.auth=required
+    listener.name.controller.ssl.client.auth=required
+    sasl.enabled.mechanisms=SCRAM-SHA-512
+    listener.name.client.scram-sha-512.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required;
+    {{- if .Values.externalAccess.enabled }}
+    listener.name.external.scram-sha-512.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required;
+    {{- end }}
+    authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer
+    inter.broker.listener.name=INTERNAL
+    super.users=User:{{ .Values.security.nodePrincipal }}
+    allow.everyone.if.no.acl.found=false
+    EOF
+    if [ "$component" = single-broker ] || { [ "$component" = controller ] && [ "{{ .Values.cluster.brokers.replicaCount }}" = 0 ]; }; then
+      if [ "$component" = single-broker ]; then
+        advertised_host="{{ include "kafka.singlePodDns" . }}"
+      fi
+      sed -i -e '/^listeners=/s|$|,INTERNAL://:{{ .Values.listeners.interBroker.port }}|' \
+        -e "/^advertised.listeners=/s|$|,INTERNAL://${advertised_host}:{{ .Values.listeners.interBroker.port }}|" "$config_file"
+    fi
+    {{- end }}
+    {{- if .Values.externalAccess.enabled }}
+    if [ "$component" != controller ] || [ "{{ .Values.cluster.brokers.replicaCount }}" = 0 ]; then
+      case "$ordinal" in
+      {{- range $i, $endpoint := .Values.externalAccess.endpoints }}
+        {{ $i }}) endpoint="{{ $endpoint.host }}:{{ $endpoint.port }}" ;;
+      {{- end }}
+        *) echo "Missing advertised endpoint for ordinal $ordinal" >&2; exit 1 ;;
+      esac
+      sed -i -e '/^listeners=/s|$|,EXTERNAL://:{{ .Values.externalAccess.port }}|' \
+        -e "/^advertised.listeners=/s|$|,EXTERNAL://${endpoint}|" "$config_file"
+    fi
+    {{- end }}
+    if [ ! -f "${data_dir}/meta.properties" ]; then
+      /opt/kafka/bin/kafka-storage.sh format --config "$config_file" --cluster-id "$cluster_id" "$@"
+    fi
+
   start.sh: |
     #!/bin/sh
     set -eu
@@ -156,3 +186,13 @@ data:
     export KAFKA_CONFIG_FILE="${KAFKA_CONFIG_FILE:-/tmp/server.properties}"
     /opt/helmforge/kafka/configure.sh
     exec /opt/kafka/bin/kafka-server-start.sh "${KAFKA_CONFIG_FILE}"
+  {{- if eq .Values.security.mode "scram" }}
+  node-client.properties: |
+    security.protocol=SSL
+    ssl.keystore.type=PEM
+    ssl.keystore.location=/etc/kafka/tls/node.pem
+    ssl.truststore.type=PEM
+    ssl.truststore.location=/etc/kafka/tls/ca.crt
+  access.sh: |
+    {{- .Files.Get "files/access.sh" | nindent 4 }}
+  {{- end }}

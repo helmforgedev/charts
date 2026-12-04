@@ -8,6 +8,16 @@ templates:
   - templates/configmap-scripts.yaml
   - templates/configmap-metrics.yaml
 tests:
+  - it: enables Service environment variables on both controller and broker Pods when requested
+    set:
+      architecture: cluster
+      enableServiceLinks: true
+    template: templates/statefulset-cluster.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+
   - it: renders the controller statefulset in cluster mode
     set:
       architecture: cluster

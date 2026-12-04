@@ -13,6 +13,13 @@ This chart intentionally supports two clear topologies:
 - `single-broker` for development and simple internal environments
 - `cluster` for production-oriented deployments with dedicated controllers and brokers
 
+## Breaking upgrade from 1.x
+
+Review the [security and upgrade guide](docs/security-and-upgrades.md) before applying this release.
+The network policy is enabled by default, root filesystems are read-only and the bootstrap Service
+is internal. External clients use authenticated per-broker endpoints. Switching the KRaft quorum
+to TLS on an existing cluster requires a coordinated maintenance window.
+
 ## Install
 
 ### HTTPS repository
@@ -45,17 +52,18 @@ helm install kafka oci://ghcr.io/helmforgedev/helm/kafka -f values.yaml
 - persistent storage for single-broker, controllers, and brokers
 - automatic cleanup of `lost+found` directories in PVCs (ext4/xfs compatibility)
 - stable in-cluster advertised listeners for brokers
+- JVM SCRAM-SHA-512 over TLS, mutual TLS for node traffic, and literal topic/group ACL administration
+- per-broker NodePort or LoadBalancer listeners, default NetworkPolicy and optional zone-aware placement
 - explicit KRaft cluster ID and controller directory ID secret handling
 - optional Prometheus metrics through a SHA-256 verified JMX exporter javaagent for the JVM runtime
 - optional `ServiceMonitor`
 - optional `PodDisruptionBudget`
 - support for `extraInitContainers` for custom initialization logic
 
-## What this chart does not try to automate in v1
+## Integrations managed separately
 
 - ZooKeeper mode
-- external listeners or cloud load balancer matrices
-- TLS, SASL, ACLs, and credential lifecycle
+- automatic certificate issuance or DNS and cloud load balancer provisioning outside Kubernetes
 - ecosystem components such as Kafka Connect, MirrorMaker, Schema Registry, or UIs
 
 ## Official references
@@ -138,7 +146,7 @@ metrics:
 - keep dedicated controllers and brokers
 - validate topic creation, producer, and consumer flows before promotion
 - keep persistence enabled for both controllers and brokers
-- treat external access, TLS, and auth as deliberate follow-up work rather than hidden defaults
+- configure TLS, SCRAM credentials, allowed peers and client ACLs before admitting production traffic
 
 ## Main values
 
@@ -154,6 +162,13 @@ metrics:
 | `service.ipFamilyPolicy` | Service IP family policy for client, headless, and metrics Services | `""` |
 | `service.ipFamilies` | Service IP families for client, headless, and metrics Services | `[]` |
 | `kraft.existingSecret` | Existing secret for cluster ID and controller directory IDs | `""` |
+| `enableServiceLinks` | Inject Service environment variables into Kafka Pods. The default uses DNS discovery. | `false` |
+| `security.mode` / `security.tlsSecret` | Internal plaintext or JVM SCRAM over TLS using an existing Secret | `plaintext` / empty |
+| `security.nodePrincipal` | Certificate DN allowed to administer the cluster | `CN=kafka-node` |
+| `networkPolicy` | Client, metrics and external peers, plus extra ingress and egress | Enabled, same-namespace clients and metrics |
+| `externalAccess` | Service per broker ordinal, advertised endpoints and traffic policy | Disabled, LoadBalancer, port 9095, Local |
+| `rackAwareness` | Set broker rack from a scheduled Pod label | Disabled, `topology.kubernetes.io/zone` |
+| `initResources` | CPU and memory requests and limits for chart-owned init containers | `{}` |
 | `listeners.client.port` | Kafka client port | `9092` |
 | `listeners.controller.port` | KRaft controller port | `9093` |
 | `listeners.interBroker.port` | Inter-broker port | `9094` |
@@ -172,6 +187,10 @@ metrics:
 | `securityContext` | Container security context | uid 1000, `runAsNonRoot`, no escalation, drop `ALL` |
 | `automountServiceAccountToken` | Mount the ServiceAccount token | `false` |
 
+Upgrading from a release that omitted `enableServiceLinks` updates the StatefulSet Pod templates
+and rolls Kafka Pods. Set `enableServiceLinks: true` if custom containers depend on Kubernetes
+Service environment variables. Kafka uses DNS to discover its peers in both modes.
+
 Topics created without an explicit replication factor use
 `default.replication.factor`: `1` in single-broker mode and the internal
 replication factor (up to `3`) in cluster mode.
@@ -180,16 +199,18 @@ replication factor (up to `3`) in cluster mode.
 
 - Pods run as uid 1000 without privilege escalation, with every capability
   dropped, `RuntimeDefault` seccomp, and no ServiceAccount token.
-- All listeners use `PLAINTEXT`. Keep Kafka inside a trusted network boundary
-  and restrict access with NetworkPolicies; TLS and SASL are not modeled yet.
+- Internal listeners default to plaintext. Use the JVM SCRAM profile for authentication and encryption.
+- NetworkPolicy defaults to same-namespace clients and isolates inter-node ports. Read the
+  [access and upgrade guide](docs/security-and-upgrades.md) for grants, rotation, external DNS and rollback.
 
 ### Security Scan: `kafka`
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **86.36364%** |
+| MITRE + NSA + SOC2 (default values) | **93.93939%** |
+| MITRE + NSA + SOC2 (cluster-production example) | **100%** |
 
-> Security posture acceptable.
+The default profile leaves CPU and memory limits to the operator. The production example sets explicit budgets.
 
 ## CI scenarios
 
@@ -199,6 +220,7 @@ The `ci/` directory covers the main supported paths:
 - `cluster.yaml`
 - `combined-mode.yaml`
 - `metrics.yaml`
+- `scram.yaml` with a short-lived TLS fixture and non-default listener ports
 - `cluster-tuned.yaml`
 - `native-single-broker.yaml`
 - `native-cluster.yaml`

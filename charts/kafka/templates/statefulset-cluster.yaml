@@ -40,6 +40,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "kafka.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
@@ -72,6 +73,10 @@ spec:
       {{- end }}
       initContainers:
         - name: cleanup-lost-found
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: {{ include "kafka.image" . | quote }}
           imagePullPolicy: {{ include "kafka.imagePullPolicy" . }}
           command:
@@ -91,10 +96,18 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/controller-data
         {{- if eq .Values.runtime "native" }}
         - name: setup-kafka
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: {{ include "kafka.setupImage" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
@@ -102,6 +115,12 @@ spec:
             - -ec
             - /opt/helmforge/kafka/configure.sh
           env:
+            {{- if .Values.rackAwareness.enabled }}
+            - name: KAFKA_RACK
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.labels['{{ .Values.rackAwareness.podLabel }}']"
+            {{- end }}
             - name: KAFKA_COMPONENT
               value: controller
             - name: KAFKA_DATA_DIR
@@ -113,6 +132,10 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/controller-data
             - name: kraft-secret
@@ -126,6 +149,10 @@ spec:
         {{- end }}
         {{- if .Values.metrics.enabled }}
         - name: copy-jmx-agent
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ .Values.metrics.image.repository }}:{{ .Values.metrics.image.tag }}"
           imagePullPolicy: {{ .Values.metrics.image.pullPolicy }}
           securityContext:
@@ -164,6 +191,12 @@ spec:
             - /opt/helmforge/kafka/start.sh
           {{- end }}
           env:
+            {{- if .Values.rackAwareness.enabled }}
+            - name: KAFKA_RACK
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.labels['{{ .Values.rackAwareness.podLabel }}']"
+            {{- end }}
             - name: KAFKA_COMPONENT
               value: controller
             - name: KAFKA_DATA_DIR
@@ -180,6 +213,16 @@ spec:
               containerPort: {{ .Values.listeners.controller.port }}
               protocol: TCP
             {{- if eq (.Values.cluster.brokers.replicaCount | int) 0 }}
+            {{- if eq .Values.security.mode "scram" }}
+            - name: internal
+              containerPort: {{ .Values.listeners.interBroker.port }}
+              protocol: TCP
+            {{- end }}
+            {{- if .Values.externalAccess.enabled }}
+            - name: external
+              containerPort: {{ .Values.externalAccess.port }}
+              protocol: TCP
+            {{- end }}
             - name: client
               containerPort: {{ .Values.listeners.client.port }}
               protocol: TCP
@@ -197,8 +240,16 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 6
           readinessProbe:
+            {{- if and (eq (int .Values.cluster.brokers.replicaCount) 0) (eq .Values.security.mode "scram") }}
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - KAFKA_OPTS= /opt/kafka/bin/kafka-broker-api-versions.sh --command-config /opt/helmforge/kafka/node-client.properties --bootstrap-server "$(hostname -f):{{ .Values.listeners.interBroker.port }}" >/dev/null 2>&1
+            {{- else }}
             tcpSocket:
               port: controller
+            {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -217,8 +268,17 @@ spec:
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/controller-data
+            {{- if eq .Values.security.mode "scram" }}
+            - name: node-tls
+              mountPath: /etc/kafka/tls
+              readOnly: true
+            {{- end }}
             {{- if eq .Values.runtime "native" }}
             - name: kafka-config
               mountPath: /mnt/shared/config
@@ -243,6 +303,16 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
       volumes:
+        {{- if eq .Values.security.mode "scram" }}
+        - name: node-tls
+          secret:
+            secretName: {{ .Values.security.tlsSecret | quote }}
+            defaultMode: 0440
+        {{- end }}
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
         - name: kraft-secret
           secret:
             secretName: {{ include "kafka.kraftSecretName" . }}
@@ -323,6 +393,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "kafka.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
@@ -355,6 +426,10 @@ spec:
       {{- end }}
       initContainers:
         - name: cleanup-lost-found
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: {{ include "kafka.image" . | quote }}
           imagePullPolicy: {{ include "kafka.imagePullPolicy" . }}
           command:
@@ -374,10 +449,18 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/data
         {{- if eq .Values.runtime "native" }}
         - name: setup-kafka
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: {{ include "kafka.setupImage" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
@@ -385,6 +468,12 @@ spec:
             - -ec
             - /opt/helmforge/kafka/configure.sh
           env:
+            {{- if .Values.rackAwareness.enabled }}
+            - name: KAFKA_RACK
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.labels['{{ .Values.rackAwareness.podLabel }}']"
+            {{- end }}
             - name: KAFKA_COMPONENT
               value: broker
             - name: KAFKA_DATA_DIR
@@ -396,6 +485,10 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/data
             - name: kraft-secret
@@ -409,6 +502,10 @@ spec:
         {{- end }}
         {{- if .Values.metrics.enabled }}
         - name: copy-jmx-agent
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ .Values.metrics.image.repository }}:{{ .Values.metrics.image.tag }}"
           imagePullPolicy: {{ .Values.metrics.image.pullPolicy }}
           securityContext:
@@ -447,6 +544,12 @@ spec:
             - /opt/helmforge/kafka/start.sh
           {{- end }}
           env:
+            {{- if .Values.rackAwareness.enabled }}
+            - name: KAFKA_RACK
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.labels['{{ .Values.rackAwareness.podLabel }}']"
+            {{- end }}
             - name: KAFKA_COMPONENT
               value: broker
             - name: KAFKA_DATA_DIR
@@ -459,6 +562,11 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
           ports:
+            {{- if .Values.externalAccess.enabled }}
+            - name: external
+              containerPort: {{ .Values.externalAccess.port }}
+              protocol: TCP
+            {{- end }}
             - name: client
               containerPort: {{ .Values.listeners.client.port }}
               protocol: TCP
@@ -486,7 +594,11 @@ spec:
               command:
                 - /bin/sh
                 - -ec
+                {{- if eq .Values.security.mode "scram" }}
+                - KAFKA_OPTS= /opt/kafka/bin/kafka-broker-api-versions.sh --command-config /opt/helmforge/kafka/node-client.properties --bootstrap-server "$(hostname -f):{{ .Values.listeners.interBroker.port }}" >/dev/null 2>&1
+                {{- else }}
                 - KAFKA_OPTS= /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:{{ .Values.listeners.client.port }} >/dev/null 2>&1
+                {{- end }}
             {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 10
@@ -506,8 +618,17 @@ spec:
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /opt/kafka/logs
             - name: data
               mountPath: /var/lib/kafka/data
+            {{- if eq .Values.security.mode "scram" }}
+            - name: node-tls
+              mountPath: /etc/kafka/tls
+              readOnly: true
+            {{- end }}
             {{- if eq .Values.runtime "native" }}
             - name: kafka-config
               mountPath: /mnt/shared/config
@@ -532,6 +653,16 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
       volumes:
+        {{- if eq .Values.security.mode "scram" }}
+        - name: node-tls
+          secret:
+            secretName: {{ .Values.security.tlsSecret | quote }}
+            defaultMode: 0440
+        {{- end }}
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
         - name: kraft-secret
           secret:
             secretName: {{ include "kafka.kraftSecretName" . }}
