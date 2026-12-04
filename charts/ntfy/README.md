@@ -395,7 +395,7 @@ diagnostic procedures.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **74.242424%** |
+| MITRE + NSA + SOC2 | **95.454544%** |
 
 > Security posture acceptable.
 
