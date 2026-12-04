@@ -20,6 +20,13 @@ commonLabels: {}
 # -- Extra annotations applied to every resource's metadata (not pod templates)
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned Pods
+enableServiceLinks: false
+
+containerPorts:
+  # -- TCP port used by mysqld, local probes and the exporter
+  mysql: 3306
+
 # -- Kubernetes cluster domain
 clusterDomain: cluster.local
 
@@ -70,6 +77,11 @@ auth:
 config:
   # -- Optional configuration preset: none | small | medium | large | oltp | read-heavy | analytics
   preset: none
+  slowQueryLog:
+    # -- Record slow statements in mysql.slow_log on each database instance
+    enabled: false
+    # -- Minimum query execution time in seconds
+    longQueryTime: 2
   # -- Extra my.cnf content appended to the generated configuration
   myCnf: ""
 
@@ -204,7 +216,7 @@ service:
   annotations: {}
   sourceAnnotations: {}
   replicasAnnotations: {}
-  # -- MySQL listener port
+  # -- Client-facing MySQL Service port
   port: 3306
   # -- Metrics port exposed when metrics.enabled=true
   metricsPort: 9104

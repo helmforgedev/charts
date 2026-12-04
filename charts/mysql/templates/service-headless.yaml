@@ -18,7 +18,7 @@ spec:
   {{- end }}
   ports:
     - name: mysql
-      port: {{ .Values.service.port }}
+      port: {{ .Values.containerPorts.mysql }}
       targetPort: mysql
   selector:
     {{- include "mysql.componentLabels" (dict "root" . "role" (ternary "source" "standalone" (eq .Values.architecture "replication"))) | nindent 4 }}
@@ -43,7 +43,7 @@ spec:
   {{- end }}
   ports:
     - name: mysql
-      port: {{ .Values.service.port }}
+      port: {{ .Values.containerPorts.mysql }}
       targetPort: mysql
   selector:
     {{- include "mysql.componentLabels" (dict "root" . "role" "replica") | nindent 4 }}

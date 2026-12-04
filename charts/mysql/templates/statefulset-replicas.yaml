@@ -158,7 +158,7 @@ spec:
               exec docker-entrypoint.sh mysqld
           ports:
             - name: mysql
-              containerPort: {{ .Values.service.port }}
+              containerPort: {{ .Values.containerPorts.mysql }}
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
@@ -218,12 +218,12 @@ spec:
                   - sh
                   - -ec
                   - |
-                    until MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysqladmin ping -h 127.0.0.1 -P {{ .Values.service.port }} -uroot --silent; do
+                    until MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysqladmin ping -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot --silent; do
                       sleep 2
                     done
-                    configured="$(MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port }} -uroot -Nse "SELECT COUNT(*) FROM performance_schema.replication_connection_configuration WHERE CHANNEL_NAME = ''")"
+                    configured="$(MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot -Nse "SELECT COUNT(*) FROM performance_schema.replication_connection_configuration WHERE CHANNEL_NAME = ''")"
                     if [ "${configured}" = "0" ]; then
-                      MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port }} -uroot <<EOSQL
+                      MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot <<EOSQL
                       SET GLOBAL super_read_only = OFF;
                       SET GLOBAL read_only = OFF;
                       CHANGE REPLICATION SOURCE TO

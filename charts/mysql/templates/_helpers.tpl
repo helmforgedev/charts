@@ -177,12 +177,12 @@ app.kubernetes.io/role: {{ .role }}
 {{- end -}}
 
 {{- define "mysql.probeCommandString" -}}
-MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysqladmin ping -h 127.0.0.1 -P {{ .Values.service.port }} -uroot
+MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysqladmin ping -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot
 {{- end -}}
 
 {{- define "mysql.sourceReadinessCommandString" -}}
 {{- if and (eq .Values.architecture "replication") .Values.replication.source.probes.requireWritable -}}
-MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port }} -uroot -Nse "SELECT IF(@@global.read_only = 0, 1, 0)" | grep -qx 1
+MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot -Nse "SELECT IF(@@global.read_only = 0, 1, 0)" | grep -qx 1
 {{- else -}}
 {{ include "mysql.probeCommandString" . }}
 {{- end -}}
@@ -190,7 +190,7 @@ MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port
 
 {{- define "mysql.replicaReadinessCommandString" -}}
 {{- if and (eq .Values.architecture "replication") (or .Values.replication.readReplicas.probes.requireReadOnly .Values.replication.readReplicas.probes.requireRunningReplication) -}}
-MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port }} -uroot -Nse "SELECT IF(@@global.read_only = 1{{- if .Values.replication.readReplicas.probes.requireRunningReplication }} AND EXISTS (SELECT 1 FROM performance_schema.replication_connection_status WHERE SERVICE_STATE = 'ON') AND EXISTS (SELECT 1 FROM performance_schema.replication_applier_status WHERE SERVICE_STATE = 'ON'){{- end }}, 1, 0)" | grep -qx 1
+MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.containerPorts.mysql }} -uroot -Nse "SELECT IF(@@global.read_only = 1{{- if .Values.replication.readReplicas.probes.requireRunningReplication }} AND EXISTS (SELECT 1 FROM performance_schema.replication_connection_status WHERE SERVICE_STATE = 'ON') AND EXISTS (SELECT 1 FROM performance_schema.replication_applier_status WHERE SERVICE_STATE = 'ON'){{- end }}, 1, 0)" | grep -qx 1
 {{- else -}}
 {{ include "mysql.probeCommandString" . }}
 {{- end -}}
@@ -214,7 +214,7 @@ MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -P {{ .Values.service.port
 
 {{- define "mysql.metricsArgs" -}}
 - --web.listen-address=:{{ .Values.service.metricsPort }}
-- --mysqld.address=127.0.0.1:{{ .Values.service.port }}
+- --mysqld.address=127.0.0.1:{{ .Values.containerPorts.mysql }}
 - --mysqld.username=root
 {{- if or .Values.tls.client.enabled .Values.tls.requireSecureTransport }}
 - --tls.insecure-skip-verify
@@ -531,6 +531,7 @@ persistentVolumeClaimRetentionPolicy:
 imagePullSecrets:
   {{- toYaml . | nindent 2 }}
 {{- end }}
+enableServiceLinks: {{ .Values.enableServiceLinks }}
 serviceAccountName: {{ include "mysql.serviceAccountName" . }}
 automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
 {{- with .Values.priorityClassName }}
@@ -578,9 +579,12 @@ topologySpreadConstraints:
 {{- end -}}
 
 {{- define "mysql.configMapData" -}}
+{{- if and .Values.metrics.enabled (eq (int .Values.containerPorts.mysql) (int .Values.service.metricsPort)) -}}
+{{- fail "containerPorts.mysql must differ from service.metricsPort when metrics are enabled" -}}
+{{- end -}}
 my.cnf: |
   [mysqld]
-  port = {{ .Values.service.port }}
+  port = {{ .Values.containerPorts.mysql }}
   bind-address = 0.0.0.0
   mysqlx = 0
   skip-name-resolve = ON
@@ -594,6 +598,11 @@ my.cnf: |
   {{- end }}
   {{- if ne .Values.config.preset "none" }}
   {{ include "mysql.configPreset" . | nindent 2 }}
+  {{- end }}
+  {{- if .Values.config.slowQueryLog.enabled }}
+  slow_query_log = ON
+  log_output = TABLE
+  long_query_time = {{ .Values.config.slowQueryLog.longQueryTime }}
   {{- end }}
   {{- if .Values.config.myCnf }}
   {{ .Values.config.myCnf | nindent 2 }}
