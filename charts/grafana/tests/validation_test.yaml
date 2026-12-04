@@ -62,3 +62,17 @@ tests:
       provisioning.alerting.dashboards: {apiVersion: 1}
     asserts:
       - failedTemplate: {errorMessage: 'provisioning.alerting key "dashboards" is reserved by Grafana provisioning'}
+  - it: rejects simultaneous private and inline datasource definitions
+    set:
+      provisioning.datasources: {apiVersion: 1}
+      provisioning.datasourcesSecret: private
+    asserts:
+      - failedTemplate: {errorMessage: "provisioning.datasources and provisioning.datasourcesSecret are mutually exclusive"}
+  - it: requires a private OAuth credential source
+    set: {oauth.enabled: true}
+    asserts:
+      - failedTemplate: {errorMessage: "oauth.existingSecret is required"}
+  - it: rejects alerting peer discovery on a single replica
+    set: {alertingHA.enabled: true}
+    asserts:
+      - failedTemplate: {errorMessage: "alertingHA requires multiple replicas and a port distinct from grafana.port"}

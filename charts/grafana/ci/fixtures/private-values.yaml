@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-ci-oauth
+stringData:
+  client-id: grafana-ci
+  client-secret: local-fixture-only
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-ci-datasources
+stringData:
+  prometheus.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Private Prometheus
+        uid: private-prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus.example.test:9090
+        basicAuth: true
+        basicAuthUser: grafana
+        secureJsonData:
+          basicAuthPassword: fixture-only
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-ci-alerts
+stringData:
+  contacts.yaml: |
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: Private webhook
+        receivers:
+          - uid: private-webhook
+            type: webhook
+            settings:
+              url: https://notify.example.test/grafana

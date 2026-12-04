@@ -26,6 +26,7 @@ spec:
         {{- end }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "grafana.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:
@@ -86,7 +87,36 @@ spec:
             - name: http
               containerPort: {{ .Values.grafana.port }}
               protocol: TCP
+            {{- if .Values.alertingHA.enabled }}
+            - { name: gossip-tcp, containerPort: {{ .Values.alertingHA.port }}, protocol: TCP }
+            - { name: gossip-udp, containerPort: {{ .Values.alertingHA.port }}, protocol: UDP }
+            {{- end }}
           env:
+            {{- if .Values.alertingHA.enabled }}
+            - name: POD_IP
+              valueFrom:
+                fieldRef: {fieldPath: status.podIP}
+            - name: GF_UNIFIED_ALERTING_HA_LISTEN_ADDRESS
+              value: ":{{ .Values.alertingHA.port }}"
+            - name: GF_UNIFIED_ALERTING_HA_ADVERTISE_ADDRESS
+              value: "[$(POD_IP)]:{{ .Values.alertingHA.port }}"
+            - name: GF_UNIFIED_ALERTING_HA_PEERS
+              value: "{{ include "grafana.peerName" . }}:{{ .Values.alertingHA.port }}"
+            {{- end }}
+            {{- if .Values.oauth.enabled }}
+            - { name: GF_AUTH_GENERIC_OAUTH_ENABLED, value: "true" }
+            - { name: GF_AUTH_GENERIC_OAUTH_USE_PKCE, value: "true" }
+            - { name: GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP, value: {{ .Values.oauth.allowSignUp | quote }} }
+            - { name: GF_AUTH_GENERIC_OAUTH_AUTH_URL, value: {{ .Values.oauth.authUrl | quote }} }
+            - { name: GF_AUTH_GENERIC_OAUTH_TOKEN_URL, value: {{ .Values.oauth.tokenUrl | quote }} }
+            - { name: GF_AUTH_GENERIC_OAUTH_API_URL, value: {{ .Values.oauth.apiUrl | quote }} }
+            - name: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.oauth.existingSecret | quote }}, key: client-id}
+            - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.oauth.existingSecret | quote }}, key: client-secret}
+            {{- end }}
             - name: GF_PATHS_CONFIG
               value: /etc/grafana/grafana.ini
             - name: GF_PATHS_DATA
@@ -186,6 +216,16 @@ spec:
             - name: dashboards
               mountPath: /var/lib/grafana/dashboards/helmforge
               readOnly: true
+            {{- with .Values.provisioning.datasourcesSecret }}
+            - name: private-datasources
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+            {{- end }}
+            {{- with .Values.provisioning.alertingSecret }}
+            - name: private-alerting
+              mountPath: /etc/grafana/provisioning/alerting
+              readOnly: true
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}{{ toYaml . | nindent 12 }}{{- end }}
       volumes:
         - name: config
@@ -212,6 +252,18 @@ spec:
         - name: dashboards
           configMap:
             name: {{ include "grafana.fullname" . }}-dashboards
+        {{- with .Values.provisioning.datasourcesSecret }}
+        - name: private-datasources
+          secret:
+            secretName: {{ . | quote }}
+            defaultMode: 0440
+        {{- end }}
+        {{- with .Values.provisioning.alertingSecret }}
+        - name: private-alerting
+          secret:
+            secretName: {{ . | quote }}
+            defaultMode: 0440
+        {{- end }}
         {{- with .Values.extraVolumes }}{{ toYaml . | nindent 8 }}{{- end }}
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ . | quote }}

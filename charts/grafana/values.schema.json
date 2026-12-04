@@ -4,6 +4,19 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "oauth": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" }, "allowSignUp": { "type": "boolean" },
+        "existingSecret": { "type": "string" },
+        "authUrl": { "type": "string" }, "tokenUrl": { "type": "string" }, "apiUrl": { "type": "string" }
+      }
+    },
+    "alertingHA": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" }, "port": { "type": "integer", "minimum": 1024, "maximum": 65535 } }
+    },
     "global": { "type": "object", "additionalProperties": true },
     "nameOverride": { "type": "string" },
     "fullnameOverride": { "type": "string" },
@@ -106,6 +119,8 @@
       "additionalProperties": false,
       "required": ["datasources", "dashboardProviders", "dashboards", "alerting"],
       "properties": {
+        "datasourcesSecret": { "type": "string" },
+        "alertingSecret": { "type": "string" },
         "datasources": { "type": "object", "additionalProperties": true },
         "dashboardProviders": { "type": "object", "additionalProperties": true },
         "dashboards": { "type": "object", "additionalProperties": { "type": "object" } },

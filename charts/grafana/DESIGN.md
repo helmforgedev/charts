@@ -21,6 +21,8 @@ flowchart LR
   Edge --> Service[Grafana Service]
   Service --> Pods[Grafana Deployment]
   Config[ConfigMaps] --> Pods
+  Private[OAuth and provisioning Secrets] --> Pods
+  Pods <-->|alerting gossip TCP and UDP| Peers[Headless peer Service]
   Admin[Admin Secret] --> Pods
   ESO[External Secrets Operator] -. optional .-> Admin
   Pods --> Data{Metadata topology}
@@ -49,7 +51,9 @@ designed `ReadWriteMany` volume when local plugins must be shared.
 ### Declarative provisioning
 
 Datasources, dashboard providers, dashboards, and unified-alerting documents
-are ConfigMaps derived from values. Checksums cover their payload values so a
+can be rendered as ConfigMaps derived from values. Existing Secrets can supply the entire
+datasource or alerting directory, keeping private file contents outside Helm
+release values. Checksums cover inline payload values so a
 change triggers a rollout without coupling rollout state to metadata.
 
 ### Credential ownership
