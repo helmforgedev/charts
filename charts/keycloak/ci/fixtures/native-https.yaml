@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: keycloak-ci-serving
+type: Opaque
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keycloak-ci-certificate
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: keycloak-ci-certificate
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [keycloak-ci-serving]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: keycloak-ci-certificate
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: keycloak-ci-certificate
+subjects:
+  - kind: ServiceAccount
+    name: keycloak-ci-certificate
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-ci-certificate
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        helmforge.dev/runtime-fixture: "true"
+    spec:
+      serviceAccountName: keycloak-ci-certificate
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: issue-certificate
+          image: docker.io/library/postgres:18.7-trixie
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              cd /work
+              openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=keycloak-secure-ci -addext subjectAltName=DNS:keycloak-secure-ci,DNS:localhost -keyout tls.key -out tls.crt 2>/dev/null
+              printf '{"data":{"tls.crt":"%s","tls.key":"%s"}}' "$(base64 -w0 tls.crt)" "$(base64 -w0 tls.key)" > patch.json
+          securityContext: &containerSecurity
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      containers:
+        - name: install-certificate
+          image: registry.k8s.io/kubectl:v1.35.5
+          args: [patch, secret, keycloak-ci-serving, --type=merge, --patch-file=/work/patch.json]
+          securityContext: *containerSecurity
+          volumeMounts:
+            - {name: work, mountPath: /work, readOnly: true}
+      volumes:
+        - name: work
+          emptyDir: {medium: Memory}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: keycloak-ci-realm
+stringData:
+  private-realm.json: |
+    {"realm":"private","enabled":true}

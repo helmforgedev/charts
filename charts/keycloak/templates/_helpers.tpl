@@ -58,7 +58,24 @@ annotations:
 {{- if eq .Values.mode "production" -}}true{{- end -}}
 {{- end -}}
 
+{{- define "keycloak.publicProtocol" -}}{{ ternary "https" "http" .Values.https.enabled }}{{- end -}}
+{{- define "keycloak.publicListener" -}}{{ ternary .Values.https.port .Values.http.port .Values.https.enabled }}{{- end -}}
+{{- define "keycloak.publicServicePort" -}}{{ default (include "keycloak.publicListener" .) .Values.service.port }}{{- end -}}
+
 {{- define "keycloak.validateAll" -}}
+{{- if and .Values.realmImport.enabled .Values.realmImport.existingSecret (or .Values.realmImport.files .Values.realmImport.existingConfigMap) -}}
+  {{- fail "realmImport.existingSecret cannot be combined with inline files or an existing ConfigMap" -}}
+{{- end -}}
+{{- if .Values.https.enabled -}}
+  {{- if not .Values.https.existingSecret -}}{{ fail "https.existingSecret is required for native HTTPS" }}{{- end -}}
+  {{- if or (hasPrefix "http://" .Values.hostname.hostname) (hasPrefix "http://" .Values.hostname.admin) -}}{{ fail "native HTTPS requires HTTPS hostname URLs" }}{{- end -}}
+  {{- range .Values.extraEnv -}}
+    {{- if has .name (list "KC_HTTP_ENABLED" "KC_HTTPS_PORT" "KC_HTTPS_CERTIFICATE_FILE" "KC_HTTPS_CERTIFICATE_KEY_FILE" "KC_HTTP_MANAGEMENT_SCHEME") -}}{{ fail (printf "extraEnv cannot replace the native HTTPS setting %s" .name) }}{{- end -}}
+  {{- end -}}
+  {{- if eq .Values.mode "dev" -}}{{ fail "native HTTPS requires mode=production" }}{{- end -}}
+  {{- if eq (int .Values.https.port) (int .Values.http.managementPort) -}}{{ fail "HTTPS and management listeners require distinct ports" }}{{- end -}}
+  {{- if and (gt (int .Values.replicaCount) 1) (has (int64 .Values.https.port) (list (int64 .Values.cache.embeddedNetworkBindPort) (add .Values.cache.embeddedNetworkBindPort 50000))) -}}{{ fail "HTTPS port conflicts with a clustering port" }}{{- end -}}
+{{- end -}}
 {{- $mode := .Values.mode | default "dev" -}}
 {{- $usesExternalMySQL := and .Values.database.external.host (eq .Values.database.external.vendor "mysql") -}}
 {{- $usesMySQL := or .Values.mysql.enabled $usesExternalMySQL -}}
@@ -519,7 +536,17 @@ true
 
 {{- define "keycloak.httpEnv" -}}
 - name: KC_HTTP_ENABLED
-  value: {{ ternary "true" "false" .Values.http.enabled | quote }}
+  value: {{ and .Values.http.enabled (not .Values.https.enabled) | quote }}
+{{- if .Values.https.enabled }}
+- name: KC_HTTPS_PORT
+  value: {{ .Values.https.port | quote }}
+- name: KC_HTTPS_CERTIFICATE_FILE
+  value: /opt/keycloak/conf/server-tls/tls.crt
+- name: KC_HTTPS_CERTIFICATE_KEY_FILE
+  value: /opt/keycloak/conf/server-tls/tls.key
+- name: KC_HTTP_MANAGEMENT_SCHEME
+  value: http
+{{- end }}
 - name: KC_HTTP_PORT
   value: {{ .Values.http.port | quote }}
 - name: KC_HTTP_MANAGEMENT_PORT

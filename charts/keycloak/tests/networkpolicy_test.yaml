@@ -87,3 +87,10 @@ tests:
       - equal:
           path: spec.egress[0].ports[0].port
           value: 443
+  - it: closes application and management ingress when neither has permitted peers
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.ingress.allowSameNamespace: false
+      networkPolicy.management.allowSameNamespace: false
+    asserts:
+      - equal: {path: spec.ingress, value: []}

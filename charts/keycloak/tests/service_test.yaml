@@ -90,3 +90,11 @@ tests:
       - equal:
           path: spec.ipFamilies[0]
           value: IPv6
+  - it: routes a client-facing port to the native HTTPS listener
+    template: service.yaml
+    values:
+      - ../ci/native-https.yaml
+    asserts:
+      - equal: {path: "spec.ports[0].name", value: https}
+      - equal: {path: "spec.ports[0].port", value: 9443}
+      - equal: {path: "spec.ports[0].targetPort", value: https}

@@ -16,8 +16,8 @@ spec:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   ports:
-    - name: http
-      port: {{ .Values.http.port }}
-      targetPort: http
+    - name: {{ include "keycloak.publicProtocol" . }}
+      port: {{ include "keycloak.publicServicePort" . }}
+      targetPort: {{ include "keycloak.publicProtocol" . }}
   selector:
     {{- include "keycloak.selectorLabels" . | nindent 4 }}

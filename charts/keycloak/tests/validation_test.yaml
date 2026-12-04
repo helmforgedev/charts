@@ -176,6 +176,7 @@ tests:
       hostname.hostname: sso.example.com
       database.external.host: pg-host
       database.external.password: prodpass
+      proxy.headers: xforwarded
       proxy.protocolEnabled: true
     asserts:
       - failedTemplate:
@@ -222,3 +223,11 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "capacity.profile cannot be used together with explicit resources; set capacity.profile=custom or remove resources"
+  - it: requires a serving Secret for native TLS
+    set: {https.enabled: true}
+    asserts:
+      - failedTemplate: {errorMessage: "https.existingSecret is required for native HTTPS"}
+  - it: rejects mixed ownership for private realm import
+    set: {realmImport.enabled: true, realmImport.existingSecret: private, realmImport.existingConfigMap: public}
+    asserts:
+      - failedTemplate: {errorMessage: "realmImport.existingSecret cannot be combined with inline files or an existing ConfigMap"}
