@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify cached notifications, HTTP limits, and rollback from ntfy chart 1.8.1 on k3d."""
+import argparse
 import json
+import secrets
 import re
 import subprocess
 import time
@@ -43,17 +45,19 @@ def cached(url):
         return {json.loads(line)["id"] for line in response if line.strip()}
 
 
-def pvc_uid():
+def pvc_uids():
     data = subprocess.check_output(kubectl + ["get", "pvc", "-o", "json"])
-    return json.loads(data)["items"][0]["metadata"]["uid"]
+    return {item["metadata"]["name"]: item["metadata"]["uid"] for item in json.loads(data)["items"]}
 
 
-def verify():
+def verify(postgresql=False):
     subprocess.run(kubectl + ["create", "namespace", namespace], check=True)
     try:
+        backend = ["--set", "postgresql.enabled=true,postgresql.auth.password=" + secrets.token_hex(24)] if postgresql else []
         subprocess.run(helm + ["install", "demo", "ntfy", "--repo", "https://repo.helmforge.dev", "--version",
-                               "1.8.1", "--set", "fullnameOverride=probe", *wait], check=True, stdout=subprocess.DEVNULL)
-        uid = pvc_uid()
+                               "1.8.1", "--set", "fullnameOverride=probe", *backend, *wait], check=True, stdout=subprocess.DEVNULL)
+        uids = pvc_uids()
+        assert uids and (not postgresql or len(uids) >= 2)
         with forward() as url:
             first = send(url, "before upgrade")
             assert first in cached(url)
@@ -61,7 +65,7 @@ def verify():
                                "ntfy.visitorRequests.enabled=true,ntfy.visitorRequests.burst=4,ntfy.visitorRequests.replenishSeconds=1",
                                *wait], check=True, stdout=subprocess.DEVNULL)
         with forward() as url:
-            assert first in cached(url) and pvc_uid() == uid
+            assert first in cached(url) and pvc_uids() == uids
             second = send(url, "after upgrade")
             for _ in range(10):
                 try:
@@ -76,11 +80,13 @@ def verify():
             assert second in cached(url)
         subprocess.run(helm + ["rollback", "demo", "1", *wait], check=True, stdout=subprocess.DEVNULL)
         with forward() as url:
-            assert {first, second} <= cached(url) and pvc_uid() == uid
+            assert {first, second} <= cached(url) and pvc_uids() == uids
         print("PASS: retained notifications and PVC, request throttling, replenishment and rollback")
     finally:
         subprocess.run(kubectl + ["delete", "namespace", namespace, "--timeout=5m"], check=True)
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--postgresql", action="store_true", help="Use bundled PostgreSQL instead of SQLite")
+    verify(parser.parse_args().postgresql)
