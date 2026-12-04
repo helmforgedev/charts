@@ -18,6 +18,13 @@ data:
     {{- end }}
     auth-default-access: {{ .Values.ntfy.authDefaultAccess | quote }}
     behind-proxy: {{ .Values.ntfy.behindProxy }}
+    {{- with .Values.ntfy.proxyTrustedHosts }}
+    proxy-trusted-hosts: {{ . | quote }}
+    {{- end }}
+    {{- if .Values.ntfy.visitorRequests.enabled }}
+    visitor-request-limit-burst: {{ .Values.ntfy.visitorRequests.burst }}
+    visitor-request-limit-replenish: "{{ .Values.ntfy.visitorRequests.replenishSeconds }}s"
+    {{- end }}
     {{- if .Values.ntfy.enableMetrics }}
     enable-metrics: true
     {{- with .Values.ntfy.metricsListenHttp }}

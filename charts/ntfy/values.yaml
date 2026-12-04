@@ -12,6 +12,9 @@ commonLabels: {}
 # -- Annotations applied to every chart-owned Kubernetes resource
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned Pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -57,7 +60,16 @@ ntfy:
     # -- Annotations to add to the chart-managed admin Secret
     annotations: {}
   # -- Enable behind-proxy mode (trust X-Forwarded-For headers)
-  behindProxy: true
+  behindProxy: false
+  # -- Comma-separated proxy IPs or CIDRs stripped from the forwarded address chain
+  proxyTrustedHosts: ""
+  visitorRequests:
+    # -- Manage the per-visitor HTTP request limit through chart values
+    enabled: false
+    # -- Requests allowed before the bucket is exhausted
+    burst: 60
+    # -- Seconds to replenish one request
+    replenishSeconds: 5
   # -- Enable Prometheus metrics endpoint at /metrics
   enableMetrics: false
   # -- Separate metrics listen address (e.g. :9090). Empty uses main port.
@@ -117,6 +129,13 @@ ntfy:
 # =============================================================================
 
 postgresql:
+  # -- Retain the PostgreSQL 18 data format for existing database volumes
+  image:
+    tag: 18.7-trixie
+  backup:
+    images:
+      postgresql:
+        tag: 18.7-trixie
   # -- Deploy PostgreSQL as an embedded HelmForge subchart
   enabled: false
   architecture: standalone
