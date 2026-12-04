@@ -371,7 +371,7 @@ read replicas, probes and exporter aligned with the configured process port.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87%** |
+| MITRE + NSA + SOC2 | **86.86869%** |
 
 Security posture: acceptable.
 
