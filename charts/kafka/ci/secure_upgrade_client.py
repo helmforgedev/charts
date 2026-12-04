@@ -117,10 +117,19 @@ def verify(context, namespace, release, port, topology="single"):
                 stale.poll(0.5)
             assert KafkaError._AUTHENTICATION in errors, ("Expected SCRAM authentication failure", errors)
             connect_tunnel(0, port)
+            def rejected_metadata_count():
+                logs = subprocess.check_output(kub + ["logs", pod, "-c", "kafka"], text=True)
+                return logs.count("Unexpected Kafka request of type METADATA during SASL handshake")
+
+            before = rejected_metadata_count()
             try:
                 AdminClient({**settings, "security.protocol": "ssl"}).list_topics(timeout=5)
             except KafkaException:
-                pass
+                deadline = time.monotonic() + 10
+                while rejected_metadata_count() <= before:
+                    if time.monotonic() >= deadline:
+                        raise AssertionError("Broker did not report rejecting a non-SASL metadata request")
+                    time.sleep(0.5)
             else:
                 raise AssertionError("Non-SASL client fetched metadata")
             assert authenticated_metadata(fresh).brokers
