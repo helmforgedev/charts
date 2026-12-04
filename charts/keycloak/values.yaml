@@ -9,6 +9,17 @@
 # -- Keycloak runtime mode: dev | production
 mode: dev
 
+# -- Inject Kubernetes Service environment variables into chart-owned Pods.
+enableServiceLinks: false
+
+https:
+  # -- Serve application traffic over native HTTPS using a Kubernetes TLS Secret.
+  enabled: false
+  # -- Existing Secret with tls.crt (certificate chain) and tls.key (PEM key).
+  existingSecret: ""
+  # -- Native Keycloak HTTPS listener.
+  port: 8443
+
 # -- Override chart name
 nameOverride: ""
 # -- Override full release name
@@ -97,7 +108,7 @@ hostname:
 
 proxy:
   # -- Proxy headers mode passed to Keycloak, for example `xforwarded` or `forwarded`
-  headers: xforwarded
+  headers: ""
   # -- Comma-separated trusted proxy IPs/CIDRs used by Keycloak when proxy.headers is set.
   trustedAddresses: ""
   # -- Enable HAProxy PROXY protocol support. Cannot be used together with proxy.headers.
@@ -215,7 +226,7 @@ backup:
       pullPolicy: IfNotPresent
     postgresql:
       repository: docker.io/library/postgres
-      tag: "18.3-trixie"
+      tag: "18.7-trixie"
       pullPolicy: IfNotPresent
     mysql:
       repository: docker.io/library/mysql
@@ -320,6 +331,8 @@ optimized:
 # =============================================================================
 
 realmImport:
+  # -- Existing Secret containing realm JSON files. Exclusive with inline files and existingConfigMap.
+  existingSecret: ""
   # -- Enable startup realm import using `--import-realm`
   enabled: false
   # -- Inline realm files written to a generated ConfigMap
@@ -354,6 +367,8 @@ extensions:
 # =============================================================================
 
 service:
+  # -- Public Service port. Zero follows the active HTTP or HTTPS listener.
+  port: 0
   # -- Service type for application traffic
   type: ClusterIP
   # -- Annotations for the application service
@@ -707,6 +722,13 @@ externalSecrets:
 # =============================================================================
 
 postgresql:
+  # -- Keep existing PostgreSQL 18 volumes compatible when upgrading the dependency chart.
+  image:
+    tag: "18.7-trixie"
+  backup:
+    images:
+      postgresql:
+        tag: "18.7-trixie"
   # -- Enable the local PostgreSQL chart as the Keycloak database
   enabled: false
   architecture: standalone

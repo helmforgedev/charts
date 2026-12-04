@@ -525,3 +525,10 @@ path: charts/keycloak/DESIGN.md
 version: 1.0
 date: 2026-03-20
 -->
+
+## Serving TLS and private realm ownership
+
+Native TLS terminates in the production Keycloak process. The public Service
+selects the active listener by port name. The management Service uses HTTP for
+private health and metrics. Imported realm credentials and serving keys are
+projected from existing Secrets. See the [migration guide](docs/private-bootstrap.md).

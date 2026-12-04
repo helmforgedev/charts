@@ -16,7 +16,11 @@ spec:
     {{- if .Values.networkPolicy.egress.enabled }}
     - Egress
     {{- end }}
-  ingress:
+  {{- $public := or .Values.networkPolicy.ingress.allowSameNamespace .Values.networkPolicy.ingress.extraFrom }}
+  {{- $management := or .Values.networkPolicy.management.allowSameNamespace .Values.networkPolicy.management.extraFrom }}
+  {{- $cluster := and .Values.networkPolicy.clustering.enabled (gt (int .Values.replicaCount) 1) }}
+  ingress:{{ if not (or $public $management $cluster) }} []{{ end }}
+    {{- if $public }}
     - from:
         {{- if .Values.networkPolicy.ingress.allowSameNamespace }}
         - podSelector: {}
@@ -26,7 +30,9 @@ spec:
         {{- end }}
       ports:
         - protocol: TCP
-          port: {{ .Values.http.port }}
+          port: {{ include "keycloak.publicListener" . }}
+    {{- end }}
+    {{- if $management }}
     - from:
         {{- if .Values.networkPolicy.management.allowSameNamespace }}
         - podSelector: {}
@@ -37,7 +43,8 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.http.managementPort }}
-    {{- if and .Values.networkPolicy.clustering.enabled (gt (int .Values.replicaCount) 1) }}
+    {{- end }}
+    {{- if $cluster }}
     - from:
         - podSelector:
             matchLabels:

@@ -176,6 +176,7 @@ tests:
       hostname.hostname: sso.example.com
       database.external.host: pg-host
       database.external.password: prodpass
+      proxy.headers: xforwarded
       proxy.protocolEnabled: true
     asserts:
       - failedTemplate:
@@ -222,3 +223,7 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "capacity.profile cannot be used together with explicit resources; set capacity.profile=custom or remove resources"
+  - it: rejects a native HTTPS port colliding with the cache on a single replica
+    set: {mode: production, https.enabled: true, https.existingSecret: serving, https.port: 7800, replicaCount: 1}
+    asserts:
+      - failedTemplate: {errorMessage: "HTTPS port conflicts with a clustering port"}

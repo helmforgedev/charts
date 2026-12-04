@@ -36,6 +36,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- include "keycloak.podSpecCommon" . | nindent 6 }}
       {{- if or (include "keycloak.hasDatabase" .) .Values.initContainers }}
       initContainers:
@@ -76,8 +77,8 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           ports:
-            - name: http
-              containerPort: {{ .Values.http.port }}
+            - name: {{ include "keycloak.publicProtocol" . }}
+              containerPort: {{ include "keycloak.publicListener" . }}
             - name: management
               containerPort: {{ .Values.http.managementPort }}
             {{- if gt (int .Values.replicaCount) 1 }}
@@ -121,6 +122,11 @@ spec:
           resources:
             {{- include "keycloak.resources" . | nindent 12 }}
           volumeMounts:
+            {{- if .Values.https.enabled }}
+            - name: server-tls
+              mountPath: /opt/keycloak/conf/server-tls
+              readOnly: true
+            {{- end }}
             {{- if .Values.realmImport.enabled }}
             - name: realm-import
               mountPath: /opt/keycloak/data/import
@@ -150,9 +156,22 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       volumes:
+        {{- if .Values.https.enabled }}
+        - name: server-tls
+          secret:
+            secretName: {{ .Values.https.existingSecret | quote }}
+            defaultMode: 0440
+            items:
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}
+        {{- end }}
         {{- if .Values.realmImport.enabled }}
         - name: realm-import
-          {{- if or .Values.realmImport.files .Values.realmImport.existingConfigMap }}
+          {{- if .Values.realmImport.existingSecret }}
+          secret:
+            secretName: {{ .Values.realmImport.existingSecret | quote }}
+            defaultMode: 0440
+          {{- else if or .Values.realmImport.files .Values.realmImport.existingConfigMap }}
           projected:
             sources:
               {{- if .Values.realmImport.files }}

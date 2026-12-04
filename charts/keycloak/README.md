@@ -254,6 +254,12 @@ postgresql:
 | `image.repository` | Keycloak image repository | `quay.io/keycloak/keycloak` |
 | `image.tag` | Keycloak image tag | `26.8.2` |
 | `admin.existingSecret` | Existing secret for bootstrap admin credentials | `""` |
+| `https.enabled` | Enable native TLS in production and disable the application HTTP listener | `false` |
+| `https.existingSecret` | Existing Secret with PEM keys `tls.crt` and `tls.key` | `""` |
+| `https.port` | Actual HTTPS process listener | `8443` |
+| `service.port` | Public Service port, zero follows the active process listener | `0` |
+| `realmImport.existingSecret` | Existing Secret with private realm JSON files | `""` |
+| `enableServiceLinks` | Inject Service environment variables into chart-owned Pods | `false` |
 | `http.port` | Application HTTP port | `8080` |
 | `http.managementPort` | Management port for health and metrics | `9000` |
 | `http.relativePath` | Relative HTTP path | `/` |
@@ -264,7 +270,7 @@ postgresql:
 | `deployment.strategy.rollingUpdate.maxSurge` | Max surge pods during rollout | `1` |
 | `hostname.hostname` | Public hostname or URL | `""` |
 | `hostname.admin` | Dedicated admin hostname or URL | `""` |
-| `proxy.headers` | Proxy headers mode | `xforwarded` |
+| `proxy.headers` | Forwarded header format accepted from the reverse proxy | `""` |
 | `proxy.trustedAddresses` | Trusted proxy IPs/CIDRs | `""` |
 | `proxy.protocolEnabled` | Enable HAProxy PROXY protocol | `false` |
 | `database.mysqlSchemaInitialized` | Confirm the schema exists before running multiple replicas with bundled or external MySQL | `false` |
@@ -365,6 +371,19 @@ The `ci/` scenarios validate the main chart behaviors:
 - `heavy-startup.yaml`
 - `production-capacity.yaml`
 
+## Upgrade from chart 3.1.1
+
+Forwarded headers and Kubernetes Service environment injection are disabled by
+default. Existing installations that terminate TLS at a proxy should explicitly
+set `proxy.headers`, restrict `proxy.trustedAddresses` to their proxy addresses
+and verify the public issuer URL. Move consumers of injected variables to Service
+DNS or temporarily set `enableServiceLinks: true`.
+
+The bundled PostgreSQL chart is now 3.0.0. This parent chart pins its server and
+backup client to PostgreSQL 18.7 so existing PostgreSQL 18 volumes stay on the
+same major. The MySQL chart moves to 2.4.2. The Keycloak image remains 26.8.2.
+See the [transport, realm bootstrap and rollback guide](docs/private-bootstrap.md).
+
 ## Rollout guidance
 
 - treat image updates and chart updates as production changes that require a rollback plan
@@ -390,9 +409,9 @@ See `examples/`:
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **86.580086%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
-> Security posture acceptable.
+The native HTTPS CI profile, including bundled PostgreSQL, scored 87/100 in a Kubescape v4.0.13 manifest scan.
 
 <!-- @AI-METADATA
 type: chart-readme

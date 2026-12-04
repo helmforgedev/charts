@@ -86,6 +86,17 @@
         }
       }
     },
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "https": {
+      "type": "object", "additionalProperties": false,
+      "if": { "required": ["enabled"], "properties": { "enabled": { "const": true } } },
+      "then": { "required": ["existingSecret"], "properties": { "existingSecret": { "minLength": 1 } } },
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "existingSecret": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
     "http": {
       "type": "object",
       "description": "HTTP and management interface configuration",
@@ -553,7 +564,15 @@
     "realmImport": {
       "type": "object",
       "description": "Startup realm import configuration",
+      "if": {
+        "required": ["enabled", "existingSecret"],
+        "properties": { "enabled": { "const": true }, "existingSecret": { "minLength": 1 } }
+      },
+      "then": {
+        "properties": { "existingConfigMap": { "maxLength": 0 }, "files": { "maxProperties": 0 } }
+      },
       "properties": {
+        "existingSecret": { "type": "string" },
         "enabled": {
           "type": "boolean",
           "description": "Enable startup realm import using --import-realm"
@@ -594,6 +613,7 @@
       "type": "object",
       "description": "Kubernetes Service configuration",
       "properties": {
+        "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
         "type": {
           "type": "string",
           "description": "Service type for application traffic",

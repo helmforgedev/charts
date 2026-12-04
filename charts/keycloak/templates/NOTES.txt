@@ -22,8 +22,8 @@ Keycloak has been installed.
 Application service:
 - Name: {{ include "keycloak.fullname" . }}
 - Type: {{ .Values.service.type }}
-- Port: {{ .Values.http.port }}
-- Cluster DNS: http://{{ include "keycloak.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.http.port }}
+- Port: {{ include "keycloak.publicServicePort" . }}
+- Cluster DNS: {{ include "keycloak.publicProtocol" . }}://{{ include "keycloak.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ include "keycloak.publicServicePort" . }}
 {{- if .Values.service.ipFamilyPolicy }}
 - IP family policy: {{ .Values.service.ipFamilyPolicy }}
 {{- end }}
@@ -46,12 +46,16 @@ Management service:
 
 Port-forward commands:
 
-  kubectl port-forward svc/{{ include "keycloak.fullname" . }} {{ .Values.http.port }}:{{ .Values.http.port }} -n {{ .Release.Namespace }}
+  kubectl port-forward svc/{{ include "keycloak.fullname" . }} {{ include "keycloak.publicServicePort" . }}:{{ include "keycloak.publicServicePort" . }} -n {{ .Release.Namespace }}
   kubectl port-forward svc/{{ include "keycloak.fullname" . }}-management {{ .Values.http.managementPort }}:{{ .Values.http.managementPort }} -n {{ .Release.Namespace }}
 
 Local URLs after port-forward:
+{{- if .Values.https.enabled }}
+  Replace <certificate-hostname> with a DNS name on the serving certificate.
+  Resolve that name to 127.0.0.1 locally and trust the issuing CA in your browser.
+{{- end }}
 
-  http://127.0.0.1:{{ .Values.http.port }}{{ include "keycloak.relativePath" . }}
+  {{ if .Values.https.enabled }}https://<certificate-hostname>{{ else }}http://127.0.0.1{{ end }}:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
   http://127.0.0.1:{{ .Values.http.managementPort }}{{ include "keycloak.managementEndpointPath" (dict "root" . "path" "/health/ready") }}
   http://127.0.0.1:{{ .Values.http.managementPort }}{{ include "keycloak.managementEndpointPath" (dict "root" . "path" "/health/live") }}
 {{- if .Values.metrics.enabled }}
@@ -111,11 +115,11 @@ Admin Gateway API HTTPRoute is disabled.
 
 3. Port-forward the application service:
 
-   kubectl port-forward svc/{{ include "keycloak.fullname" . }} {{ .Values.http.port }}:{{ .Values.http.port }} -n {{ .Release.Namespace }}
+   kubectl port-forward svc/{{ include "keycloak.fullname" . }} {{ include "keycloak.publicServicePort" . }}:{{ include "keycloak.publicServicePort" . }} -n {{ .Release.Namespace }}
 
 4. Open the Keycloak UI:
 
-   http://127.0.0.1:{{ .Values.http.port }}{{ include "keycloak.relativePath" . }}
+   {{ if .Values.https.enabled }}https://<certificate-hostname>{{ else }}http://127.0.0.1{{ end }}:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
 
 5. For production, verify hostname, database, proxy headers, ingress or Gateway routing, health, metrics, backup, and NetworkPolicy before exposing traffic.
 
@@ -141,7 +145,7 @@ Database password secret:
 
 HTTP:
 - HTTP enabled: {{ .Values.http.enabled }}
-- HTTP port: {{ .Values.http.port }}
+- Application listener: {{ include "keycloak.publicListener" . }}
 - Management port: {{ .Values.http.managementPort }}
 - Relative path: {{ include "keycloak.relativePath" . }}
 
@@ -231,7 +235,7 @@ Check health through the management service:
 
 Check OIDC discovery through the application service:
 
-  kubectl run {{ include "keycloak.fullname" . }}-oidc-check -n {{ .Release.Namespace }} --rm -i --restart=Never --image=docker.io/library/busybox:1.37 -- wget -qO- http://{{ include "keycloak.fullname" . }}:{{ .Values.http.port }}{{ include "keycloak.relativePath" . }}{{ if ne (include "keycloak.relativePath" .) "/" }}/{{ end }}realms/master/.well-known/openid-configuration
+  kubectl run {{ include "keycloak.fullname" . }}-oidc-check -n {{ .Release.Namespace }} --rm -i --restart=Never --image=docker.io/library/busybox:1.37 -- wget -qO- {{ include "keycloak.publicProtocol" . }}://{{ include "keycloak.fullname" . }}:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}{{ if ne (include "keycloak.relativePath" .) "/" }}/{{ end }}realms/master/.well-known/openid-configuration
 
 {{- if and .Values.metrics.enabled }}
 Check metrics:
