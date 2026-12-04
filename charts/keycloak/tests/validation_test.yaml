@@ -223,11 +223,7 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "capacity.profile cannot be used together with explicit resources; set capacity.profile=custom or remove resources"
-  - it: requires a serving Secret for native TLS
-    set: {https.enabled: true}
+  - it: rejects a native HTTPS port colliding with the cache on a single replica
+    set: {mode: production, https.enabled: true, https.existingSecret: serving, https.port: 7800, replicaCount: 1}
     asserts:
-      - failedTemplate: {errorMessage: "https.existingSecret is required for native HTTPS"}
-  - it: rejects mixed ownership for private realm import
-    set: {realmImport.enabled: true, realmImport.existingSecret: private, realmImport.existingConfigMap: public}
-    asserts:
-      - failedTemplate: {errorMessage: "realmImport.existingSecret cannot be combined with inline files or an existing ConfigMap"}
+      - failedTemplate: {errorMessage: "HTTPS port conflicts with a clustering port"}

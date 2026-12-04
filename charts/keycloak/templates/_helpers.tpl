@@ -74,7 +74,7 @@ annotations:
   {{- end -}}
   {{- if eq .Values.mode "dev" -}}{{ fail "native HTTPS requires mode=production" }}{{- end -}}
   {{- if eq (int .Values.https.port) (int .Values.http.managementPort) -}}{{ fail "HTTPS and management listeners require distinct ports" }}{{- end -}}
-  {{- if and (gt (int .Values.replicaCount) 1) (has (int64 .Values.https.port) (list (int64 .Values.cache.embeddedNetworkBindPort) (add .Values.cache.embeddedNetworkBindPort 50000))) -}}{{ fail "HTTPS port conflicts with a clustering port" }}{{- end -}}
+  {{- if has (int64 .Values.https.port) (list (int64 .Values.cache.embeddedNetworkBindPort) (add .Values.cache.embeddedNetworkBindPort 50000)) -}}{{ fail "HTTPS port conflicts with a clustering port" }}{{- end -}}
 {{- end -}}
 {{- $mode := .Values.mode | default "dev" -}}
 {{- $usesExternalMySQL := and .Values.database.external.host (eq .Values.database.external.vendor "mysql") -}}

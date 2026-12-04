@@ -409,7 +409,7 @@ See `examples/`:
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **86.580086%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
 The native HTTPS CI profile, including bundled PostgreSQL, scored 87/100 in a Kubescape v4.0.13 manifest scan.
 

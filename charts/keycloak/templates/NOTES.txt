@@ -50,8 +50,12 @@ Port-forward commands:
   kubectl port-forward svc/{{ include "keycloak.fullname" . }}-management {{ .Values.http.managementPort }}:{{ .Values.http.managementPort }} -n {{ .Release.Namespace }}
 
 Local URLs after port-forward:
+{{- if .Values.https.enabled }}
+  Replace <certificate-hostname> with a DNS name on the serving certificate.
+  Resolve that name to 127.0.0.1 locally and trust the issuing CA in your browser.
+{{- end }}
 
-  {{ include "keycloak.publicProtocol" . }}://127.0.0.1:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
+  {{ if .Values.https.enabled }}https://<certificate-hostname>{{ else }}http://127.0.0.1{{ end }}:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
   http://127.0.0.1:{{ .Values.http.managementPort }}{{ include "keycloak.managementEndpointPath" (dict "root" . "path" "/health/ready") }}
   http://127.0.0.1:{{ .Values.http.managementPort }}{{ include "keycloak.managementEndpointPath" (dict "root" . "path" "/health/live") }}
 {{- if .Values.metrics.enabled }}
@@ -115,7 +119,7 @@ Admin Gateway API HTTPRoute is disabled.
 
 4. Open the Keycloak UI:
 
-   {{ include "keycloak.publicProtocol" . }}://127.0.0.1:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
+   {{ if .Values.https.enabled }}https://<certificate-hostname>{{ else }}http://127.0.0.1{{ end }}:{{ include "keycloak.publicServicePort" . }}{{ include "keycloak.relativePath" . }}
 
 5. For production, verify hostname, database, proxy headers, ingress or Gateway routing, health, metrics, backup, and NetworkPolicy before exposing traffic.
 

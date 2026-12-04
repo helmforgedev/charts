@@ -32,6 +32,18 @@ def forward(kub, port):
 
 
 def run():
+    # Exercise schema errors through Helm before creating any cluster resources.
+    for overrides, field in [
+        ({"https": {"enabled": True}}, "/https/existingSecret"),
+        ({"realmImport": {"enabled": True, "existingSecret": "private", "existingConfigMap": "public"}},
+         "/realmImport/existingConfigMap"),
+        ({"realmImport": {"enabled": True, "existingSecret": "private", "files": {"realm.json": "{}"}}},
+         "/realmImport/files"),
+    ]:
+        result = subprocess.run(["helm", "template", "schema-check", str(CHART), "--set-json", json.dumps(overrides)],
+                                capture_output=True, text=True)
+        if result.returncode == 0 or field not in result.stderr:
+            raise RuntimeError(f"Expected Helm schema failure at {field}: {result.stderr}")
     ns = "hf-kc-upgrade-" + uuid.uuid4().hex[:8]
     kub = ["kubectl", "--context", CONTEXT, "-n", ns]
     helm = ["helm", "--kube-context", CONTEXT, "-n", ns]
