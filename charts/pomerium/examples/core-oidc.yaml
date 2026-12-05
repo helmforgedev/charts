@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+auth:
+  existingSecret: pomerium-session-keys
+tls:
+  existingSecret: pomerium-tls
+service:
+  type: LoadBalancer
+config:
+  options:
+    authenticate_service_url: https://authenticate.example.com
+    idp_provider: oidc
+    idp_provider_url: https://idp.example.com/realms/workforce
+    idp_client_id: pomerium
+    idp_client_secret_file: /pomerium/credentials/idp-client-secret
+  routes:
+    - from: https://console.example.com
+      to: http://console.apps.svc.cluster.local:8080
+      policy:
+        - allow:
+            and:
+              - email:
+                  is: operator@example.com

@@ -1,0 +1,13 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if and (eq .Values.mode "core") (not .Values.config.existingSecret) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pomerium.fullname" . }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+data:
+  config.yaml: |
+    {{- include "pomerium.config" . | nindent 4 }}
+{{- end }}

@@ -1,0 +1,65 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+1. Access
+
+   kubectl port-forward svc/{{ include "pomerium.fullname" . }} -n {{ .Release.Namespace }} 8443:{{ .Values.service.port }}
+   Use the hostname configured for the Pomerium route, including its trusted TLS certificate.
+   Mode: {{ .Values.mode }}
+
+2. Service
+
+   Client listener: {{ .Values.containerPorts.http }}
+   Service port: {{ .Values.service.port }}
+   Probe listener: {{ .Values.containerPorts.health }}
+   Service type: {{ .Values.service.type }}
+{{- if and (eq .Values.mode "controller") .Values.controller.redirect.enabled }}
+   Redirect Service port: {{ .Values.controller.redirect.servicePort }}
+{{- end }}
+
+3. Credentials
+
+   Core can load credentials from an existing Kubernetes Secret. Preserve the same
+   shared and cookie keys across restarts and replicas.
+{{- if eq .Values.mode "controller" }}
+   Controller configuration: {{ .Values.controller.configName }}
+   Inspect it with kubectl describe pomerium {{ .Values.controller.configName }}.
+   Install the pinned upstream CRDs before starting this workload.
+{{- end }}
+
+4. Networking
+
+   Keep protected backends private. Point route DNS to Pomerium and let Pomerium
+   forward requests to backend Services.
+   Service environment variables: {{ .Values.enableServiceLinks }}
+   Use HTTPS on client routes. Check proxy support before chaining CONNECT traffic.
+
+5. Operations
+
+   kubectl rollout status deployment/{{ include "pomerium.fullname" . }} -n {{ .Release.Namespace }}
+   kubectl get svc,endpointslice -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+{{- if eq .Values.mode "core" }}
+   Data Broker storage: {{ .Values.storage.type }}
+{{- end }}
+{{- if .Values.metrics.enabled }}
+   Prometheus is exposed on a separate private Service.
+{{- end }}
+
+6. Security Reminders
+
+   Do not deploy a public route policy for an internal application. Use trusted
+   TLS for client-facing traffic and review the official image license.
+   Keep metrics, internal gRPC, and Kubernetes API credentials off the public network.
+
+7. Troubleshooting
+
+   kubectl logs deployment/{{ include "pomerium.fullname" . }} -n {{ .Release.Namespace }} -c pomerium
+   Check DNS, certificate names, route from/to, and /readyz if a route is unavailable.
+   Read the proxy's upstream and authorization messages before changing a policy.
+   A working health probe does not validate the browser login and callback.
+
+8. Documentation
+
+   Chart: https://helmforge.dev/docs/charts/pomerium
+   Core: https://www.pomerium.com/docs/deploy/core
+   Controller: https://www.pomerium.com/docs/deploy/k8s/quickstart
+
+Happy Helmforging :)

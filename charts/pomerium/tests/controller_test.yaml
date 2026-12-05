@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Pomerium Kubernetes controller
+templates: [controller-deployment.yaml, controller-rbac.yaml, controller-classes.yaml, deployment.yaml, configmap.yaml, service.yaml]
+tests:
+  - it: keeps native controller resources disabled for Core
+    template: controller-deployment.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: uses upstream listener flags and a dedicated API service account
+    template: controller-deployment.yaml
+    set:
+      mode: controller
+      containerPorts.http: 18443
+      controller.configName: isolated
+      controller.gatewayAPI.enabled: true
+      controller.ssh.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: true
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-pomerium
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--server-addr=:18443"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--pomerium-config=isolated"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --experimental-gateway-api
+
+  - it: wires TCP redirects and optional QUIC UDP to named listeners
+    template: service.yaml
+    set:
+      mode: controller
+      controller.redirect.enabled: true
+      controller.quic.enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: redirect
+            port: 80
+            targetPort: redirect
+            protocol: TCP
+      - contains:
+          path: spec.ports
+          content:
+            name: quic
+            port: 443
+            targetPort: quic
+            protocol: UDP
+
+  - it: adds the experimental class only when requested
+    template: controller-classes.yaml
+    set:
+      mode: controller
+      controller.gatewayAPI.enabled: true
+    documentSelector:
+      path: kind
+      value: GatewayClass
+    asserts:
+      - equal:
+          path: spec.controllerName
+          value: pomerium.io/gateway-controller
+
+  - it: rejects standalone routes in native controller mode
+    template: deployment.yaml
+    set:
+      mode: controller
+      config.insecureServer: true
+    asserts:
+      - failedTemplate:
+          errorMessage: controller mode uses an external global Pomerium resource for routes, credentials, TLS and storage; standalone Core values cannot be combined with controller mode
+
+  - it: reserves the native controller's internal Data Broker port
+    template: deployment.yaml
+    set:
+      mode: controller
+      metrics.enabled: true
+      containerPorts.metrics: 5443
+    asserts:
+      - failedTemplate:
+          errorMessage: controller process ports must be distinct and cannot use its internal gRPC port 5443
+
+  - it: binds controller metrics to loopback when metrics exposure is disabled
+    template: controller-deployment.yaml
+    set:
+      mode: controller
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --metrics-bind-address=127.0.0.1:9090
+
+  - it: exposes the configured metrics listener when requested
+    template: controller-deployment.yaml
+    set:
+      mode: controller
+      metrics.enabled: true
+      containerPorts.metrics: 19090
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --metrics-bind-address=0.0.0.0:19090
+
+  - it: reserves the upstream redirect listener when its Service port is hidden
+    template: deployment.yaml
+    set:
+      mode: controller
+      controller.redirect.containerPort: 5443
+    asserts:
+      - failedTemplate:
+          errorMessage: controller process ports must be distinct and cannot use its internal gRPC port 5443
+
+  - it: can watch Certificate resources without writing them
+    template: controller-rbac.yaml
+    set:
+      mode: controller
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [get, list, watch]
+      - notContains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [create, delete]
+
+  - it: grants Certificate writes only when automation is requested
+    template: controller-rbac.yaml
+    set:
+      mode: controller
+      controller.certManager.enabled: true
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [create, delete]

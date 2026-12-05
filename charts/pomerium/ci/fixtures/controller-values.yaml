@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pomerium-controller-fixture
+type: Opaque
+stringData:
+  shared_secret: "0123456789abcdef0123456789abcdef"
+  cookie_secret: "abcdef0123456789abcdef0123456789"
+---
+apiVersion: ingress.pomerium.io/v1
+kind: Pomerium
+metadata:
+  name: pomerium-ci-global
+spec:
+  secrets: hf-validate-pomerium/pomerium-controller-fixture
+  runtimeFlags:
+    product_analytics: false

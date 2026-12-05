@@ -1,0 +1,26 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if eq .Values.mode "controller" }}
+{{- if .Values.controller.createIngressClass }}
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: {{ .Values.controller.ingressClassName }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  controller: {{ .Values.controller.ingressClassController | quote }}
+{{- end }}
+{{- if and .Values.controller.gatewayAPI.enabled .Values.controller.gatewayAPI.createClass }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ .Values.controller.gatewayAPI.gatewayClassName }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  controllerName: {{ .Values.controller.gatewayAPI.controllerName | quote }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,183 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- include "pomerium.validate" . -}}
+{{- if eq .Values.mode "core" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pomerium.fullname" . }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  {{- if or (ne .Values.storage.type "postgres") (not (or .Values.auth.existingSecret .Values.config.existingSecret)) }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "pomerium.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- toYaml (mergeOverwrite (deepCopy .Values.podLabels) (include "pomerium.selectorLabels" . | fromYaml)) | nindent 8 }}
+      {{- $annotations := deepCopy .Values.podAnnotations }}
+      {{- if not .Values.config.existingSecret }}
+      {{- $_ := set $annotations "checksum/config" (include "pomerium.config" . | sha256sum) }}
+      {{- end }}
+      {{- with $annotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: pomerium
+          image: {{ include "pomerium.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--config", "/pomerium/config/config.yaml"]
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPorts.http }}
+            - name: health
+              containerPort: {{ .Values.containerPorts.health }}
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.containerPorts.metrics }}
+            {{- end }}
+            {{- if .Values.service.grpc.enabled }}
+            - name: grpc
+              containerPort: {{ .Values.containerPorts.grpc }}
+            {{- end }}
+            {{- if .Values.service.ssh.enabled }}
+            - name: ssh
+              containerPort: {{ .Values.service.ssh.containerPort }}
+            {{- end }}
+          env:
+            - name: TMPDIR
+              value: /tmp
+            - name: XDG_CACHE_HOME
+              value: /tmp
+            - name: AUTOCERT_DIR
+              value: /tmp/autocert
+            - name: ADDRESS
+              value: {{ printf ":%v" .Values.containerPorts.http | quote }}
+            - name: HEALTH_CHECK_ADDR
+              value: {{ printf ":%v" .Values.containerPorts.health | quote }}
+            {{- if .Values.metrics.enabled }}
+            - name: METRICS_ADDRESS
+              value: {{ printf ":%v" .Values.containerPorts.metrics | quote }}
+            {{- end }}
+            {{- if .Values.service.grpc.enabled }}
+            - name: GRPC_ADDRESS
+              value: {{ printf ":%v" .Values.containerPorts.grpc | quote }}
+            {{- end }}
+            {{- if .Values.service.ssh.enabled }}
+            - name: SSH_ADDRESS
+              value: {{ printf ":%v" .Values.service.ssh.containerPort | quote }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /startupz
+              port: health
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /pomerium/config
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.auth.existingSecret }}
+            - name: credentials
+              mountPath: /pomerium/credentials
+              readOnly: true
+            {{- end }}
+            {{- if .Values.tls.existingSecret }}
+            - name: tls
+              mountPath: /pomerium/tls
+              readOnly: true
+            {{- end }}
+            {{- if eq .Values.storage.type "file" }}
+            - name: databroker
+              mountPath: /var/pomerium/databroker
+            {{- end }}
+            {{- with .Values.storage.existingSecret }}
+            - name: postgres
+              mountPath: /pomerium/database
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          {{- if .Values.config.existingSecret }}
+          secret:
+            secretName: {{ .Values.config.existingSecret }}
+            items:
+              - key: {{ .Values.config.existingSecretKey }}
+                path: config.yaml
+          {{- else }}
+          configMap:
+            name: {{ include "pomerium.fullname" . }}
+          {{- end }}
+        {{- if .Values.auth.existingSecret }}
+        - name: credentials
+          secret:
+            secretName: {{ .Values.auth.existingSecret }}
+        {{- end }}
+        {{- if .Values.tls.existingSecret }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret }}
+        {{- end }}
+        {{- if eq .Values.storage.type "file" }}
+        - name: databroker
+          persistentVolumeClaim:
+            claimName: {{ default (include "pomerium.fullname" .) .Values.storage.existingClaim }}
+        {{- end }}
+        {{- with .Values.storage.existingSecret }}
+        - name: postgres
+          secret:
+            secretName: {{ . }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}
