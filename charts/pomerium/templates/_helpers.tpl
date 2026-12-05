@@ -90,10 +90,7 @@ annotations:
 {{- if or .Values.autoscaling.enabled (gt (int .Values.replicaCount) 1) -}}
 {{- fail "controller mode uses one chart-managed replica; use upstream clustered Data Broker topology for native controller HA" -}}
 {{- end -}}
-{{- $ports := list 5443 (int .Values.containerPorts.http) (int .Values.containerPorts.health) (int .Values.controller.redirect.containerPort) -}}
-{{- if .Values.metrics.enabled -}}
-{{- $ports = append $ports (int .Values.containerPorts.metrics) -}}
-{{- end -}}
+{{- $ports := list 5443 (int .Values.containerPorts.http) (int .Values.containerPorts.health) (int .Values.containerPorts.metrics) (int .Values.controller.redirect.containerPort) -}}
 {{- if .Values.controller.ssh.enabled -}}
 {{- $ports = append $ports (int .Values.controller.ssh.containerPort) -}}
 {{- end -}}

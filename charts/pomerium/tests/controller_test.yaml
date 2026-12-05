@@ -87,15 +87,25 @@ tests:
       - failedTemplate:
           errorMessage: controller process ports must be distinct and cannot use its internal gRPC port 5443
 
-  - it: disables the metrics listener when metrics are disabled
+  - it: binds controller metrics to loopback when metrics exposure is disabled
     template: controller-deployment.yaml
     set:
       mode: controller
-      containerPorts.metrics: 5443
     asserts:
       - contains:
           path: spec.template.spec.containers[0].args
-          content: --metrics-bind-address=0
+          content: --metrics-bind-address=127.0.0.1:9090
+
+  - it: exposes the configured metrics listener when requested
+    template: controller-deployment.yaml
+    set:
+      mode: controller
+      metrics.enabled: true
+      containerPorts.metrics: 19090
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --metrics-bind-address=0.0.0.0:19090
 
   - it: reserves the upstream redirect listener when its Service port is hidden
     template: deployment.yaml

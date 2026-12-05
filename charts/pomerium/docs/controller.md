@@ -232,6 +232,11 @@ The upstream controller always binds its redirect listener.
 `controller.redirect.enabled` controls whether the chart publishes that
 listener through the client-facing Service.
 
+The all-in-one controller requires a metrics bind address in host:port format.
+With `metrics.enabled: false`, its metrics listener binds to Pod loopback and
+the chart skips the metrics Service. The metrics port must remain distinct
+from the controller's other process ports.
+
 ## RBAC and migrations
 
 Native mode uses a dedicated ServiceAccount. Its ClusterRole includes
