@@ -260,6 +260,15 @@ intended `queue.workers` value. The Python toggle
 In internal mode the chart does not set `N8N_PYTHON_ENABLED`, so the n8n default
 applies (n8n 1.x keeps the legacy Python Code node available).
 
+The bundled PostgreSQL chart moves to 3.0.0. n8n pins
+`postgresql.image.tag` to `18.7-trixie` by default, preserving the database
+major for existing volumes. Preserve any PostgreSQL image override used by
+your existing release. To migrate PostgreSQL 18 data to 19, follow the
+[PostgreSQL migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+If a custom container relies on Kubernetes Service environment variables,
+set `enableServiceLinks: true` for n8n Pods or
+`postgresql.enableServiceLinks: true` for bundled PostgreSQL Pods.
+
 The Redis dependency moves to 3.0.0 with unchanged image, storage and
 authentication defaults and corrected TLS/custom-port probes. Review each
 intervening release from [2.39.0](https://github.com/n8n-io/n8n/releases/tag/n8n%402.39.0)
@@ -338,9 +347,9 @@ reduces startup log noise. Operators can opt in with
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.88%** |
+| MITRE + NSA + SOC2 | **90.91%** |
 
-Rendered-resource scan with Kubescape 4.0.14. Application and workflow behavior are validated separately.
+Rendered-resource scan with Kubescape 4.0.13. Application and workflow behavior are validated separately.
 
 <!-- @AI-METADATA
 type: chart-readme
