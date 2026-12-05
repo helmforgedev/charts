@@ -161,6 +161,7 @@ externalSecrets:
 | `image.repository` | `docker.io/n8nio/n8n` | n8n container image repository |
 | `image.tag` | `3.3.0` | n8n container image tag |
 | `commonAnnotations` | `{}` | Annotations added to every chart-owned resource |
+| `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into n8n Pods. The default uses DNS discovery. |
 | `containerPorts.http` | `5678` | Main n8n process HTTP listener |
 | `containerPorts.runnerBroker` | `5679` | External task-runner broker listener |
 | `containerPorts.runnerHealth` | `5680` | External runner sidecar health listener |
@@ -256,6 +257,17 @@ count. After the new main pod is ready, run a second Helm upgrade with the
 intended `queue.workers` value. The Python toggle
 `taskRunners.nativePython.enabled` now controls the n8n 2.x variable
 `N8N_PYTHON_ENABLED`; it remains disabled by default and requires external runners.
+In internal mode the chart does not set `N8N_PYTHON_ENABLED`, so the n8n default
+applies (n8n 1.x keeps the legacy Python Code node available).
+
+The bundled PostgreSQL chart moves to 3.0.0. n8n pins
+`postgresql.image.tag` to `18.7-trixie` by default, preserving the database
+major for existing volumes. Preserve any PostgreSQL image override used by
+your existing release. To migrate PostgreSQL 18 data to 19, follow the
+[PostgreSQL migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+If a custom container relies on Kubernetes Service environment variables,
+set `enableServiceLinks: true` for n8n Pods or
+`postgresql.enableServiceLinks: true` for bundled PostgreSQL Pods.
 
 The Redis dependency moves to 3.0.0 with unchanged image, storage and
 authentication defaults and corrected TLS/custom-port probes. Review each
@@ -335,9 +347,9 @@ reduces startup log noise. Operators can opt in with
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.88%** |
+| MITRE + NSA + SOC2 | **90.91%** |
 
-Rendered-resource scan with Kubescape 4.0.14. Application and workflow behavior are validated separately.
+Rendered-resource scan with Kubescape 4.0.13. Application and workflow behavior are validated separately.
 
 <!-- @AI-METADATA
 type: chart-readme

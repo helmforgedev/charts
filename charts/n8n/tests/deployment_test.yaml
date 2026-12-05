@@ -331,6 +331,13 @@ tests:
             name: N8N_PYTHON_ENABLED
             value: "false"
 
+  - it: should disable Kubernetes service links by default
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
   - it: should disable external task runner sidecar in internal mode
     template: templates/deployment.yaml
     set:
@@ -345,6 +352,11 @@ tests:
             value: internal
       - notExists:
           path: spec.template.spec.containers[1]
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: N8N_PYTHON_ENABLED
+          any: true
 
   - it: should reject native Python runner outside external mode
     template: templates/deployment.yaml

@@ -151,6 +151,26 @@ tests:
             name: N8N_PYTHON_ENABLED
             value: "false"
 
+  - it: should leave Python support to n8n when worker runners run internally
+    template: templates/worker-deployment.yaml
+    set:
+      queue.enabled: true
+      redis.enabled: true
+      postgresql.enabled: true
+      postgresql.auth.password: pgpass
+      taskRunners.mode: internal
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: N8N_RUNNERS_MODE
+            value: internal
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: N8N_PYTHON_ENABLED
+          any: true
+
   - it: should configure worker task runner listeners from containerPorts
     template: templates/worker-deployment.yaml
     set:

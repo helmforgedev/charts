@@ -21,6 +21,7 @@ spec:
       annotations:
         checksum/secrets: {{ include "n8n.rolloutPayload" . | sha256sum }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -145,9 +146,9 @@ spec:
                 secretKeyRef:
                   name: {{ include "n8n.taskRunnerSecretName" . }}
                   key: {{ include "n8n.taskRunnerSecretKey" . }}
-            {{- end }}
             - name: N8N_PYTHON_ENABLED
               value: {{ .Values.taskRunners.nativePython.enabled | quote }}
+            {{- end }}
             - name: EXECUTIONS_MODE
               value: queue
             - name: QUEUE_BULL_REDIS_HOST

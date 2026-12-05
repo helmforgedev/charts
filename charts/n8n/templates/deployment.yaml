@@ -27,6 +27,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -178,9 +179,9 @@ spec:
                 secretKeyRef:
                   name: {{ include "n8n.taskRunnerSecretName" . }}
                   key: {{ include "n8n.taskRunnerSecretKey" . }}
-            {{- end }}
             - name: N8N_PYTHON_ENABLED
               value: {{ .Values.taskRunners.nativePython.enabled | quote }}
+            {{- end }}
             {{- if .Values.queue.enabled }}
             - name: EXECUTIONS_MODE
               value: queue
