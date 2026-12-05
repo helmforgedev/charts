@@ -56,7 +56,11 @@ spec:
             - {{ printf "--server-addr=:%v" .Values.containerPorts.http | quote }}
             - {{ printf "--http-redirect-addr=:%v" .Values.controller.redirect.containerPort | quote }}
             - {{ printf "--health-probe-bind-address=0.0.0.0:%v" .Values.containerPorts.health | quote }}
+            {{- if .Values.metrics.enabled }}
             - {{ printf "--metrics-bind-address=0.0.0.0:%v" .Values.containerPorts.metrics | quote }}
+            {{- else }}
+            - --metrics-bind-address=0
+            {{- end }}
             {{- with .Values.controller.watchNamespaces }}
             - {{ printf "--namespaces=%s" (join "," .) | quote }}
             {{- end }}

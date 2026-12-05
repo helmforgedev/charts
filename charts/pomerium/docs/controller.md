@@ -228,6 +228,9 @@ the native SSH docs. For QUIC and HTTP/3, expose UDP on the same public port as
 HTTPS and verify that your cloud load balancer supports mixed protocols.
 For HTTP redirects, check that the external HTTPS port is one clients can
 reach and that upstream redirects preserve the intended hostname.
+The upstream controller always binds its redirect listener.
+`controller.redirect.enabled` controls whether the chart publishes that
+listener through the client-facing Service.
 
 ## RBAC and migrations
 
