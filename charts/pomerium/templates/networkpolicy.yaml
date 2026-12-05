@@ -1,0 +1,60 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "pomerium.fullname" . }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "pomerium.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if .Values.networkPolicy.restrictEgress }}
+    - Egress
+    {{- end }}
+  ingress:
+    - ports:
+        - port: http
+          protocol: TCP
+        {{- if and (eq .Values.mode "core") .Values.service.grpc.enabled }}
+        - port: grpc
+          protocol: TCP
+        {{- end }}
+        {{- if and (eq .Values.mode "core") .Values.service.ssh.enabled }}
+        - port: ssh
+          protocol: TCP
+        {{- end }}
+        {{- if eq .Values.mode "controller" }}
+        {{- if .Values.controller.redirect.enabled }}
+        - port: redirect
+          protocol: TCP
+        {{- end }}
+        {{- if .Values.controller.quic.enabled }}
+        - port: quic
+          protocol: UDP
+        {{- end }}
+        {{- if .Values.controller.ssh.enabled }}
+        - port: ssh
+          protocol: TCP
+        {{- end }}
+        {{- end }}
+      {{- with .Values.networkPolicy.clientPeers }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsPeers }}
+    - ports:
+        - port: metrics
+          protocol: TCP
+      from:
+        {{- toYaml .Values.networkPolicy.metricsPeers | nindent 8 }}
+    {{- end }}
+  {{- if .Values.networkPolicy.restrictEgress }}
+  egress:
+    {{- toYaml .Values.networkPolicy.extraEgress | nindent 4 }}
+  {{- end }}
+{{- end }}

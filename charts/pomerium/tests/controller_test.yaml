@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Pomerium Kubernetes controller
+templates: [controller-deployment.yaml, controller-rbac.yaml, controller-classes.yaml, deployment.yaml, configmap.yaml, service.yaml]
+tests:
+  - it: keeps native controller resources disabled for Core
+    template: controller-deployment.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: uses upstream listener flags and a dedicated API service account
+    template: controller-deployment.yaml
+    set:
+      mode: controller
+      containerPorts.http: 18443
+      controller.configName: isolated
+      controller.gatewayAPI.enabled: true
+      controller.ssh.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: true
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-pomerium
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--server-addr=:18443"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--pomerium-config=isolated"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --experimental-gateway-api
+
+  - it: wires TCP redirects and optional QUIC UDP to named listeners
+    template: service.yaml
+    set:
+      mode: controller
+      controller.redirect.enabled: true
+      controller.quic.enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: redirect
+            port: 80
+            targetPort: redirect
+            protocol: TCP
+      - contains:
+          path: spec.ports
+          content:
+            name: quic
+            port: 443
+            targetPort: quic
+            protocol: UDP
+
+  - it: adds the experimental class only when requested
+    template: controller-classes.yaml
+    set:
+      mode: controller
+      controller.gatewayAPI.enabled: true
+    documentSelector:
+      path: kind
+      value: GatewayClass
+    asserts:
+      - equal:
+          path: spec.controllerName
+          value: pomerium.io/gateway-controller
+
+  - it: rejects standalone routes in native controller mode
+    template: deployment.yaml
+    set:
+      mode: controller
+      config.insecureServer: true
+    asserts:
+      - failedTemplate:
+          errorMessage: controller mode uses an external global Pomerium resource for routes, credentials, TLS and storage; standalone Core values cannot be combined with controller mode

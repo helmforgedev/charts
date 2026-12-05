@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+config:
+  insecureServer: true
+ingress:
+  enabled: true
+  ingressClassName: ingress-test
+  hosts: [access.example.invalid]
+  tls:
+    - secretName: edge-tls
+      hosts: [access.example.invalid]
+gatewayAPI:
+  enabled: true
+  httpRoutes:
+    - name: access
+      parentRefs:
+        - name: edge
+          sectionName: https
+      hostnames: [access.example.invalid]
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+networkPolicy:
+  enabled: true
+  metricsPeers:
+    - namespaceSelector: {}

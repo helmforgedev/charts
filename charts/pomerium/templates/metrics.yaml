@@ -1,0 +1,38 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.metrics.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pomerium.fullname" . | trunc 55 | trimSuffix "-" }}-metrics
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+    helmforge.dev/service: metrics
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: {{ .Values.metrics.servicePort }}
+      targetPort: metrics
+  selector:
+    {{- include "pomerium.selectorLabels" . | nindent 4 }}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "pomerium.fullname" . }}
+  labels:
+    {{- toYaml (mergeOverwrite (deepCopy .Values.metrics.serviceMonitor.labels) (include "pomerium.labels" . | fromYaml)) | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "pomerium.selectorLabels" . | nindent 6 }}
+      helmforge.dev/service: metrics
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval | quote }}
+{{- end }}
+{{- end }}

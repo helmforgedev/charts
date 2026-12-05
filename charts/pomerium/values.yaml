@@ -1,0 +1,270 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# -- Short resource name override.
+nameOverride: ""
+# -- Full resource name override.
+fullnameOverride: ""
+# -- Labels attached to chart-owned resources.
+commonLabels: {}
+# -- Annotations attached to chart-owned resource metadata.
+commonAnnotations: {}
+# -- Re-enable legacy Kubernetes Service environment variables.
+enableServiceLinks: false
+# -- Additional Pod annotations.
+podAnnotations: {}
+# -- Additional Pod labels.
+podLabels: {}
+# -- Secrets used to pull images.
+imagePullSecrets: []
+# -- Additional Kubernetes Pod volumes for native options, custom trust, or controller state.
+extraVolumes: []
+# -- Mounts for extraVolumes on the Pomerium container.
+extraVolumeMounts: []
+# -- Number of Core replicas. Multiple replicas require PostgreSQL.
+replicaCount: 1
+# -- Run standalone Core or the native Kubernetes Ingress Controller.
+mode: core
+# -- Settings specific to the official Kubernetes Ingress Controller.
+controller:
+  # -- Controller image repository.
+  imageRepository: docker.io/pomerium/ingress-controller
+  # -- Controller image tag.
+  imageTag: v0.34.2
+  # -- Existing cluster-scoped Pomerium resource name.
+  configName: global
+  # -- Create the native IngressClass.
+  createIngressClass: true
+  # -- Name of the native IngressClass.
+  ingressClassName: pomerium
+  # -- Controller identifier used in IngressClass.spec.controller.
+  ingressClassController: pomerium.io/ingress-controller
+  # -- Namespaces watched for application configuration. Empty watches all.
+  watchNamespaces: []
+  # -- Expose the native HTTP-to-HTTPS redirection port.
+  redirect:
+    # -- Enable Service port for HTTP redirects.
+    enabled: false
+    # -- HTTP redirect process port.
+    containerPort: 8080
+    # -- HTTP redirect Service port.
+    servicePort: 80
+  # -- Expose UDP for HTTP/3, with matching firewall and load balancer support.
+  quic:
+    # -- Add a UDP Service port for the HTTPS process listener.
+    enabled: false
+  # -- Native SSH listener exposure. Configure host key and routes upstream.
+  ssh:
+    # -- Expose an SSH port.
+    enabled: false
+    # -- Process SSH port.
+    containerPort: 4022
+    # -- SSH Service port.
+    servicePort: 22
+  # -- Experimental Gateway API provider.
+  gatewayAPI:
+    # -- Reconcile native Gateway and HTTPRoute resources.
+    enabled: false
+    # -- Create a native GatewayClass for this controller.
+    createClass: true
+    # -- Name of the GatewayClass.
+    gatewayClassName: pomerium-gateway
+    # -- Controller identifier used in GatewayClass.spec.controllerName.
+    controllerName: pomerium.io/gateway-controller
+  # -- Allow cert-manager Certificate reconciliation.
+  certManager:
+    # -- Enable permissions for Certificate automation.
+    enabled: false
+# -- Core image settings.
+image:
+  # -- Official Core image repository.
+  repository: docker.io/pomerium/pomerium
+  # -- Stable non-root Core release tag.
+  tag: nonroot-v0.34.2
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+# -- Ports on which the Pomerium process listens.
+containerPorts:
+  # -- Client-facing HTTP or HTTPS listener.
+  http: 8443
+  # -- Kubelet probe HTTP listener.
+  health: 28080
+  # -- Prometheus listener.
+  metrics: 9090
+  # -- gRPC listener for explicitly split Core roles.
+  grpc: 5443
+# -- Client-facing Service, separate from the process listener.
+service:
+  # -- Use ClusterIP for private installs or LoadBalancer for direct exposure.
+  type: ClusterIP
+  # -- Service port.
+  port: 443
+  # -- Optional IPv4/IPv6 policy.
+  ipFamilyPolicy: ""
+  # -- Ordered explicit address families.
+  ipFamilies: []
+  # -- Service-specific annotations.
+  annotations: {}
+  # -- Private gRPC Service port for standalone split service mode.
+  grpc:
+    # -- Include a gRPC port on the private Core Service.
+    enabled: false
+    # -- Service port for gRPC.
+    port: 5443
+  # -- Optional TCP Service port for native Core SSH.
+  ssh:
+    # -- Enable a dedicated native SSH listener and Service port.
+    enabled: false
+    # -- Native Core SSH process port.
+    containerPort: 4022
+    # -- Native SSH Service port.
+    port: 22
+# -- Standalone Core configuration.
+config:
+  # -- Existing Secret containing the entire native config.yaml, if set.
+  existingSecret: ""
+  # -- Key containing config.yaml in the existing Secret.
+  existingSecretKey: config.yaml
+  # -- Native upstream options for the generated configuration; never put credentials here.
+  options: {}
+  # -- Native Pomerium routes.
+  routes: []
+  # -- Speak HTTP from the edge proxy to Core; use only on a trusted private hop.
+  insecureServer: false
+# -- Shared and cookie secret settings for managed configuration.
+auth:
+  # -- Existing Secret with base64-encoded Core shared and cookie keys, or empty for single-Pod development.
+  existingSecret: ""
+# -- TLS for the Pomerium endpoint.
+tls:
+  # -- Existing Kubernetes TLS Secret.
+  existingSecret: ""
+# -- Data Broker storage settings for generated Core configuration.
+storage:
+  # -- memory, file, or postgres.
+  type: memory
+  # -- File backend PVC name. Leave empty to create an owned PVC.
+  existingClaim: ""
+  # -- Storage class for the owned PVC.
+  storageClassName: ""
+  # -- Capacity of the file backend PVC.
+  size: 8Gi
+  # -- Existing Secret with a PostgreSQL connection string.
+  existingSecret: ""
+  # -- Secret key for the PostgreSQL connection string.
+  secretKey: connection
+# -- Private metrics exposure.
+metrics:
+  # -- Enable the Prometheus listener and private Service.
+  enabled: false
+  # -- Port on the metrics Service.
+  servicePort: 9090
+  # -- Create a Prometheus Operator ServiceMonitor.
+  serviceMonitor:
+    # -- Enable the ServiceMonitor.
+    enabled: false
+    # -- Prometheus scrape interval.
+    interval: 30s
+    # -- Prometheus selector labels.
+    labels: {}
+# -- Horizontal scaling for PostgreSQL-backed Core.
+autoscaling:
+  # -- Delegate replica ownership to a HorizontalPodAutoscaler.
+  enabled: false
+  # -- Lower replica bound.
+  minReplicas: 2
+  # -- Upper replica bound.
+  maxReplicas: 5
+  # -- Target average CPU utilization.
+  targetCPUUtilizationPercentage: 70
+# -- Eviction protection for replicated Core.
+pdb:
+  # -- Render a PodDisruptionBudget.
+  enabled: false
+  # -- Maximum unavailable replicas during voluntary disruptions.
+  maxUnavailable: 1
+# -- Optional network policy for client, metrics, and upstream connectivity.
+networkPolicy:
+  # -- Enable Pod network policy.
+  enabled: false
+  # -- Peers allowed to reach the client listener. Empty allows all sources on that listener.
+  clientPeers: []
+  # -- Peers allowed to reach metrics. Empty denies metrics traffic under policy.
+  metricsPeers: []
+  # -- Restrict egress to explicit rules.
+  restrictEgress: false
+  # -- Kubernetes egress rules, including DNS, provider, database, and upstream access when restricted.
+  extraEgress: []
+# -- Ingress to standalone Core through an existing TLS-terminating controller.
+ingress:
+  # -- Render a Kubernetes Ingress.
+  enabled: false
+  # -- Existing IngressClass.
+  ingressClassName: ""
+  # -- Resource-specific annotations.
+  annotations: {}
+  # -- Hostnames routed to Core.
+  hosts: []
+  # -- Standard Ingress TLS entries.
+  tls: []
+# -- Routes to standalone Core through an existing TLS-terminating Gateway.
+gatewayAPI:
+  # -- Enable chart-owned HTTPRoutes.
+  enabled: false
+  # -- HTTPRoute definitions with parentRefs, hostnames, and optional matches.
+  httpRoutes: []
+# -- External Secrets Operator integration.
+externalSecrets:
+  # -- Render ExternalSecrets.
+  enabled: false
+  # -- Default interval for upstream secret refresh.
+  refreshInterval: 1h
+  # -- ExternalSecret definitions, including their complete spec.
+  items: []
+# -- Resource requests and limits.
+resources:
+  # -- Requests.
+  requests:
+    # -- CPU request.
+    cpu: 100m
+    # -- Memory request.
+    memory: 128Mi
+  # -- Limits.
+  limits:
+    # -- CPU limit.
+    cpu: "1"
+    # -- Memory limit.
+    memory: 512Mi
+# -- Pod-level security.
+podSecurityContext:
+  # -- Require non-root containers.
+  runAsNonRoot: true
+  # -- Official image UID.
+  runAsUser: 65532
+  # -- Official image GID.
+  runAsGroup: 65532
+  # -- Group for mounted files.
+  fsGroup: 65532
+  # -- Use the container runtime's default seccomp filter.
+  seccompProfile:
+    # -- Profile type.
+    type: RuntimeDefault
+# -- Container-level security.
+securityContext:
+  # -- Require non-root execution.
+  runAsNonRoot: true
+  # -- Prevent privilege escalation.
+  allowPrivilegeEscalation: false
+  # -- Use only explicit writable volumes.
+  readOnlyRootFilesystem: true
+  # -- Linux capabilities.
+  capabilities:
+    # -- Capabilities to drop.
+    drop: [ALL]
+# -- Scheduling constraints for Pomerium.
+nodeSelector:
+  # -- Official images target Linux.
+  kubernetes.io/os: linux
+# -- Additional tolerations.
+tolerations: []
+# -- Pod affinity settings.
+affinity: {}

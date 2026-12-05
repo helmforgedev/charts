@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Pomerium chart values",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": { "type": "object", "additionalProperties": true },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "commonLabels": { "$ref": "#/definitions/stringMap" },
+    "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "podAnnotations": { "$ref": "#/definitions/stringMap" },
+    "podLabels": { "$ref": "#/definitions/stringMap" },
+    "imagePullSecrets": { "type": "array", "items": { "type": "object" } },
+    "extraVolumes": { "$ref": "#/definitions/objectList" },
+    "extraVolumeMounts": { "$ref": "#/definitions/objectList" },
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "mode": { "enum": ["core", "controller"] },
+    "controller": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "imageRepository": { "type": "string", "minLength": 1 },
+        "imageTag": { "type": "string", "minLength": 1 },
+        "configName": { "type": "string", "minLength": 1 },
+        "createIngressClass": { "type": "boolean" },
+        "ingressClassName": { "type": "string", "minLength": 1 },
+        "ingressClassController": { "type": "string", "pattern": "^[^ /]+/[^ /]+$" },
+        "watchNamespaces": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "redirect": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "containerPort": { "$ref": "#/definitions/processPort" },
+            "servicePort": { "$ref": "#/definitions/servicePort" }
+          }
+        },
+        "ssh": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "containerPort": { "$ref": "#/definitions/processPort" },
+            "servicePort": { "$ref": "#/definitions/servicePort" }
+          }
+        },
+        "quic": { "type": "object", "additionalProperties": false, "properties": { "enabled": { "type": "boolean" } } },
+        "certManager": { "type": "object", "additionalProperties": false, "properties": { "enabled": { "type": "boolean" } } },
+        "gatewayAPI": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "createClass": { "type": "boolean" },
+            "gatewayClassName": { "type": "string", "minLength": 1 },
+            "controllerName": { "type": "string", "pattern": "^[^ /]+/[^ /]+$" }
+          }
+        }
+      }
+    },
+    "image": {
+      "type": "object", "additionalProperties": false, "required": ["repository", "tag", "pullPolicy"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "containerPorts": {
+      "type": "object", "additionalProperties": false, "required": ["http", "health"],
+      "properties": {
+        "http": { "$ref": "#/definitions/processPort" },
+        "health": { "$ref": "#/definitions/processPort" },
+        "metrics": { "$ref": "#/definitions/processPort" },
+        "grpc": { "$ref": "#/definitions/processPort" }
+      }
+    },
+    "service": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["ClusterIP", "LoadBalancer", "NodePort"] },
+        "port": { "$ref": "#/definitions/servicePort" },
+        "ipFamilyPolicy": { "enum": ["", "SingleStack", "PreferDualStack", "RequireDualStack"] },
+        "ipFamilies": { "type": "array", "maxItems": 2, "uniqueItems": true, "items": { "enum": ["IPv4", "IPv6"] } },
+        "annotations": { "$ref": "#/definitions/stringMap" },
+        "grpc": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "port": { "$ref": "#/definitions/servicePort" }
+          }
+        },
+        "ssh": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "containerPort": { "$ref": "#/definitions/processPort" },
+            "port": { "$ref": "#/definitions/servicePort" }
+          }
+        }
+      }
+    },
+    "config": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "existingSecretKey": { "type": "string", "minLength": 1 },
+        "options": { "type": "object", "additionalProperties": true },
+        "routes": { "type": "array", "items": { "type": "object", "required": ["from", "to"], "additionalProperties": true } },
+        "insecureServer": { "type": "boolean" }
+      }
+    },
+    "auth": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "existingSecret": { "type": "string" } }
+    },
+    "tls": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "existingSecret": { "type": "string" } }
+    },
+    "storage": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["memory", "file", "postgres"] },
+        "existingClaim": { "type": "string" },
+        "storageClassName": { "type": "string" },
+        "size": { "type": "string", "minLength": 1 },
+        "existingSecret": { "type": "string" },
+        "secretKey": { "type": "string", "pattern": "^[a-zA-Z0-9_.-]+$" }
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "servicePort": { "$ref": "#/definitions/servicePort" },
+        "serviceMonitor": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "interval": { "type": "string", "minLength": 1 },
+            "labels": { "$ref": "#/definitions/stringMap" }
+          }
+        }
+      }
+    },
+    "autoscaling": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "minReplicas": { "type": "integer", "minimum": 1 },
+        "maxReplicas": { "type": "integer", "minimum": 1 },
+        "targetCPUUtilizationPercentage": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pdb": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "maxUnavailable": { "type": ["integer", "string"] }
+      }
+    },
+    "networkPolicy": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "clientPeers": { "$ref": "#/definitions/objectList" },
+        "metricsPeers": { "$ref": "#/definitions/objectList" },
+        "restrictEgress": { "type": "boolean" },
+        "extraEgress": { "$ref": "#/definitions/objectList" }
+      }
+    },
+    "ingress": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ingressClassName": { "type": "string" },
+        "annotations": { "$ref": "#/definitions/stringMap" },
+        "hosts": { "type": "array", "items": { "type": "string" } },
+        "tls": { "$ref": "#/definitions/objectList" }
+      }
+    },
+    "gatewayAPI": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "httpRoutes": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "parentRefs", "hostnames"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" },
+              "parentRefs": { "allOf": [{ "$ref": "#/definitions/objectList" }, { "minItems": 1 }] },
+              "hostnames": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "matches": { "$ref": "#/definitions/objectList" },
+              "annotations": { "$ref": "#/definitions/stringMap" }
+            }
+          }
+        }
+      }
+    },
+    "externalSecrets": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "refreshInterval": { "type": "string", "minLength": 1 },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["spec"],
+            "properties": {
+              "name": { "type": "string" },
+              "fullnameOverride": { "type": "string" },
+              "labels": { "$ref": "#/definitions/stringMap" },
+              "annotations": { "$ref": "#/definitions/stringMap" },
+              "spec": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "type": "object", "additionalProperties": { "type": ["string", "number"] },
+          "properties": { "cpu": { "type": ["string", "number"] }, "memory": { "type": ["string", "number"] } }
+        },
+        "limits": {
+          "type": "object", "additionalProperties": { "type": ["string", "number"] },
+          "properties": { "cpu": { "type": ["string", "number"] }, "memory": { "type": ["string", "number"] } }
+        }
+      }
+    },
+    "podSecurityContext": {
+      "type": "object", "additionalProperties": true,
+      "properties": {
+        "runAsNonRoot": { "type": "boolean" },
+        "runAsUser": { "type": "integer", "minimum": 1 },
+        "runAsGroup": { "type": "integer", "minimum": 1 },
+        "fsGroup": { "type": "integer", "minimum": 1 },
+        "seccompProfile": {
+          "type": "object", "additionalProperties": true,
+          "properties": { "type": { "enum": ["RuntimeDefault", "Localhost", "Unconfined"] } }
+        }
+      }
+    },
+    "securityContext": {
+      "type": "object", "additionalProperties": true,
+      "properties": {
+        "runAsNonRoot": { "type": "boolean" },
+        "allowPrivilegeEscalation": { "type": "boolean" },
+        "readOnlyRootFilesystem": { "type": "boolean" },
+        "capabilities": {
+          "type": "object", "additionalProperties": true,
+          "properties": { "drop": { "type": "array", "items": { "type": "string" } } }
+        }
+      }
+    },
+    "nodeSelector": {
+      "type": "object", "additionalProperties": { "type": "string" },
+      "properties": { "kubernetes.io/os": { "type": "string" } }
+    },
+    "tolerations": { "type": "array", "items": { "type": "object" } },
+    "affinity": { "type": "object", "additionalProperties": true }
+  },
+  "definitions": {
+    "objectList": { "type": "array", "items": { "type": "object" } },
+    "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
+    "processPort": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+    "servicePort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+  }
+}

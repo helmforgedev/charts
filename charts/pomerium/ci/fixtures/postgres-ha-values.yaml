@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pomerium-ci-auth
+type: Opaque
+stringData:
+  shared-secret: YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU=
+  cookie-secret: NTQzMjEwendlcnl4d3Z1dHNycXBvbm1sa2ppaGdmZWE=
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pomerium-ci-database
+type: Opaque
+stringData:
+  connection: postgresql://pomerium:pomerium-ci-password@pomerium-postgres:5432/pomerium?sslmode=disable
+  password: pomerium-ci-password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pomerium-postgres
+spec:
+  selector:
+    app: pomerium-postgres
+  ports:
+    - port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pomerium-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pomerium-postgres
+  template:
+    metadata:
+      labels:
+        app: pomerium-postgres
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:18.7-trixie
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: pomerium
+            - name: POSTGRES_DB
+              value: pomerium
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pomerium-ci-database
+                  key: password
+          readinessProbe:
+            exec:
+              command: [pg_isready, -U, pomerium, -d, pomerium]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+      volumes:
+        - name: data
+          emptyDir: {}

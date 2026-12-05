@@ -1,0 +1,56 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pomerium.fullname" . }}
+  labels:
+    {{- include "pomerium.labels" . | nindent 4 }}
+  {{- include "pomerium.annotations" (dict "root" . "specific" .Values.service.annotations) | nindent 2 }}
+spec:
+  type: {{ .Values.service.type }}
+  {{- with .Values.service.ipFamilyPolicy }}
+  ipFamilyPolicy: {{ . }}
+  {{- end }}
+  {{- with .Values.service.ipFamilies }}
+  ipFamilies:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+    {{- if and (eq .Values.mode "core") .Values.service.grpc.enabled }}
+    - name: grpc
+      port: {{ .Values.service.grpc.port }}
+      targetPort: grpc
+      protocol: TCP
+    {{- end }}
+    {{- if and (eq .Values.mode "core") .Values.service.ssh.enabled }}
+    - name: ssh
+      port: {{ .Values.service.ssh.port }}
+      targetPort: ssh
+      protocol: TCP
+    {{- end }}
+    {{- if eq .Values.mode "controller" }}
+    {{- if .Values.controller.redirect.enabled }}
+    - name: redirect
+      port: {{ .Values.controller.redirect.servicePort }}
+      targetPort: redirect
+      protocol: TCP
+    {{- end }}
+    {{- if .Values.controller.quic.enabled }}
+    - name: quic
+      port: {{ .Values.service.port }}
+      targetPort: quic
+      protocol: UDP
+    {{- end }}
+    {{- if .Values.controller.ssh.enabled }}
+    - name: ssh
+      port: {{ .Values.controller.ssh.servicePort }}
+      targetPort: ssh
+      protocol: TCP
+    {{- end }}
+    {{- end }}
+  selector:
+    {{- include "pomerium.selectorLabels" . | nindent 4 }}

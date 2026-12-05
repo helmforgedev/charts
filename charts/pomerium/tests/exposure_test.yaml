@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Standalone exposure and secrets
+templates: [ingress.yaml, gateway-httproute.yaml, externalsecret.yaml, networkpolicy.yaml]
+tests:
+  - it: renders native Ingress pointing only to Pomerium
+    template: ingress.yaml
+    values: [../ci/production-routing-values.yaml]
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: ingress-test
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: RELEASE-NAME-pomerium
+
+  - it: renders an HTTPRoute pointing only to Pomerium
+    template: gateway-httproute.yaml
+    values: [../ci/production-routing-values.yaml]
+    asserts:
+      - equal:
+          path: spec.parentRefs[0].sectionName
+          value: https
+      - equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: RELEASE-NAME-pomerium
+
+  - it: does not render ExternalSecrets by default
+    template: externalsecret.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: sets an exact name and default target and refresh interval
+    template: externalsecret.yaml
+    values: [../ci/external-secrets-values.yaml]
+    asserts:
+      - equal:
+          path: apiVersion
+          value: external-secrets.io/v1
+      - equal:
+          path: metadata.name
+          value: pomerium-eso-credentials
+      - equal:
+          path: spec.target.name
+          value: pomerium-eso-credentials
+      - equal:
+          path: spec.refreshInterval
+          value: 1h
+
+  - it: supports multiple independently managed ExternalSecrets
+    template: externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - name: auth
+          spec:
+            secretStoreRef: {name: store}
+        - name: postgres
+          spec:
+            secretStoreRef: {name: store}
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: requires an upstream Secret source
+    template: externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - name: auth
+          spec: {}
+    asserts:
+      - failedTemplate:
+          errorMessage: externalSecrets.items[].spec.secretStoreRef.name or item sourceRef.storeRef.name/sourceRef.generatorRef.name is required when externalSecrets.enabled=true
+
+  - it: scopes metrics ingress independently from client ingress
+    template: networkpolicy.yaml
+    values: [../ci/production-routing-values.yaml]
+    asserts:
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: metrics

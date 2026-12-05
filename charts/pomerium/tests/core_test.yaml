@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: standalone Pomerium
+templates: [deployment.yaml, configmap.yaml, service.yaml, autoscaling.yaml, pvc.yaml, metrics.yaml]
+tests:
+  - it: starts privately with no service token or service links
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.port
+          value: health
+
+  - it: injects a process port independently of the Service and permits Service links opt-in
+    template: deployment.yaml
+    set:
+      containerPorts.http: 18443
+      service.port: 18000
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 18443
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ADDRESS
+            value: ":18443"
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+
+  - it: targets the named listener and supports dual-stack Services
+    template: service.yaml
+    set:
+      service.port: 18000
+      service.ipFamilyPolicy: RequireDualStack
+      service.ipFamilies: [IPv4, IPv6]
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 18000
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+      - equal:
+          path: spec.ipFamilyPolicy
+          value: RequireDualStack
+
+  - it: exposes explicit native SSH on its own TCP Service port
+    template: service.yaml
+    set:
+      service.ssh.enabled: true
+      service.ssh.port: 2222
+    asserts:
+      - equal:
+          path: spec.ports[1].targetPort
+          value: ssh
+      - equal:
+          path: spec.ports[1].port
+          value: 2222
+
+  - it: omits the ConfigMap when loading a secret-backed native configuration
+    template: configmap.yaml
+    set:
+      config.existingSecret: private-config
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: refuses multiple volatile Data Brokers
+    template: deployment.yaml
+    set:
+      replicaCount: 2
+    asserts:
+      - failedTemplate:
+          errorMessage: multiple Core replicas require postgres storage and externally managed authentication secrets
+
+  - it: refuses PostgreSQL without a connection Secret
+    template: deployment.yaml
+    set:
+      storage.type: postgres
+    asserts:
+      - failedTemplate:
+          errorMessage: storage.existingSecret is required for the postgres storage backend
+
+  - it: delegates replica count to HPA with shared storage
+    template: deployment.yaml
+    values: [../ci/postgres-ha-values.yaml]
+    asserts:
+      - notExists:
+          path: spec.replicas
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: postgres
+            secret:
+              secretName: pomerium-ci-database
+
+  - it: retains generated file data claims on uninstall
+    template: pvc.yaml
+    set:
+      storage.type: file
+      storage.size: 12Gi
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+      - equal:
+          path: spec.resources.requests.storage
+          value: 12Gi
+
+  - it: creates a private metrics Service
+    template: metrics.yaml
+    set:
+      metrics.enabled: true
+      metrics.servicePort: 19090
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 19090
+      - equal:
+          path: spec.ports[0].targetPort
+          value: metrics

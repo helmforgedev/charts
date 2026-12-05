@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+replicaCount: 2
+auth:
+  existingSecret: pomerium-session-keys
+tls:
+  existingSecret: pomerium-tls
+storage:
+  type: postgres
+  existingSecret: pomerium-postgres
+pdb:
+  enabled: true
+metrics:
+  enabled: true
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: pomerium
+              app.kubernetes.io/instance: pomerium
+          topologyKey: kubernetes.io/hostname
