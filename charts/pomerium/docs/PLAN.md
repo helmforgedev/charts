@@ -13,10 +13,20 @@ request issue and link it from the chart PR.
 
 | Phase | Deliverables | Evidence | Estimate |
 | --- | --- | --- | --- |
-| P1 foundation | All-in-one Core, typed settings and native configuration, secure container, DNS-first discovery, private Service, named ports, startup/readiness probes and Secret references | Helm lint, rendered contract, and k3d proxy test with a protected route and an isolated echo backend | One implementation session |
-| P2 production | TLS and exposure, hosted or self-hosted Authenticate, PostgreSQL HA, security contexts, NetworkPolicy, PDB and HPA ownership, metrics, ServiceMonitor, OTLP configuration, ESO, and documented database backup/restore | k3d with TLS, custom ports, ESO sync, and PostgreSQL-backed multi-replica runtime. Confirm that an unauthenticated request never reaches the protected backend | One or two sessions |
-| P3 advanced | Native controller as an opt-in mode, upstream RBAC and CRD lifecycle, native Ingress and experimental GatewayClass policy, Core split-role configuration and upstream-native extensions, Raft maturity assessment | k3d policy and reconciliation tests for supported modes, real CRD schema validation and removal/upgrade behavior, and tests against exact upstream image versions | Two or more sessions depending on upstream behavior |
-| Delivery | Chart README and guides, DESIGN with Mermaid, examples, operational NOTES, tests, CI profiles, site catalog and navigation, official icon, playground and companion PR | Chart and site gates, published OCI and Helm artifact verification once merge is approved | One session plus CI |
+| P1 foundation | Standalone Core, private Service, configuration, probes, and named ports | Protected route smoke on k3d | One session |
+| P2 production | TLS exposure, PostgreSQL HA, metrics, ESO, and policy | Multi-replica storage and secret sync on k3d | One or two sessions |
+| P3 advanced | Native controller, CRD lifecycle, split roles, and experimental Gateway | TLS ingress reconciliation and exact image validation | Two or more sessions |
+| Delivery | Chart and site docs, examples, icon, playground, and PRs | Chart and site gates plus published artifact verification | One session plus CI |
+
+- P1 verifies a protected route and an isolated echo backend before building
+  the production and advanced layers.
+- P2 covers HTTP edge TLS, hosted or self-hosted Authenticate, PostgreSQL,
+  security contexts, NetworkPolicy, PDB, HPA, metrics, OTLP options, ESO,
+  and backup/restore guidance.
+- P3 covers native Ingress, separate lifecycle for CRDs and the global
+  resource, experimental GatewayClass, Core split roles, and Raft maturity.
+- Delivery includes DESIGN topology, operational NOTES, CI profiles and
+  examples in the chart, plus catalog and navigation in the companion site.
 
 P1 must pass the k3d gate before adding P2 or P3. Prefer separately managed
 upstream CRDs with a pinned, documented install when co-ownership would risk
@@ -38,9 +48,9 @@ controller's Secret permissions.
 
 | Impact | Differentiator | Acceptance criteria |
 | --- | --- | --- |
-| 5/5 | Two current Kubernetes deployment paths with separate API ownership | Core works without Kubernetes credentials. Controller uses the official classes and reconciles a selected route in an isolated test |
-| 5/5 | Production identity and credential lifecycle | External Secrets or existing Secrets work without embedding credentials in a ConfigMap. Shared authentication state is stable across replicas and restarts |
-| 5/5 | Verified security behavior and state recovery | Unauthenticated clients are blocked from reaching protected upstreams. A configured client-facing port reaches the real listener. Restore and session behavior are explicitly tested or documented for each storage mode |
+| 5/5 | Two Kubernetes deployment paths | Tokenless Core and native Ingress reconciliation |
+| 5/5 | Production credential lifecycle | External Secrets and stable shared credentials across replicas |
+| 5/5 | Verified security behavior and recovery design | Protected-route denial, real port override, and explicit storage recovery |
 
 ## Risks and release gates
 

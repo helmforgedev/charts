@@ -27,10 +27,10 @@ confirmed these manifests on Linux amd64 and arm64.
 
 | Distribution | Configuration model | Operational advantages | Constraints |
 | --- | --- | --- | --- |
-| Archived official Helm chart | Legacy chart values, old controller integration, and split workloads | Existing Helm release history | Final chart 34.0.1 pins Core v0.22 and is no longer maintained |
-| Official controller Kustomize | Native Ingress, global Pomerium resource, optional Gateway API and clustered Data Broker variants | Current pinned upstream reference with explicit CRD ownership variants | Operators manage overlays, cluster resources, credentials, and lifecycle separately |
-| Official Core Kustomize and container | Native Core configuration file or environment | Direct feature coverage, including knobs unavailable through the Kubernetes CR | Platform team owns chart integration, exposure, certificates, secrets, and HA |
-| Proposed HelmForge chart | Explicit standalone Core and native controller modes | Current official images, guarded values, reusable secret integration, policy/routing tests, and operational docs | Different deployment modes expose only their respective upstream capabilities |
+| Archived Helm chart | Legacy values and split workloads | Existing releases | Final chart 34.0.1 pins v0.22 |
+| Controller Kustomize | Ingress, global Pomerium CR, optional Gateway and Raft | Current upstream reference | Operators manage overlays and lifecycle |
+| Core Kustomize and image | Native Core config file or environment | Direct native feature access | Operators manage integration, credentials, exposure and HA |
+| HelmForge chart | Standalone Core and opt-in controller | Guarded values, ESO and policy test coverage | Capabilities vary by deployment mode |
 
 - [Archived Helm repository](https://github.com/pomerium/pomerium-helm)
 - [Core manifests](https://github.com/pomerium/install)
