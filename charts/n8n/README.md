@@ -256,6 +256,8 @@ count. After the new main pod is ready, run a second Helm upgrade with the
 intended `queue.workers` value. The Python toggle
 `taskRunners.nativePython.enabled` now controls the n8n 2.x variable
 `N8N_PYTHON_ENABLED`; it remains disabled by default and requires external runners.
+In internal mode the chart does not set `N8N_PYTHON_ENABLED`, so the n8n default
+applies (n8n 1.x keeps the legacy Python Code node available).
 
 The Redis dependency moves to 3.0.0 with unchanged image, storage and
 authentication defaults and corrected TLS/custom-port probes. Review each
