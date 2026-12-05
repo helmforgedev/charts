@@ -175,7 +175,28 @@ externalSecrets:
 - the ServiceAccount token is not mounted because RabbitMQ 4.1 and later peer
   discovery uses StatefulSet ordinals instead of querying the Kubernetes API
 
+### Init container resources
+
+Set `initContainerResources` to configure CPU and memory requests and limits
+for the `cookie-permissions` init container. For admission policies that require
+resources on both containers, configure `resources` for the broker as well.
+The init container has its own resource settings in both architectures.
+
+```yaml
+initContainerResources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 100m
+    memory: 32Mi
+```
+
 ### Upgrades and credential retention
+
+The chart uses DNS for Service discovery. Set `enableServiceLinks: true` if
+an existing customization relies on Kubernetes Service environment variables.
+The first upgrade that adds this setting rolls the StatefulSet Pods.
 
 The chart reuses the username, password, and Erlang cookie from its existing
 managed Secret during upgrades. This applies to both `--reset-values` and
@@ -245,6 +266,9 @@ stopped; the hardened chart intentionally does not run a root init container.
 | `auth.password` | Application password | `""` |
 | `auth.erlangCookie` | Erlang cookie | `""` |
 | `auth.existingSecret` | Existing secret for credentials | `""` |
+| `enableServiceLinks` | Inject Kubernetes Service environment variables into Pods | `false` |
+| `resources` | Resource requests and limits for the RabbitMQ container | `{}` |
+| `initContainerResources` | Resource requests and limits for the cookie-permissions init container | `{}` |
 | `automountServiceAccountToken` | Mount a Kubernetes API token in the pod | `false` |
 | `podSecurityContext` | Pod identity, filesystem group, and seccomp defaults | UID `100`, GID/fsGroup `101`, `RuntimeDefault` |
 | `securityContext` | Container hardening defaults | non-root, read-only root, no escalation, drop `ALL` |
@@ -273,7 +297,7 @@ stopped; the hardened chart intentionally does not run a root init container.
 
 The `ci/` scenarios validate the main chart behaviors:
 
-- `single-node.yaml`
+- `single-node.yaml`: single broker with explicit init container resource requests and limits
 - `cluster.yaml`
 - `secure.yaml`
 - `existing-secret.yaml`
@@ -304,9 +328,9 @@ See `examples/`:
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **74.24%** |
+| MITRE + NSA + SOC2 | **89.39%** |
 
-> Security posture acceptable.
+Rendered-resource scan of the default configuration with Kubescape 4.0.13.
 
 <!-- @AI-METADATA
 type: chart-readme

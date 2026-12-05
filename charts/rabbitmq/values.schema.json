@@ -34,6 +34,11 @@
       },
       "description": "Common annotations added to all resources"
     },
+    "enableServiceLinks": {
+      "type": "boolean",
+      "default": false,
+      "description": "Inject Kubernetes Service environment variables into RabbitMQ Pods"
+    },
     "annotations": {
       "type": "object",
       "additionalProperties": {
@@ -567,7 +572,23 @@
     },
     "resources": {
       "type": "object",
-      "description": "Resource requests and limits"
+      "description": "Resource requests and limits for the RabbitMQ container"
+    },
+    "initContainerResources": {
+      "type": "object",
+      "default": {},
+      "description": "Resource requests and limits for the cookie-permissions init container",
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number"] }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number"] }
+        }
+      }
     },
     "automountServiceAccountToken": {
       "type": "boolean",
