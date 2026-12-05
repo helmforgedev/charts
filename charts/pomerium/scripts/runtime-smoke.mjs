@@ -19,7 +19,13 @@ function kubectl(args, input) {
 const query = JSON.parse(kubectl(['get', 'pods', '-l', `app.kubernetes.io/instance=${release}`, '-o', 'json']));
 assert.ok(query.items.length > 0, 'Expected chart Pods');
 assert.ok(query.items.every(pod => pod.status.conditions?.some(c => c.type === 'Ready' && c.status === 'True')), 'All chart Pods must be ready');
-if (release.includes('external-secrets-values')) {
+const scenarioKey = 'helmforge.dev/runtime-scenario';
+const scenarios = new Set(query.items.map(pod => pod.metadata.annotations?.[scenarioKey] ?? 'readiness'));
+assert.equal(scenarios.size, 1, 'Pomerium Pods must agree on the runtime scenario');
+const [scenario] = scenarios;
+assert.ok(['readiness', 'external-secrets', 'postgres-ha', 'controller-ingress', 'core-proxy'].includes(scenario),
+  `Unknown Pomerium runtime scenario: ${scenario}`);
+if (scenario === 'external-secrets') {
   const externalSecret = JSON.parse(kubectl(['get', 'externalsecret', 'pomerium-eso-credentials', '-o', 'json']));
   assert.ok(externalSecret.status.conditions.some(c => c.type === 'Ready' && c.status === 'True' && c.reason === 'SecretSynced'));
   const secret = JSON.parse(kubectl(['get', 'secret', 'pomerium-eso-credentials', '-o', 'json']));
@@ -31,13 +37,13 @@ if (release.includes('external-secrets-values')) {
   assert.equal(query.items[0].spec.volumes.find(volume => volume.name === 'credentials').secret.secretName, 'pomerium-eso-credentials');
   console.log('ExternalSecret SecretSynced, two distinct 32-byte keys and a ready Core workload.');
 }
-if (release.includes('postgres-ha-values')) {
+if (scenario === 'postgres-ha') {
   assert.ok(query.items.length >= 2, 'Expected HA Pods on the shared database');
   assert.ok(query.items.every(pod => pod.spec.volumes.some(volume => volume.name === 'postgres' && volume.secret.secretName === 'pomerium-ci-database')));
   console.log('Both Core replicas loaded the shared PostgreSQL and key Secrets.');
 }
-const controller = release.includes('controller-values');
-const proxy = release.includes('proxy-values');
+const controller = scenario === 'controller-ingress';
+const proxy = scenario === 'core-proxy';
 if (!proxy && !controller) {
   console.log(`Verified readiness on ${query.items.length} Pomerium Pod(s).`);
   process.exit(0);
@@ -85,7 +91,10 @@ function setUpNativeIngress() {
   ], { stdio: 'ignore', timeout: 15000, windowsHide: true });
   ca = readFileSync(cert);
   kubectl(['apply', '-f', fileURLToPath(new URL('../ci/fixtures/proxy-values.yaml', import.meta.url))]);
-  kubectl(['create', 'secret', 'tls', 'pomerium-ci-ingress-tls', '--cert', cert, '--key', key]);
+  const tlsSecret = kubectl([
+    'create', 'secret', 'tls', 'pomerium-ci-ingress-tls', '--cert', cert, '--key', key, '--dry-run=client', '-o', 'json',
+  ]);
+  kubectl(['apply', '-f', '-'], tlsSecret);
   const routes = [
     [publicHost, 'pomerium-public-fixture', { 'ingress.pomerium.io/allow_public_unauthenticated_access': 'true' }],
     [protectedHost, 'pomerium-protected-fixture', {

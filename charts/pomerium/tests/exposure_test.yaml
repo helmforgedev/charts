@@ -62,6 +62,46 @@ tests:
       - hasDocuments:
           count: 2
 
+  - it: preserves the auth ExternalSecret identity for long release names
+    template: externalsecret.yaml
+    documentIndex: 0
+    set: &longExternalSecretValues
+      fullnameOverride: abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-abcdefghij
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - name: auth
+          spec:
+            secretStoreRef: {name: store}
+        - name: postgres
+          spec:
+            secretStoreRef: {name: store}
+    asserts:
+      - equal:
+          path: metadata.name
+          value: abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-453f652a
+
+  - it: gives the PostgreSQL ExternalSecret a distinct hashed name
+    template: externalsecret.yaml
+    documentIndex: 1
+    set: *longExternalSecretValues
+    asserts:
+      - equal:
+          path: metadata.name
+          value: abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-ff82528d
+
+  - it: rejects two ExternalSecrets with the same fallback resource name
+    template: externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - spec:
+            secretStoreRef: {name: store}
+        - spec:
+            secretStoreRef: {name: store}
+    asserts:
+      - failedTemplate:
+          errorMessage: 'externalSecrets.items resolves more than one ExternalSecret named "RELEASE-NAME-pomerium"'
+
   - it: requires an upstream Secret source
     template: externalsecret.yaml
     set:

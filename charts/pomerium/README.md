@@ -184,6 +184,19 @@ multiple Core Pods sharing PostgreSQL, and native controller routing over
 verified TLS. The controller fixture requires the pinned upstream CRDs in the
 lab and OpenSSL to issue the fixture certificate.
 
+Run the full suite with `make validate-chart CHART=pomerium` from HelmForge
+Ops. It applies profile fixtures automatically. For a standalone install check
+with `test.sh`, provision the matching PVC or PostgreSQL fixture first.
+Run the following from the charts repository with the lab context selected.
+
+```bash
+profile=file-storage-values # Alternatively, use postgres-ha-values.
+namespace=hf-test-pomerium
+kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n "$namespace" apply -f "charts/pomerium/ci/fixtures/$profile.yaml"
+./test.sh pomerium --runtime --namespace "$namespace" --values "charts/pomerium/ci/$profile.yaml"
+```
+
 ### Security Scan: `pomerium`
 
 | Framework | Score |

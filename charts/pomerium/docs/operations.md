@@ -96,6 +96,10 @@ Pods. Plan downtime at upgrade and snapshot time. Do not switch the same
 volume back and forth between unrelated revisions without checking upstream
 data-format compatibility.
 
+Single-replica PostgreSQL also uses `Recreate` when no external authentication
+or native configuration Secret is supplied. Session continuity through rolling
+updates requires a shared database and stable shared and cookie keys.
+
 ## Secret lifecycle
 
 Treat the shared secret and cookie key as separate controls. Generating a new

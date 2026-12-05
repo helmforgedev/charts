@@ -15,8 +15,8 @@
 {{- end -}}
 
 {{- define "pomerium.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "pomerium.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/name: {{ include "pomerium.name" . | quote }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end -}}
 
 {{- define "pomerium.labels" -}}
@@ -43,8 +43,8 @@ annotations:
 {{- printf "%s-ctrl-%s" ($name | trunc 45 | trimSuffix "-") (printf "%s/%s" .Release.Namespace $name | sha256sum | trunc 8) -}}
 {{- end -}}
 
-{{- define "pomerium.routeName" -}}
-{{- $name := printf "%s-%s" (include "pomerium.fullname" .root) .route -}}
+{{- define "pomerium.suffixedName" -}}
+{{- $name := printf "%s-%s" (include "pomerium.fullname" .root) .suffix -}}
 {{- if gt (len $name) 63 -}}
 {{- printf "%s-%s" ($name | trunc 54 | trimSuffix "-") ($name | sha256sum | trunc 8) -}}
 {{- else -}}
@@ -90,12 +90,12 @@ annotations:
 {{- if or .Values.autoscaling.enabled (gt (int .Values.replicaCount) 1) -}}
 {{- fail "controller mode uses one chart-managed replica; use upstream clustered Data Broker topology for native controller HA" -}}
 {{- end -}}
-{{- $ports := list (int .Values.containerPorts.http) (int .Values.containerPorts.health) (int .Values.containerPorts.metrics) (int .Values.controller.redirect.containerPort) -}}
+{{- $ports := list 5443 (int .Values.containerPorts.http) (int .Values.containerPorts.health) (int .Values.containerPorts.metrics) (int .Values.controller.redirect.containerPort) -}}
 {{- if .Values.controller.ssh.enabled -}}
 {{- $ports = append $ports (int .Values.controller.ssh.containerPort) -}}
 {{- end -}}
 {{- if ne (len (uniq $ports)) (len $ports) -}}
-{{- fail "controller process ports must be distinct" -}}
+{{- fail "controller process ports must be distinct and cannot use its internal gRPC port 5443" -}}
 {{- end -}}
 {{- else if .Values.service.grpc.enabled -}}
 {{- if ne .Values.service.type "ClusterIP" -}}
@@ -110,6 +110,24 @@ annotations:
 {{- end -}}
 {{- if and (eq .Values.mode "core") .Values.service.ssh.enabled (has (int .Values.service.ssh.containerPort) (list (int .Values.containerPorts.http) (int .Values.containerPorts.health) (int .Values.containerPorts.metrics) (int .Values.containerPorts.grpc))) -}}
 {{- fail "service.ssh.containerPort must differ from client, probe, metrics, and gRPC ports" -}}
+{{- end -}}
+{{- if and (eq .Values.mode "core") (not .Values.config.existingSecret) (not .Values.service.grpc.enabled) -}}
+{{- $coreServices := get .Values.config.options "services" | default "all" -}}
+{{- $grpcAddress := get .Values.config.options "grpc_address" | default ":443" -}}
+{{- $grpcPort := trimPrefix ":" (regexFind ":[0-9]+$" $grpcAddress) | int -}}
+{{- if and (eq $grpcAddress ":443") (or (has "all" (splitList "," $coreServices)) (has "authenticate" (splitList "," $coreServices)) (has "proxy" (splitList "," $coreServices))) -}}
+{{- $grpcPort = ternary 5444 5443 (eq (int .Values.containerPorts.http) 5443) -}}
+{{- end -}}
+{{- $listeners := list (int .Values.containerPorts.http) (int .Values.containerPorts.health) -}}
+{{- if .Values.metrics.enabled -}}
+{{- $listeners = append $listeners (int .Values.containerPorts.metrics) -}}
+{{- end -}}
+{{- if .Values.service.ssh.enabled -}}
+{{- $listeners = append $listeners (int .Values.service.ssh.containerPort) -}}
+{{- end -}}
+{{- if has $grpcPort $listeners -}}
+{{- fail (printf "Core client, probe, metrics, and SSH listeners cannot use the internal gRPC port %d" $grpcPort) -}}
+{{- end -}}
 {{- end -}}
 {{- $tcpPorts := list (int .Values.service.port) -}}
 {{- if eq .Values.mode "controller" -}}

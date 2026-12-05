@@ -37,6 +37,20 @@ tests:
           path: spec.template.spec.enableServiceLinks
           value: true
 
+  - it: keeps YAML-like names as string labels
+    template: deployment.yaml
+    release:
+      name: "true"
+    set:
+      nameOverride: "false"
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: "false"
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/instance"]
+          value: "true"
+
   - it: targets the named listener and supports dual-stack Services
     template: service.yaml
     set:
@@ -103,6 +117,50 @@ tests:
             name: postgres
             secret:
               secretName: pomerium-ci-database
+
+  - it: prevents overlapping PostgreSQL replicas when keys are ephemeral
+    template: deployment.yaml
+    set:
+      storage.type: postgres
+      storage.existingSecret: postgres
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+
+  - it: protects the implicit Core gRPC listener from metrics
+    template: deployment.yaml
+    set:
+      metrics.enabled: true
+      containerPorts.metrics: 5443
+    asserts:
+      - failedTemplate:
+          errorMessage: Core client, probe, metrics, and SSH listeners cannot use the internal gRPC port 5443
+
+  - it: protects the fallback Core gRPC listener on port 5444
+    template: deployment.yaml
+    set:
+      containerPorts.http: 5443
+      containerPorts.health: 5444
+    asserts:
+      - failedTemplate:
+          errorMessage: Core client, probe, metrics, and SSH listeners cannot use the internal gRPC port 5444
+
+  - it: renders native redirect and direct response routes
+    template: configmap.yaml
+    set:
+      config.routes:
+        - from: https://old.example.com
+          redirect: {host_redirect: new.example.com}
+        - from: https://retired.example.com
+          response: {status: 410, body: Gone}
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'host_redirect: new.example.com'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'status: 410'
 
   - it: retains generated file data claims on uninstall
     template: pvc.yaml

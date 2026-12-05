@@ -148,6 +148,11 @@ gatewayAPI:
 Configure the Gateway listener and its route attachment namespace policy
 separately. An HTTPRoute can be admitted without its backend being reachable.
 Check both `Accepted` and `ResolvedRefs`, then make an end-to-end HTTPS request.
+With self-hosted Authenticate, also route the hostname from
+`authenticate_service_url` to Pomerium and configure public HTTPS for that
+hostname. Add it to an attached HTTPRoute and cover it with the Gateway's
+certificate, or add it to both `ingress.hosts` and `ingress.tls[].hosts`
+when using Ingress. Hosted Authenticate already provides its own endpoint.
 
 Example Ingress values:
 

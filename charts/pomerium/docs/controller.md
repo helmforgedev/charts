@@ -234,9 +234,11 @@ reach and that upstream redirects preserve the intended hostname.
 Native mode uses a dedicated ServiceAccount. Its ClusterRole includes
 cross-namespace Secret reads, patches and deletion that upstream uses during
 TLS reconciliation. The watched namespace filter controls reconciliation scope
-but does not shrink those credentials. Enable cert-manager RBAC only when
-certificate automation is required, and enable Gateway RBAC only when using
-that provider.
+but does not shrink those credentials. The upstream informer requires read
+access to Certificate resources when the CRD is present. Enable
+`controller.certManager.enabled` for the Certificate create and delete
+permissions used by certificate automation, and enable Gateway RBAC only
+when using that provider.
 
 Existing upstream installs need a planned handoff. Reuse the operator-owned
 CRDs and global configuration, and transition class ownership deliberately.

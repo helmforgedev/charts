@@ -12,7 +12,7 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
-  {{- if ne .Values.storage.type "postgres" }}
+  {{- if or (ne .Values.storage.type "postgres") (not (or .Values.auth.existingSecret .Values.config.existingSecret)) }}
   strategy:
     type: Recreate
   {{- end }}

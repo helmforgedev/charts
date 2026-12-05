@@ -76,3 +76,49 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: controller mode uses an external global Pomerium resource for routes, credentials, TLS and storage; standalone Core values cannot be combined with controller mode
+
+  - it: reserves the native controller's internal Data Broker port
+    template: deployment.yaml
+    set:
+      mode: controller
+      containerPorts.metrics: 5443
+    asserts:
+      - failedTemplate:
+          errorMessage: controller process ports must be distinct and cannot use its internal gRPC port 5443
+
+  - it: can watch Certificate resources without writing them
+    template: controller-rbac.yaml
+    set:
+      mode: controller
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [get, list, watch]
+      - notContains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [create, delete]
+
+  - it: grants Certificate writes only when automation is requested
+    template: controller-rbac.yaml
+    set:
+      mode: controller
+      controller.certManager.enabled: true
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: [cert-manager.io]
+            resources: [certificates]
+            verbs: [create, delete]
