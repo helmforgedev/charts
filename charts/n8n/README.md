@@ -161,6 +161,7 @@ externalSecrets:
 | `image.repository` | `docker.io/n8nio/n8n` | n8n container image repository |
 | `image.tag` | `3.3.0` | n8n container image tag |
 | `commonAnnotations` | `{}` | Annotations added to every chart-owned resource |
+| `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into n8n Pods. The default uses DNS discovery. |
 | `containerPorts.http` | `5678` | Main n8n process HTTP listener |
 | `containerPorts.runnerBroker` | `5679` | External task-runner broker listener |
 | `containerPorts.runnerHealth` | `5680` | External runner sidecar health listener |
