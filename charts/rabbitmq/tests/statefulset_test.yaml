@@ -88,6 +88,49 @@ tests:
           path: spec.template.spec.initContainers[0].command[2]
           pattern: 'chmod 600 /var/lib/rabbitmq/.erlang.cookie'
 
+  - it: should leave init resources unset when only broker resources are configured
+    template: statefulset.yaml
+    set:
+      resources.requests.cpu: 250m
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers[0].resources
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 250m
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: should apply independent init resources in cluster mode and allow service links to be enabled
+    template: statefulset.yaml
+    set:
+      architecture: cluster
+      enableServiceLinks: true
+      resources.requests.cpu: 250m
+      initContainerResources.requests.cpu: 10m
+      initContainerResources.requests.memory: 16Mi
+      initContainerResources.limits.cpu: 100m
+      initContainerResources.limits.memory: 32Mi
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].resources
+          value:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests:
+              cpu: 250m
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+
   - it: should preserve explicit security overrides
     template: statefulset.yaml
     set:
