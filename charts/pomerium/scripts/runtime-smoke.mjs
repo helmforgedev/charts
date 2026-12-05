@@ -130,7 +130,12 @@ try {
   assert.ok(publicRoute, 'Public fixture did not respond');
   assert.equal(publicRoute.status, 200);
   assert.match(publicRoute.body, /Hostname: pomerium-fixture/);
-  const protectedRoute = await send(localPort, protectedHost);
+  let protectedRoute = await send(localPort, protectedHost);
+  // Native Ingress resources can reach the proxy in separate reconciliations.
+  for (let attempt = 0; controller && protectedRoute.status === 404 && attempt < 24; attempt++) {
+    await delay(1500);
+    protectedRoute = await send(localPort, protectedHost);
+  }
   assert.ok([302, 303, 307, 401, 403].includes(protectedRoute.status), `Protected route returned ${protectedRoute.status}`);
   assert.doesNotMatch(protectedRoute.body, /Hostname: pomerium-fixture/);
   console.log(`${controller ? 'Native Ingress with verified TLS' : 'Custom Core listener'} proxied the public fixture and denied the unauthenticated request to the protected upstream.`);

@@ -62,7 +62,8 @@ spec:
                   key: password
           readinessProbe:
             exec:
-              command: [pg_isready, -U, pomerium, -d, pomerium]
+              # The image's temporary initialization server only listens on a Unix socket.
+              command: [pg_isready, -h, 127.0.0.1, -U, pomerium, -d, pomerium]
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
