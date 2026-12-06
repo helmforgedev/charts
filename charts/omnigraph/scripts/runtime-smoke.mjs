@@ -156,9 +156,14 @@ if (scenario === 'default') {
     error => /generated Secret has no token for bootstrap.actor/.test(error.stderr ?? ''),
   );
   const previousTokenMap = get('secret', reference.name).data[reference.key];
-  execFileSync('helm', [...upgrade, '--set-string', `auth.existingSecret=${reference.name}`], options);
-  assert.ok(get('secret', reference.name).data[reference.key] === previousTokenMap, 'Expected the retained token map');
-  console.log('Helm rejected a missing bootstrap actor and preserved the token map when adopting its Secret.');
+  try {
+    execFileSync('helm', [...upgrade, '--set-string', `auth.existingSecret=${reference.name}`], options);
+    assert.ok(get('secret', reference.name).data[reference.key] === previousTokenMap, 'Expected the retained token map');
+  } finally {
+    execFileSync('helm', [...upgrade, '--set-string', 'auth.existingSecret='], options);
+  }
+  assert.ok(get('secret', reference.name).data[reference.key] === previousTokenMap, 'Expected the restored generated Secret');
+  console.log('Helm rejected a missing bootstrap actor, preserved the token map and restored release-managed credentials.');
 }
 
 console.log(hasGraph
