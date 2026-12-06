@@ -14,7 +14,9 @@ When startup is interrupted after the root has been written, inspect the
 applied ledger and retained ownership before taking any recovery action. A
 populated root with uncertain bootstrap is intentionally halted. To adopt a
 verified, already-applied root, disable bootstrap and provide its matching
-Secret.
+Secret. The chart-generated Secret is retained when Helm stops rendering it.
+Back up the token map before a recovery or credential migration and confirm
+the referenced Secret exists before changing the release.
 
 ## Object storage
 
@@ -52,8 +54,11 @@ and retained history. Protect the token Secret separately and preserve the
 original absolute path for local storage.
 
 Validate the restored cluster with the matching CLI against an isolated claim
-or bucket prefix. Use the supported upstream relocation procedure if the data
-references a different root. Confirm the applied graphs, authorization, and
+or an isolated storage endpoint that preserves its original root URI. Named
+branches can reference inherited data and pending deployments are bound to the
+original root. This chart's raw restore procedure requires the original URI and
+absolute path. For a different root, reconstruct graphs from logical exports
+and plan for fresh branch history on import. Confirm the applied graphs, authorization, and
 representative committed reads before serving restored data. For upgrades,
 read the published storage compatibility notes first and rehearse recovery from
 backup before applying a version that writes newer metadata.

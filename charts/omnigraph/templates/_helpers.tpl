@@ -93,6 +93,9 @@ seccompProfile:
 {{- end -}}
 
 {{- define "omnigraph.validate" -}}
+{{- if and (eq .Values.listenAddress "0.0.0.0") (or (has "IPv6" .Values.service.ipFamilies) (has .Values.service.ipFamilyPolicy (list "PreferDualStack" "RequireDualStack"))) -}}
+{{- fail "An IPv6 or dual-stack Service requires listenAddress=::" -}}
+{{- end -}}
 {{- if le (int .Values.terminationGracePeriodSeconds) (int .Values.shutdownGraceSeconds) -}}
 {{- fail "terminationGracePeriodSeconds must exceed shutdownGraceSeconds" -}}
 {{- end -}}

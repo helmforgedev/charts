@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const [context, namespace, release] = process.argv.slice(2);
 assert.ok(context?.startsWith('k3d-helmforge-') && namespace && release, 'HelmForge lab context and release required');
@@ -42,6 +43,21 @@ assert.ok(service, 'Expected the HTTP Service');
 if (scenario === 'graph') {
   assert.equal(service.spec.ports.find(port => port.name === 'http').port, 9080);
   assert.equal(server.ports.find(port => port.name === 'http').containerPort, 18080);
+}
+if (scenario === 'routing') {
+  const { clusterIPs, ipFamilies, ports } = service.spec;
+  assert.deepEqual(ipFamilies, ['IPv4', 'IPv6']);
+  for (const [index, family] of ipFamilies.entries()) {
+    const ipv6 = family === 'IPv6';
+    const address = ipv6 ? `[${clusterIPs[index]}]` : clusterIPs[index];
+    const response = kubectl([
+      'exec', pod.metadata.name, '-c', 'omnigraph', '--',
+      'curl', '-fgsS', ipv6 ? '-6' : '-4', '--max-time', '8',
+      `http://${address}:${ports.find(port => port.name === 'http').port}/healthz`,
+    ]);
+    assert.ok(response, `Expected a health response through the ${family} Service IP`);
+  }
+  console.log('IPv4 and IPv6 ClusterIPs both served the native health endpoint.');
 }
 
 async function withService(check) {
@@ -129,6 +145,20 @@ if (hasGraph) {
   kubectl(['rollout', 'status', `deployment/${deployment}`, '--timeout=95s'], 105_000);
   assert.notEqual(activePod().metadata.uid, pod.metadata.uid, 'Expected a replacement writer Pod');
   await withService(checkRead);
+}
+
+if (scenario === 'default') {
+  const chartPath = fileURLToPath(new URL('../', import.meta.url));
+  const upgrade = ['upgrade', release, chartPath, '--kube-context', context, '-n', namespace, '--reuse-values'];
+  const options = { encoding: 'utf8', timeout: 60_000, windowsHide: true, stdio: 'pipe' };
+  assert.throws(
+    () => execFileSync('helm', [...upgrade, '--dry-run=server', '--set-string', 'bootstrap.actor=act-other'], options),
+    error => /generated Secret has no token for bootstrap.actor/.test(error.stderr ?? ''),
+  );
+  const previousTokenMap = get('secret', reference.name).data[reference.key];
+  execFileSync('helm', [...upgrade, '--set-string', `auth.existingSecret=${reference.name}`], options);
+  assert.ok(get('secret', reference.name).data[reference.key] === previousTokenMap, 'Expected the retained token map');
+  console.log('Helm rejected a missing bootstrap actor and preserved the token map when adopting its Secret.');
 }
 
 console.log(hasGraph

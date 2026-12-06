@@ -27,12 +27,13 @@ flowchart LR
 - A `Recreate` Deployment stops the previous Pod on template updates. The
   application still arbitrates root ownership and guards all other writer
   entry points.
-- A chart-managed PVC uses Helm retention. A supplied PVC or S3 root has an
-  independent lifecycle.
+- The chart-managed PVC and bearer Secret use Helm retention. A supplied PVC,
+  Secret, or S3 root has an independent lifecycle.
 - An init container copies mounted ConfigMap entries to regular files because
   Omnigraph validates bundle paths and rejects projected symlinks.
-- Use the HTTP Service's named target port. Pass separate flags to the process
-  for listener port, shutdown budget, and strict graph readiness.
+- Use the HTTP Service's named target port. Bind to the Linux dual-stack
+  wildcard by default, with an IPv4 fallback for environments that disable
+  IPv6. Pass separate flags to the process for listener and shutdown behavior.
 
 ## Configuration
 

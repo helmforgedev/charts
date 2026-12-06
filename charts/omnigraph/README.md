@@ -62,6 +62,7 @@ that will use it.
 | `storage.s3.uri`, `storage.s3.region` | Required for S3, with a dedicated applied prefix |
 | `storage.s3.existingSecret` | Optional standard AWS credential keys |
 | `serviceAccount.annotations` | Workload identity configuration |
+| `listenAddress` | `::` serves both families in a dual-stack Linux Pod; use `0.0.0.0` when IPv6 is disabled |
 | `containerPorts.http`, `service.port` | Independent HTTP listener and client port, both default 8080 |
 | `networkPolicy` | Optional ingress policy using Kubernetes peers |
 | `ingress`, `gatewayAPI` | Optional routes through an existing controller |
@@ -94,8 +95,10 @@ dedicated credentials Secret. Set bucket permissions and the trust relation on
 your provider. The chart does not create IAM authorities or bucket policies.
 
 Use an existing Secret for GitOps, credential rotation, or independent
-retention. The generated Secret is reused across direct Helm upgrades when the
-Helm client can read it. Changing a Secret's data requires a controlled restart
+retention outside Helm. The generated Secret is retained alongside the PVC and
+reused across direct Helm upgrades when the Helm client can read it. An upgrade
+cannot change the bootstrap actor unless the generated map already contains it.
+Changing a Secret's data requires a controlled restart
 because the server reads bearer credentials at startup. Use least-privilege
 Cedar policies. Protect the unauthenticated health endpoints from unnecessary
 public access and terminate TLS at your ingress or Gateway.
@@ -106,8 +109,8 @@ The local bootstrap applies its bundle once and writes a completion marker on
 the volume. It refuses a populated root without a marker. For an existing
 applied root, set `bootstrap.enabled=false` and supply the matching Secret.
 Preserve the original mount path and `cluster` subdirectory when restoring.
-The chart-created claim is retained on Helm uninstall. Confirm the claim and
-namespace retention independently of Helm before uninstalling.
+The chart-created claim and Secret are retained on Helm uninstall. Confirm the
+resources and namespace retention independently of Helm before uninstalling.
 
 The Deployment uses `Recreate` for replacement on Pod template updates. Use one
 release per root and avoid forced Pod deletion during storage operations. Stop
@@ -147,8 +150,8 @@ versions.
 ## Validation
 
 The CI values cover default bootstrap, a custom graph bundle on different
-listener and Service ports, the ESO fake store, routing and dual-stack
-resources, and a pre-applied S3 root in a lab. The graph smoke test reads a
+listener and Service ports, the ESO fake store, both dual-stack ClusterIPs,
+and a pre-applied S3 root in a lab. The graph smoke test reads a
 committed record after replacing the writer.
 
 ### Security Scan: `omnigraph`

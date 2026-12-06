@@ -102,7 +102,7 @@ spec:
             - --cluster
             - {{ include "omnigraph.clusterRoot" . | quote }}
             - --bind
-            - {{ printf "0.0.0.0:%d" (int .Values.containerPorts.http) | quote }}
+            - {{ printf "%s:%d" (ternary "[::]" "0.0.0.0" (eq .Values.listenAddress "::")) (int .Values.containerPorts.http) | quote }}
             - --shutdown-grace-seconds
             - {{ .Values.shutdownGraceSeconds | quote }}
             {{- if .Values.requireAllGraphs }}

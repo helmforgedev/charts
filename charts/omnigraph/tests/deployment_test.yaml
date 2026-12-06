@@ -33,10 +33,23 @@ tests:
     set:
       containerPorts.http: 18080
     asserts:
-      - equal: {path: 'spec.template.spec.containers[0].args[3]', value: '0.0.0.0:18080'}
+      - equal: {path: 'spec.template.spec.containers[0].args[3]', value: '[::]:18080'}
       - equal: {path: 'spec.template.spec.containers[0].ports[0].containerPort', value: 18080}
       - equal: {path: 'spec.template.spec.containers[0].startupProbe.httpGet.path', value: /readyz}
       - equal: {path: 'spec.template.spec.containers[0].livenessProbe.httpGet.path', value: /healthz}
+  - it: supports a deliberately IPv4-only listener
+    template: templates/deployment.yaml
+    set:
+      listenAddress: 0.0.0.0
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].args[3]', value: '0.0.0.0:8080'}
+  - it: rejects an IPv4-only listener for an IPv6 Service
+    template: templates/deployment.yaml
+    set:
+      listenAddress: 0.0.0.0
+      service.ipFamilies: [IPv6]
+    asserts:
+      - failedTemplate: {errorMessage: 'An IPv6 or dual-stack Service requires listenAddress=::'}
   - it: independently sets the Service port and IP families
     template: templates/service.yaml
     set:
