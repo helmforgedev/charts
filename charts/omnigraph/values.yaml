@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: Apache-2.0
+# -- HelmForge global overrides.
+global:
+  # -- Registry prefix override for the server image.
+  imageRegistry: ""
+  # -- Additional image pull secrets.
+  imagePullSecrets: []
+  # -- Default Kubernetes storage class.
+  storageClass: ""
+# -- Name override.
+nameOverride: ""
+# -- Full release resource name override.
+fullnameOverride: ""
+# -- Labels added to chart resources.
+commonLabels: {}
+# -- Annotations added to chart resources without rolling the Pods.
+commonAnnotations: {}
+# -- Labels added to the Pod template.
+podLabels: {}
+# -- Annotations added to the Pod template.
+podAnnotations: {}
+# -- Inject Kubernetes Service environment variables.
+enableServiceLinks: false
+# -- Server and bootstrap image.
+image:
+  # -- Official repository.
+  repository: modernrelay/omnigraph-server
+  # -- Official version tag.
+  tag: v0.18.0
+  # -- OCI image index digest. Change this together with the tag.
+  digest: sha256:720b1e15fd5f62c2c584b3b8609bf39dc9c1b840fda77a3709e34c465070d4bf
+  # -- Container pull policy.
+  pullPolicy: IfNotPresent
+# -- Additional names of pull secrets as name objects.
+imagePullSecrets: []
+# -- Application HTTP listener.
+containerPorts:
+  # -- Process port bound to all Pod interfaces.
+  http: 8080
+# -- HTTP service.
+service:
+  # -- Kubernetes Service type.
+  type: ClusterIP
+  # -- Client-facing Service port.
+  port: 8080
+  # -- Service family policy; unset uses the cluster default.
+  ipFamilyPolicy: ""
+  # -- Ordered IP families.
+  ipFamilies: []
+  # -- Service-specific annotations.
+  annotations: {}
+# -- Bearer token settings.
+auth:
+  # -- Existing Secret containing an actor-to-token JSON mapping. An empty name generates a release Secret for the bootstrap actor.
+  existingSecret: ""
+  # -- Key containing the JSON mapping.
+  secretKey: bearer-tokens.json
+# -- First-install bootstrap for a fresh local volume.
+bootstrap:
+  # -- Apply the initial bundle on a fresh local root. Disable for an externally initialized root or S3.
+  enabled: true
+  # -- Actor named in the bootstrap bundle and generated bearer token Secret.
+  actor: act-admin
+  # -- Existing ConfigMap with cluster.yaml and referenced bundle files. An empty name uses an empty cluster with an operator policy.
+  existingConfigMap: ""
+# -- Storage backend. Keep the same root across Pod replacements.
+storage:
+  # -- Backend type, local or s3.
+  type: local
+  # -- Absolute local path mounted from the PVC. Keep this path when restoring.
+  mountPath: /var/lib/omnigraph
+  # -- Name of a PVC provisioned independently of this chart.
+  existingClaim: ""
+  # -- Access mode for a chart-created persistent volume.
+  accessMode: ReadWriteOnce
+  # -- Storage class override; "-" disables dynamic provisioning.
+  storageClass: ""
+  # -- Requested local capacity.
+  size: 10Gi
+  # -- S3 settings for an already applied cluster root.
+  s3:
+    # -- Applied cluster root URI, using a dedicated bucket prefix.
+    uri: ""
+    # -- Region for the S3 connection.
+    region: ""
+    # -- Custom S3 endpoint URL. Leave empty for AWS.
+    endpoint: ""
+    # -- Use path-style requests for an S3-compatible service.
+    forcePathStyle: false
+    # -- Permit an HTTP S3 endpoint in a trusted lab only.
+    allowHttp: false
+    # -- Secret with AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optionally AWS_SESSION_TOKEN.
+    existingSecret: ""
+# -- Bind a custom identity to the workload when using external storage.
+serviceAccount:
+  # -- Create a release-scoped ServiceAccount.
+  create: true
+  # -- Name to create or use. Defaults to the release name when created.
+  name: ""
+  # -- Identity provider annotations such as an IAM role binding.
+  annotations: {}
+  # -- Mount a Kubernetes API token only when an integration explicitly requires it.
+  automountServiceAccountToken: false
+# -- Server drain budget in seconds.
+shutdownGraceSeconds: 25
+# -- Kubernetes termination grace period, which must exceed shutdownGraceSeconds.
+terminationGracePeriodSeconds: 45
+# -- Fail startup if any applied graph is blocked.
+requireAllGraphs: true
+# -- Resources for the server and, when enabled, its sequential bootstrap container.
+resources:
+  # -- Initial resource requests.
+  requests:
+    # -- CPU request.
+    cpu: 100m
+    # -- Memory request.
+    memory: 256Mi
+  # -- Initial resource limits.
+  limits:
+    # -- CPU limit. Adjust for graph admission and indexing load.
+    cpu: "2"
+    # -- Memory limit. Size for the graph, active queries and cache.
+    memory: 2Gi
+# -- Node selector. The official image currently supports amd64 only.
+nodeSelector:
+  # -- CPU architecture for the official image.
+  kubernetes.io/arch: amd64
+# -- Pod tolerations.
+tolerations: []
+# -- Optional pod affinity.
+affinity: {}
+# -- Extra server environment variables, including OTLP settings. Reserved chart env names cannot be overridden.
+extraEnv: []
+# -- Ingress configuration for HTTPS termination at an ingress controller.
+ingress:
+  # -- Render an Ingress.
+  enabled: false
+  # -- IngressClass name.
+  ingressClassName: ""
+  # -- Hostnames routed to the HTTP API.
+  hosts: []
+  # -- Kubernetes Ingress TLS host and Secret declarations.
+  tls: []
+  # -- Ingress-specific annotations.
+  annotations: {}
+# -- Gateway API configuration.
+gatewayAPI:
+  # -- Render HTTPRoute resources.
+  enabled: false
+  # -- HTTPRoutes with names, Gateway parentRefs, hostnames and optional matches.
+  httpRoutes: []
+# -- Ingress NetworkPolicy; egress remains available for external storage and telemetry.
+networkPolicy:
+  # -- Restrict inbound connections to configured peers.
+  enabled: false
+  # -- Kubernetes NetworkPolicyPeer entries permitted to contact the HTTP port.
+  ingressFrom: []
+  # -- NetworkPolicy-specific annotations.
+  annotations: {}
+# -- External Secrets Operator integrations.
+externalSecrets:
+  # -- Create ExternalSecret resources.
+  enabled: false
+  # -- Default refresh period for items without an explicit spec override.
+  refreshInterval: 1h
+  # -- ExternalSecret entries with native specs.
+  items: []

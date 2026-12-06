@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Omnigraph resources
+templates:
+  - templates/auth-secret.yaml
+  - templates/bootstrap-configmap.yaml
+  - templates/pvc.yaml
+  - templates/serviceaccount.yaml
+  - templates/externalsecret.yaml
+  - templates/ingress.yaml
+  - templates/gateway-httproute.yaml
+  - templates/networkpolicy.yaml
+tests:
+  - it: creates an Opaque token Secret
+    template: templates/auth-secret.yaml
+    asserts:
+      - isKind: {of: Secret}
+      - exists: {path: 'data["bearer-tokens.json"]'}
+  - it: omits the generated Secret when using an external Secret
+    template: templates/auth-secret.yaml
+    set:
+      auth.existingSecret: bearer-store
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: declares an empty cluster with separate operator grants
+    template: templates/bootstrap-configmap.yaml
+    asserts:
+      - matchRegex: {path: 'data["cluster.yaml"]', pattern: 'applies_to: \[cluster\]'}
+      - matchRegex: {path: 'data["cluster.policy.yaml"]', pattern: 'actions: \[config_manage\]'}
+      - matchRegex: {path: 'data["cluster.policy.yaml"]', pattern: 'actions: \[graph_list\]'}
+  - it: omits the generated bundle when using an external ConfigMap
+    template: templates/bootstrap-configmap.yaml
+    set:
+      bootstrap.existingConfigMap: graph-bundle
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: preserves a chart-created disk on Helm uninstall
+    template: templates/pvc.yaml
+    set:
+      global.storageClass: fast-disks
+      commonAnnotations.team: graphs
+    asserts:
+      - equal: {path: 'metadata.annotations["helm.sh/resource-policy"]', value: keep}
+      - equal: {path: metadata.annotations.team, value: graphs}
+      - equal: {path: spec.storageClassName, value: fast-disks}
+  - it: omits the chart PVC when an existing claim is selected
+    template: templates/pvc.yaml
+    set:
+      storage.existingClaim: existing
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: creates a dedicated ServiceAccount without an API token
+    template: templates/serviceaccount.yaml
+    set:
+      serviceAccount.annotations:
+        example.com/identity: graph-writer
+    asserts:
+      - isKind: {of: ServiceAccount}
+      - equal: {path: automountServiceAccountToken, value: false}
+      - equal: {path: 'metadata.annotations["example.com/identity"]', value: graph-writer}
+  - it: omits ExternalSecrets by default
+    template: templates/externalsecret.yaml
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: renders the ESO v1 API and defaults its target and refresh interval
+    template: templates/externalsecret.yaml
+    values: [../ci/external-secrets-values.yaml]
+    set:
+      externalSecrets.refreshInterval: 20m
+    asserts:
+      - isAPIVersion: {of: external-secrets.io/v1}
+      - equal: {path: metadata.name, value: omnigraph-eso}
+      - equal: {path: spec.target.name, value: omnigraph-eso}
+      - equal: {path: spec.refreshInterval, value: 20m}
+  - it: renders multiple independently named ExternalSecrets
+    template: templates/externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - fullnameOverride: bearer-store
+          spec: {secretStoreRef: {name: fixture}}
+        - fullnameOverride: s3-store
+          spec: {secretStoreRef: {name: fixture}, target: {name: s3-credentials}}
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal:
+          path: spec.target.name
+          value: s3-credentials
+        documentIndex: 1
+  - it: rejects an ExternalSecret without a provider reference
+    template: templates/externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - spec: {}
+    asserts:
+      - failedTemplate: {errorPattern: "secretStoreRef.name or item sourceRef"}
+  - it: rejects repeated ExternalSecret resource names
+    template: templates/externalsecret.yaml
+    set:
+      externalSecrets.enabled: true
+      externalSecrets.items:
+        - fullnameOverride: duplicated
+          spec: {secretStoreRef: {name: fixture}}
+        - fullnameOverride: duplicated
+          spec: {secretStoreRef: {name: fixture}}
+    asserts:
+      - failedTemplate: {errorPattern: "more than one ExternalSecret"}
+  - it: routes to the Service via the selected IngressClass
+    template: templates/ingress.yaml
+    values: [../ci/routing-values.yaml]
+    set:
+      service.port: 9080
+    asserts:
+      - equal: {path: spec.ingressClassName, value: nginx}
+      - equal: {path: 'spec.rules[0].http.paths[0].backend.service.port.number', value: 9080}
+      - equal: {path: 'spec.tls[0].secretName', value: omnigraph-ingress-tls}
+  - it: routes to the Service through the selected Gateway listener
+    template: templates/gateway-httproute.yaml
+    values: [../ci/routing-values.yaml]
+    asserts:
+      - equal: {path: 'spec.parentRefs[0].sectionName', value: https}
+      - equal: {path: 'spec.rules[0].backendRefs[0].port', value: 8080}
+  - it: applies ingress limits to the named HTTP port
+    template: templates/networkpolicy.yaml
+    values: [../ci/routing-values.yaml]
+    asserts:
+      - equal: {path: spec.policyTypes, value: [Ingress]}
+      - equal: {path: 'spec.ingress[0].ports[0].port', value: http}
+  - it: denies ingress when the policy is enabled without allowed peers
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - equal: {path: spec.ingress, value: []}

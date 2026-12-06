@@ -1,0 +1,192 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- include "omnigraph.validate" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "omnigraph.fullname" . }}
+  labels:
+    {{- include "omnigraph.labels" . | nindent 4 }}
+  {{- include "omnigraph.annotations" (dict "root" .) | nindent 2 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "omnigraph.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- toYaml (mergeOverwrite (deepCopy .Values.podLabels) (include "omnigraph.selectorLabels" . | fromYaml)) | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
+      serviceAccountName: {{ include "omnigraph.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with concat .Values.global.imagePullSecrets .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.bootstrap.enabled }}
+      initContainers:
+        - name: bootstrap
+          image: {{ include "omnigraph.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              root="$DATA_DIR/cluster"
+              marker="$DATA_DIR/.helmforge-bootstrap-complete"
+              if [ -f "$marker" ]; then
+                test -d "$root"
+                exit
+              fi
+              mkdir -p "$root"
+              contents=$(ls -A "$root")
+              if [ -n "$contents" ]; then
+                echo "Cluster root is not empty and bootstrap is unconfirmed. Inspect its state before continuing." >&2
+                exit 1
+              fi
+              bundle=$(mktemp -d)
+              cp -RL /bootstrap/* "$bundle/"
+              omnigraph cluster validate --config "$bundle"
+              omnigraph cluster apply --target "file://$root" --config "$bundle" --as "$BOOTSTRAP_ACTOR" --json
+              touch "$marker"
+          env:
+            - name: DATA_DIR
+              value: {{ .Values.storage.mountPath | quote }}
+            - name: BOOTSTRAP_ACTOR
+              value: {{ .Values.bootstrap.actor | quote }}
+          securityContext:
+            {{- include "omnigraph.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.storage.mountPath | quote }}
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      {{- end }}
+      containers:
+        - name: omnigraph
+          image: {{ include "omnigraph.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --cluster
+            - {{ include "omnigraph.clusterRoot" . | quote }}
+            - --bind
+            - {{ printf "0.0.0.0:%d" (int .Values.containerPorts.http) | quote }}
+            - --shutdown-grace-seconds
+            - {{ .Values.shutdownGraceSeconds | quote }}
+            {{- if .Values.requireAllGraphs }}
+            - --require-all-graphs
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPorts.http }}
+              protocol: TCP
+          env:
+            - name: OMNIGRAPH_SERVER_BEARER_TOKENS_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "omnigraph.authSecret" . }}
+                  key: {{ .Values.auth.secretKey | quote }}
+            {{- if eq .Values.storage.type "s3" }}
+            - name: AWS_REGION
+              value: {{ .Values.storage.s3.region | quote }}
+            - name: AWS_S3_FORCE_PATH_STYLE
+              value: {{ .Values.storage.s3.forcePathStyle | quote }}
+            - name: AWS_ALLOW_HTTP
+              value: {{ .Values.storage.s3.allowHttp | quote }}
+            {{- with .Values.storage.s3.endpoint }}
+            - name: AWS_ENDPOINT_URL_S3
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.storage.s3.existingSecret }}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . | quote }}
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . | quote }}
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_SESSION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . | quote }}
+                  key: AWS_SESSION_TOKEN
+                  optional: true
+            {{- end }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            {{- include "omnigraph.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- if eq .Values.storage.type "local" }}
+            - name: data
+              mountPath: {{ .Values.storage.mountPath | quote }}
+            {{- end }}
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- if eq .Values.storage.type "local" }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "omnigraph.pvcName" . }}
+        {{- end }}
+        {{- if .Values.bootstrap.enabled }}
+        - name: bootstrap
+          configMap:
+            name: {{ include "omnigraph.bootstrapConfigMap" . }}
+        {{- end }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

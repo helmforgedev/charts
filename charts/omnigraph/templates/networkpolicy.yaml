@@ -1,0 +1,25 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "omnigraph.fullname" . }}
+  labels:
+    {{- include "omnigraph.labels" . | nindent 4 }}
+  {{- include "omnigraph.annotations" (dict "root" . "specific" .Values.networkPolicy.annotations) | nindent 2 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "omnigraph.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    {{- if .Values.networkPolicy.ingressFrom }}
+    - from:
+        {{- toYaml .Values.networkPolicy.ingressFrom | nindent 8 }}
+      ports:
+        - port: http
+          protocol: TCP
+    {{- else }}
+    []
+    {{- end }}
+{{- end }}
