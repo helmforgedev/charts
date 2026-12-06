@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: omnigraph-ci-bundle
+data:
+  cluster.yaml: |
+    version: 1
+    graphs:
+      evidence:
+        schema: evidence.pg
+    policies:
+      operator:
+        file: cluster.policy.yaml
+        applies_to: [cluster]
+      evidence:
+        file: graph.policy.yaml
+        applies_to: [evidence]
+  evidence.pg: |
+    node Evidence {
+      slug: String @key
+      title: String
+    }
+  cluster.policy.yaml: |
+    version: 1
+    groups:
+      operators: [act-admin]
+    rules:
+      - id: cluster-operator
+        allow:
+          actors: {group: operators}
+          actions: [config_manage]
+      - id: graph-inventory
+        allow:
+          actors: {group: operators}
+          actions: [graph_list]
+  graph.policy.yaml: |
+    version: 1
+    groups:
+      operators: [act-admin]
+    rules:
+      - id: data-operator
+        allow:
+          actors: {group: operators}
+          actions: [read, change]
+          branch_scope: any
+      - id: graph-schema
+        allow:
+          actors: {group: operators}
+          actions: [schema_apply]

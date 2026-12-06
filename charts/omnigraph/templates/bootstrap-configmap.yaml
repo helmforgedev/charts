@@ -1,0 +1,30 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- if and .Values.bootstrap.enabled (not .Values.bootstrap.existingConfigMap) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "omnigraph.bootstrapConfigMap" . }}
+  labels:
+    {{- include "omnigraph.labels" . | nindent 4 }}
+  {{- include "omnigraph.annotations" (dict "root" .) | nindent 2 }}
+data:
+  cluster.yaml: |
+    version: 1
+    policies:
+      operator:
+        file: cluster.policy.yaml
+        applies_to: [cluster]
+  cluster.policy.yaml: |
+    version: 1
+    groups:
+      operators: [{{ .Values.bootstrap.actor | quote }}]
+    rules:
+      - id: bootstrap-operator
+        allow:
+          actors: {group: operators}
+          actions: [config_manage]
+      - id: graph-inventory
+        allow:
+          actors: {group: operators}
+          actions: [graph_list]
+{{- end }}

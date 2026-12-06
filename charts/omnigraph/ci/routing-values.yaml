@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+podAnnotations:
+  helmforge.dev/runtime-scenario: routing
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts: [omnigraph.example.invalid]
+  tls:
+    - hosts: [omnigraph.example.invalid]
+      secretName: omnigraph-ingress-tls
+gatewayAPI:
+  enabled: true
+  httpRoutes:
+    - name: api
+      hostnames: [gateway.omnigraph.example.invalid]
+      parentRefs:
+        - name: shared-gateway
+          namespace: gateway-system
+          sectionName: https
+service:
+  ipFamilyPolicy: RequireDualStack
+  ipFamilies: [IPv4, IPv6]
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {}

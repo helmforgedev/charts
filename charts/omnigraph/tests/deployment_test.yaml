@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Omnigraph writer
+templates:
+  - templates/deployment.yaml
+  - templates/service.yaml
+tests:
+  - it: runs one writer and performs a non-overlapping replacement
+    template: templates/deployment.yaml
+    asserts:
+      - equal: {path: spec.replicas, value: 1}
+      - equal: {path: spec.strategy.type, value: Recreate}
+      - equal: {path: spec.template.spec.terminationGracePeriodSeconds, value: 45}
+      - equal: {path: 'spec.template.spec.containers[0].args[1]', value: 'file:///var/lib/omnigraph/cluster'}
+      - equal: {path: 'spec.template.spec.containers[0].args[5]', value: '25'}
+  - it: runs both containers with a hardened numeric identity and writable mounts
+    template: templates/deployment.yaml
+    asserts:
+      - equal: {path: spec.template.spec.securityContext.runAsUser, value: 999}
+      - equal: {path: spec.template.spec.securityContext.fsGroup, value: 999}
+      - equal: {path: 'spec.template.spec.containers[0].securityContext.capabilities.drop', value: [ALL]}
+      - equal: {path: 'spec.template.spec.initContainers[0].securityContext.readOnlyRootFilesystem', value: true}
+      - equal: {path: spec.template.spec.automountServiceAccountToken, value: false}
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+  - it: can opt in to Service links without changing security
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+  - it: uses a real custom bind port and separate probe paths
+    template: templates/deployment.yaml
+    set:
+      containerPorts.http: 18080
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].args[3]', value: '[::]:18080'}
+      - equal: {path: 'spec.template.spec.containers[0].ports[0].containerPort', value: 18080}
+      - equal: {path: 'spec.template.spec.containers[0].startupProbe.httpGet.path', value: /readyz}
+      - equal: {path: 'spec.template.spec.containers[0].livenessProbe.httpGet.path', value: /healthz}
+  - it: supports a deliberately IPv4-only listener
+    template: templates/deployment.yaml
+    set:
+      listenAddress: 0.0.0.0
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].args[3]', value: '0.0.0.0:8080'}
+  - it: rejects an IPv4-only listener for an IPv6 Service
+    template: templates/deployment.yaml
+    set:
+      listenAddress: 0.0.0.0
+      service.ipFamilies: [IPv6]
+    asserts:
+      - failedTemplate: {errorMessage: 'An IPv6 or dual-stack Service requires listenAddress=::'}
+  - it: independently sets the Service port and IP families
+    template: templates/service.yaml
+    set:
+      service.port: 9080
+      service.ipFamilyPolicy: RequireDualStack
+      service.ipFamilies: [IPv4, IPv6]
+    asserts:
+      - equal: {path: 'spec.ports[0].port', value: 9080}
+      - equal: {path: 'spec.ports[0].targetPort', value: http}
+      - equal: {path: spec.ipFamilyPolicy, value: RequireDualStack}
+      - equal: {path: spec.ipFamilies, value: [IPv4, IPv6]}
+  - it: consumes the chosen token Secret and bundle ConfigMap
+    template: templates/deployment.yaml
+    set:
+      auth.existingSecret: bearer-store
+      auth.secretKey: actors.json
+      bootstrap.existingConfigMap: graph-bundle
+      storage.existingClaim: graph-data
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef', value: {name: bearer-store, key: actors.json}}
+      - equal: {path: 'spec.template.spec.volumes[0].persistentVolumeClaim.claimName', value: graph-data}
+      - equal: {path: 'spec.template.spec.volumes[1].configMap.name', value: graph-bundle}
+  - it: uses a pre-applied S3 root without a PVC or local bootstrap
+    template: templates/deployment.yaml
+    values: [../ci/s3-values.yaml]
+    asserts:
+      - notExists: {path: spec.template.spec.initContainers}
+      - equal: {path: 'spec.template.spec.containers[0].args[1]', value: 's3://omnigraph/ci-cluster'}
+      - equal: {path: 'spec.template.spec.volumes[0].name', value: tmp}
+      - contains:
+          path: 'spec.template.spec.containers[0].env'
+          content:
+            name: AWS_SECRET_ACCESS_KEY
+            valueFrom:
+              secretKeyRef: {name: fixture-s3, key: AWS_SECRET_ACCESS_KEY}
+  - it: lets the workload identity supply S3 credentials
+    template: templates/deployment.yaml
+    values: [../ci/s3-values.yaml]
+    set:
+      storage.s3.existingSecret: ""
+      serviceAccount.create: false
+      serviceAccount.name: omnigraph-identity
+    asserts:
+      - equal: {path: spec.template.spec.serviceAccountName, value: omnigraph-identity}
+      - notContains:
+          path: 'spec.template.spec.containers[0].env'
+          content: {name: AWS_ACCESS_KEY_ID}
+          any: true
+  - it: rejects a termination period that interrupts draining
+    template: templates/deployment.yaml
+    set:
+      terminationGracePeriodSeconds: 25
+    asserts:
+      - failedTemplate: {errorMessage: terminationGracePeriodSeconds must exceed shutdownGraceSeconds}
+  - it: requires existing credentials for a pre-applied root
+    template: templates/deployment.yaml
+    set:
+      bootstrap.enabled: false
+    asserts:
+      - failedTemplate: {errorMessage: auth.existingSecret is required when bootstrap is disabled}
+  - it: rejects a writable local bootstrap on an S3 root
+    template: templates/deployment.yaml
+    set:
+      storage.type: s3
+    asserts:
+      - failedTemplate: {errorMessage: S3 expects a pre-applied root and requires bootstrap.enabled=false and no storage.existingClaim}
+  - it: requires a root and region for S3
+    template: templates/deployment.yaml
+    set:
+      storage.type: s3
+      bootstrap.enabled: false
+      auth.existingSecret: cloud-token
+    asserts:
+      - failedTemplate: {errorMessage: storage.s3.uri and storage.s3.region are required for S3}
+  - it: rejects an insecure S3 endpoint without explicit lab opt-in
+    template: templates/deployment.yaml
+    values: [../ci/s3-values.yaml]
+    set:
+      storage.s3.allowHttp: false
+    asserts:
+      - failedTemplate: {errorMessage: storage.s3.allowHttp is required for an HTTP S3 endpoint}
+  - it: blocks chart-managed auth variables in extraEnv
+    template: templates/deployment.yaml
+    set:
+      extraEnv:
+        - name: OMNIGRAPH_SERVER_BEARER_TOKENS_JSON
+          value: invalid
+    asserts:
+      - failedTemplate: {errorMessage: extraEnv cannot override chart-managed OMNIGRAPH_SERVER_BEARER_TOKENS_JSON}

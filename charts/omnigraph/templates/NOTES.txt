@@ -1,0 +1,62 @@
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+1. Access
+
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "omnigraph.fullname" . }} 8080:{{ .Values.service.port }}
+   curl --fail http://127.0.0.1:8080/readyz
+   Send Omnigraph-Http-Api: 0.14 and a bearer token on graph requests.
+
+2. Service
+
+   HTTP listener: {{ .Values.containerPorts.http }}
+   Service port: {{ .Values.service.port }} ({{ .Values.service.type }})
+   Health: /healthz. Readiness: /readyz.
+
+3. Credentials
+
+   Secret: {{ include "omnigraph.authSecret" . }}
+   Key: {{ .Values.auth.secretKey }}
+   Read the JSON actor-to-token mapping through your approved secret access.
+   Keep bearer tokens out of chart values, command logs, and shell history.
+   Reload the workload after changing the referenced Secret.
+
+4. Networking
+
+   Use the Service DNS name for in-cluster clients and trusted TLS for external clients.
+   Preserve the HTTP API and Authorization headers through proxies.
+   Configure NetworkPolicy for the chosen source namespaces or ingress controller.
+
+5. Operations
+
+   Storage: {{ .Values.storage.type }}
+{{- if eq .Values.storage.type "local" }}
+   Claim: {{ include "omnigraph.pvcName" . }}
+   Keep the cluster at {{ include "omnigraph.clusterRoot" . }} across restarts.
+{{- else }}
+   S3 root: {{ include "omnigraph.clusterRoot" . }}
+   Apply the bundle to the root before installing the chart.
+{{- end }}
+   Use the authenticated server target for intentional schema and policy changes.
+   Quiesce writers before backing up the complete storage root.
+
+6. Security Reminders
+
+   The upstream server requires one writer per root. Keep one release per root.
+   Keep the termination grace period longer than the process shutdown budget.
+   Review Cedar policy grants before creating new actors or exposing the API.
+
+7. Troubleshooting
+
+   kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "omnigraph.fullname" . }}
+   kubectl -n {{ .Release.Namespace }} logs deployment/{{ include "omnigraph.fullname" . }} -c omnigraph
+{{- if .Values.bootstrap.enabled }}
+   kubectl -n {{ .Release.Namespace }} logs deployment/{{ include "omnigraph.fullname" . }} -c bootstrap
+{{- end }}
+   A successful readiness probe can describe an applied empty inventory.
+   Check storage ownership and applied policy before retrying an uncertain write.
+
+8. Documentation
+
+   Chart: https://helmforge.dev/docs/charts/omnigraph
+   Upstream: https://www.omnigraph.dev/docs
+
+Happy Helmforging :)

@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: fixture-s3
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: fixture-omnigraph
+  AWS_SECRET_ACCESS_KEY: fixture-only-s3-password
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: omnigraph-ci-auth
+type: Opaque
+stringData:
+  bearer-tokens.json: '{"act-admin":"fixture-only-omnigraph-bearer-token"}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: omnigraph-ci-s3-bundle
+data:
+  cluster.yaml: |
+    version: 1
+    graphs:
+      evidence:
+        schema: evidence.pg
+    policies:
+      operator:
+        file: cluster.policy.yaml
+        applies_to: [cluster]
+      evidence:
+        file: graph.policy.yaml
+        applies_to: [evidence]
+  evidence.pg: |
+    node Evidence {
+      slug: String @key
+      title: String
+    }
+  cluster.policy.yaml: |
+    version: 1
+    groups:
+      operators: [act-admin]
+    rules:
+      - id: cluster-operator
+        allow:
+          actors: {group: operators}
+          actions: [config_manage]
+      - id: graph-inventory
+        allow:
+          actors: {group: operators}
+          actions: [graph_list]
+  graph.policy.yaml: |
+    version: 1
+    groups:
+      operators: [act-admin]
+    rules:
+      - id: data-operator
+        allow:
+          actors: {group: operators}
+          actions: [read, change]
+          branch_scope: any
+      - id: graph-schema
+        allow:
+          actors: {group: operators}
+          actions: [schema_apply]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fixture-s3
+spec:
+  selector: {app: fixture-s3}
+  ports: [{name: s3, port: 8333, targetPort: s3}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-s3
+  labels: {helmforge.dev/runtime-fixture: 'true'}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: fixture-s3}
+  template:
+    metadata:
+      labels: {app: fixture-s3, helmforge.dev/runtime-fixture: 'true'}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: s3
+          image: chrislusf/seaweedfs:4.46@sha256:08d516132314207d10c8e37cbffc1f32b147d870169688734cc61c6231625b62
+          command: [weed, mini, '-dir=/data', '-bucket=omnigraph']
+          envFrom:
+            - secretRef: {name: fixture-s3}
+          ports: [{name: s3, containerPort: 8333}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 1Gi}
+          readinessProbe:
+            tcpSocket: {port: s3}
+            periodSeconds: 3
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, emptyDir: {sizeLimit: 1Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 256Mi}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: omnigraph-ci-s3-bootstrap
+  labels: {helmforge.dev/runtime-fixture: 'true'}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 140
+  template:
+    metadata:
+      labels: {helmforge.dev/runtime-fixture: 'true'}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: bootstrap
+          image: modernrelay/omnigraph-server:v0.18.0@sha256:720b1e15fd5f62c2c584b3b8609bf39dc9c1b840fda77a3709e34c465070d4bf
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              ready=false
+              for attempt in $(seq 1 40); do
+                if curl -sS -o /dev/null http://fixture-s3:8333/; then
+                  ready=true
+                  break
+                fi
+                sleep 2
+              done
+              test "$ready" = true
+              bundle=$(mktemp -d)
+              cp -RL /bootstrap/* "$bundle/"
+              omnigraph cluster validate --config "$bundle"
+              omnigraph cluster apply --target s3://omnigraph/ci-cluster --config "$bundle" --as act-admin --json
+          envFrom:
+            - secretRef: {name: fixture-s3}
+          env:
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_ENDPOINT_URL_S3, value: 'http://fixture-s3:8333'}
+            - {name: AWS_S3_FORCE_PATH_STYLE, value: "true"}
+            - {name: AWS_ALLOW_HTTP, value: "true"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: bundle, mountPath: /bootstrap, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: bundle
+          configMap: {name: omnigraph-ci-s3-bundle}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
