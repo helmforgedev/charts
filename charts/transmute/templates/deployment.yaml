@@ -5,6 +5,7 @@ metadata:
   name: {{ include "transmute.fullname" . }}
   labels:
     {{- include "transmute.labels" . | nindent 4 }}
+  {{- include "transmute.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
@@ -24,6 +25,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}

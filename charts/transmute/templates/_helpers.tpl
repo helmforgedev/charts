@@ -63,3 +63,12 @@ HTTPRoute name helper
 {{- printf "%s-%d" (include "transmute.fullname" .root | trunc 55 | trimSuffix "-") .index | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 {{- end -}}
+
+{{- define "transmute.renderAnnotations" -}}
+{{- $specific := default dict .specific -}}
+{{- $annotations := mergeOverwrite (deepCopy (default dict .root.Values.commonAnnotations)) $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end }}

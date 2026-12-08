@@ -171,7 +171,9 @@ Also note that `replicaCount` now must be `1`, `persistence.enabled` must be
 | --- | --- | --- |
 | `replicaCount` | Supported pod count; fixed to one | `1` |
 | `image.repository` | Official Transmute image | `ghcr.io/transmute-app/transmute` |
-| `image.tag` | Pinned image tag | `v2.1.1` |
+| `image.tag` | Pinned image tag | `v2.2.1` |
+| `commonAnnotations` | Annotations for chart-owned resources | `{}` |
+| `enableServiceLinks` | Inject legacy Service environment variables | `false` |
 | `image.pullPolicy` | Pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Registry pull Secrets | `[]` |
 | `nameOverride` / `fullnameOverride` | Resource name overrides | `""` |
@@ -213,6 +215,18 @@ Also note that `replicaCount` now must be `1`, `persistence.enabled` must be
 | `topologySpreadConstraints` | Topology spread configuration | `[]` |
 | `priorityClassName` | Pod priority class | `""` |
 | `terminationGracePeriodSeconds` | Graceful shutdown window | `30` |
+
+## Upgrading to Transmute v2.2.1
+
+[v2.2.0](https://github.com/transmute-app/transmute/releases/tag/v2.2.0)
+restricts remote media imports to public addresses. Review workflows that
+previously depended on importing media from private endpoints. The same
+release updates bundled converters.
+[v2.2.1](https://github.com/transmute-app/transmute/releases/tag/v2.2.1)
+restores YouTube imports and surfaces downloader errors in the UI.
+
+Set `enableServiceLinks: true` if custom containers or scripts need legacy
+Kubernetes Service environment variables.
 
 ## Security Scan: `transmute`
 
