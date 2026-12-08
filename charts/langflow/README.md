@@ -1,12 +1,21 @@
 # Langflow Helm Chart
 
 Langflow is a visual builder for AI workflows, RAG applications, agents, and integrations with model providers and vector databases.
-This HelmForge chart deploys the official `docker.io/langflowai/langflow:1.13.3` image with persistent local state by default and explicit
+This HelmForge chart deploys the official `docker.io/langflowai/langflow:1.13.5` image with persistent local state by default and explicit
 production paths for secret management, PostgreSQL-compatible databases, ingress, Gateway API, and horizontal scaling.
 
 Langflow 1.12 adds authorization changes, database migrations and curated default
 component bundles. Advanced runtime settings can be supplied through `app.env` or
 `app.envFrom`. Review the migration notes below before upgrading existing data.
+
+Langflow [1.13.4](https://github.com/langflow-ai/langflow/releases/tag/v1.13.4)
+and [1.13.5](https://github.com/langflow-ai/langflow/releases/tag/v1.13.5)
+tighten application authentication, component and import policies, and restore
+the packaged PostgreSQL driver. Verify persisted flows, credentials, and any
+project MCP authentication settings in staging before upgrading.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 
 The chart generates a URL-safe Fernet encryption key and initial superuser password on first install when `auth.existingSecret` and inline
 credentials are empty. These values are reused on upgrades. Runtime probes use Langflow's `/health_check` endpoint so a pod is not marked ready
@@ -158,10 +167,7 @@ app:
 
 | Framework | Score |
 |---|---|
-| Overall | **75.76%** |
-| MITRE | **100.00%** |
-| NSA | **65.00%** |
-| SOC2 | **80.00%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
 > Security posture acceptable.
 
