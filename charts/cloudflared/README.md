@@ -188,14 +188,17 @@ topologySpreadConstraints:
 
 ## Upgrade Notes
 
-Cloudflared 2026.11.2 retains the existing quick-tunnel and managed-token
-contracts. It fixes WebSocket data buffering for messages larger than the caller buffer,
-disables container auto-updates via NO_AUTOUPDATE, fixes HTTP/2 stream regression,
-and enhances ingress matrix-parameter normalization.
-
-Review the
-[official 2026.11.2 release](https://github.com/cloudflare/cloudflared/releases/tag/2026.11.2)
+Cloudflared 2026.12.0 refreshes tunnel bootstrap metadata before
+reconnecting after account region changes over QUIC. It also adds tunnel
+rate-limit handling and bootstrap metrics. The existing quick-tunnel and
+managed-token values continue to apply. Review the
+[official release](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0)
+and [upstream changes](https://github.com/cloudflare/cloudflared/compare/2026.11.2...2026.12.0)
 before production rollout.
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` if sidecars depend on injected Service environment
+variables.
 
 For chart upgrades, pin the target version and preserve tunnel mode, Secret name
 and key, replica count, disruption budget, metrics port, and transport options.
@@ -219,9 +222,11 @@ port 2000 does not prove that a public hostname reaches its origin.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.88%** |
+| MITRE + NSA + SOC2 | **87.878784%** |
 
-Security posture acceptable. Verified with Kubescape 4.0.14 against rendered default manifests.
+> Security posture acceptable.
+
+Kubescape 4.0.9 scanned the rendered default manifests with the default CI values.
 
 Local details:
 
