@@ -29,7 +29,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/library/mariadb:13.0.2"
+          value: "docker.io/library/mariadb:13.1.2"
 
   - it: should always have 1 replica
     template: templates/statefulset-source.yaml
@@ -46,6 +46,30 @@ tests:
           value:
             name: mariadb
             containerPort: 3306
+
+  - it: keeps a legacy Service port when listener and Service-link values are missing
+    template: templates/statefulset-source.yaml
+    set:
+      service.port: 3308
+      containerPorts: null
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 3308
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: supports a listener that differs from the client Service port
+    template: templates/statefulset-source.yaml
+    set:
+      service.port: 3308
+      containerPorts.mariadb: 3307
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 3307
 
   - it: should set security context
     template: templates/statefulset-source.yaml

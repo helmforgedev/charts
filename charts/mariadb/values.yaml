@@ -20,6 +20,9 @@ commonLabels: {}
 # -- Annotations added to every chart-owned top-level Kubernetes resource
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods.
+enableServiceLinks: false
+
 # -- Kubernetes cluster domain
 clusterDomain: cluster.local
 
@@ -31,7 +34,7 @@ image:
   # -- MariaDB image repository
   repository: docker.io/library/mariadb
   # -- MariaDB image tag
-  tag: "13.0.2"
+  tag: "13.1.2"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -229,6 +232,10 @@ replication:
 # Service
 # =============================================================================
 
+containerPorts:
+  # -- MariaDB TCP listener. Null preserves the legacy service.port behavior.
+  mariadb: null
+
 service:
   # -- Service type for MariaDB client access
   type: ClusterIP
@@ -332,7 +339,7 @@ backup:
       pullPolicy: IfNotPresent
     mariadb:
       repository: docker.io/library/mariadb
-      tag: "13.0.2"
+      tag: "13.1.2"
       pullPolicy: IfNotPresent
   s3:
     # -- S3-compatible endpoint URL, for example: https://s3.amazonaws.com or https://minio.example.com

@@ -26,6 +26,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       {{- include "mariadb.podSpecCommon" . | nindent 6 }}
       {{- include "mariadb.affinity" (dict "root" . "instance" .Values.replication.source) | nindent 6 }}
       {{- include "mariadb.tolerations" (dict "root" . "instance" .Values.replication.source) | nindent 6 }}
@@ -60,7 +61,7 @@ spec:
               exec docker-entrypoint.sh mariadbd
           ports:
             - name: mariadb
-              containerPort: {{ .Values.service.port }}
+              containerPort: {{ include "mariadb.listenerPort" . }}
           env:
             - name: MARIADB_ROOT_PASSWORD
               valueFrom:

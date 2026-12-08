@@ -116,7 +116,7 @@ upgrade impact, rollback, validation and failure recovery.
 |-----|---------|-------------|
 | `architecture` | `standalone` | Deployment mode: standalone or replication |
 | `image.repository` | `mariadb` | MariaDB image |
-| `image.tag` | `13.0.2` | MariaDB version |
+| `image.tag` | `13.1.2` | MariaDB version |
 | `auth.rootPassword` | `""` | Root password (auto-generated if empty) |
 | `auth.database` | `app` | Application database |
 | `auth.username` | `app` | Application user |
@@ -164,14 +164,31 @@ upgrade impact, rollback, validation and failure recovery.
 | `externalSecrets.secretStoreRef.kind` | `SecretStore` | SecretStore kind |
 | `externalSecrets.data` | `[]` | Remote key mappings |
 
-## Dual-Stack Services
+## Upgrade to MariaDB 13.1.2
 
-MariaDB 13.0.2 is the stable GA release of the 13.0 rolling line. It adds
+MariaDB 13.1.2 is a stable GA release in the same rolling track as 13.0.2.
+Review the [upstream 13.1.2 release notes](https://mariadb.com/docs/release-notes/community-server/13.1/13.1.2)
+before upgrading. The `utf8` alias now defaults to `utf8mb4`, and dumps omit
+generated-column values so MariaDB can recompute them when loading the schema.
+Verify character set choices, persistent replica startup, and a backup restore
+in staging. Keep the existing credentials and storage available for rollback.
+
+Kubernetes Service environment variables are disabled by default. Use
+Service DNS or set `enableServiceLinks: true` for legacy custom containers.
+
+`containerPorts.mariadb` configures the database listener and headless
+Service port. When unset, it inherits `service.port` for compatibility.
+To separate them, set `service.port` for clients of the cluster Service
+and `containerPorts.mariadb` for direct pod connections.
+
+The previous MariaDB 13.0.2 release added
 atomic `CREATE OR REPLACE TABLE`, single-table `UPDATE ... RETURNING`, InnoDB
-log archiving and new routine types. Back up databases and validate startup,
-replication, application compatibility and restore behavior before this major
-upgrade. `mariadb-backup` does not support the new log-archive format while
-`innodb_log_archive=ON`.
+log archiving and new routine types. When crossing from an earlier major into
+MariaDB 13.0.2, back up databases and validate startup, replication, application
+compatibility and restores. `mariadb-backup` does not support the new log-archive
+format while `innodb_log_archive=ON`.
+
+## Dual-Stack Services
 
 All 6 Service objects (client, metrics, source, source-metrics, replicas, replicas-metrics)
 carry the same `ipFamilyPolicy` and `ipFamilies` settings.
@@ -293,7 +310,8 @@ kubectl get events --sort-by=.lastTimestamp
   running before enabling `requireRunningReplication`.
 - If the metrics sidecar cannot connect, verify the password Secret and keep
   `tls.client.enabled` aligned with the server TLS configuration.
-- If a `NetworkPolicy` is enabled, allow application traffic on `service.port`.
+- If a `NetworkPolicy` is enabled, allow application traffic on the listener
+  port `containerPorts.mariadb`, which defaults to `service.port` when unset.
   Metrics scraping requires both `metrics.enabled: true` and
   `networkPolicy.metrics.enabled: true`; configure
   `networkPolicy.metrics.extraFrom` with the permitted scraper sources.

@@ -186,7 +186,7 @@ app.kubernetes.io/role: {{ .role }}
 {{- end -}}
 
 {{- define "mariadb.probeCommandString" -}}
-mariadb-admin ping -h 127.0.0.1 -P {{ .Values.service.port }} -uroot --password="${MARIADB_ROOT_PASSWORD}"
+mariadb-admin ping -h 127.0.0.1 -P {{ include "mariadb.listenerPort" . }} -uroot --password="${MARIADB_ROOT_PASSWORD}"
 {{- end -}}
 
 {{- define "mariadb.replicaProbeCommandString" -}}
@@ -195,7 +195,7 @@ mariadb-admin ping --socket=/run/mysqld/mysqld.sock -uroot --password="${MARIADB
 
 {{- define "mariadb.sourceReadinessCommandString" -}}
 {{- if and (eq .Values.architecture "replication") .Values.replication.source.probes.requireWritable -}}
-mariadb -h 127.0.0.1 -P {{ .Values.service.port }} -uroot --password="${MARIADB_ROOT_PASSWORD}" -Nse "SELECT IF(CAST(@@global.read_only AS CHAR) IN ('OFF', '0'), 1, 0)" | grep -qx 1
+mariadb -h 127.0.0.1 -P {{ include "mariadb.listenerPort" . }} -uroot --password="${MARIADB_ROOT_PASSWORD}" -Nse "SELECT IF(CAST(@@global.read_only AS CHAR) IN ('OFF', '0'), 1, 0)" | grep -qx 1
 {{- else -}}
 {{ include "mariadb.probeCommandString" . }}
 {{- end -}}
@@ -239,7 +239,7 @@ test -f /tmp/helmforge-replication-started && mariadb --socket=/run/mysqld/mysql
       user=root
       password=${MARIADB_ROOT_PASSWORD}
       host=127.0.0.1
-      port={{ .Values.service.port }}
+      port={{ include "mariadb.listenerPort" . }}
       {{- if include "mariadb.tlsClientEnabled" . }}
       ssl-ca=/tls/{{ .Values.tls.caFilename }}
       {{- end }}
@@ -494,10 +494,15 @@ persistentVolumeClaimRetentionPolicy:
 {{- end }}
 {{- end -}}
 
+{{- define "mariadb.listenerPort" -}}
+{{- $containerPorts := default (dict) .Values.containerPorts -}}
+{{- default .Values.service.port (get $containerPorts "mariadb") -}}
+{{- end -}}
+
 {{- define "mariadb.configMapData" -}}
 my.cnf: |
   [mysqld]
-  port = {{ .Values.service.port }}
+  port = {{ include "mariadb.listenerPort" . }}
   bind-address = 0.0.0.0
   skip-name-resolve = ON
   {{- if .Values.tls.enabled }}
