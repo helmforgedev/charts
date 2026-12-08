@@ -15,11 +15,21 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-postgresql-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export PGPASSWORD="${DB_PASSWORD}"
+    stream="${archive%.gz}.fifo"
+    mkfifo "${stream}"
+    trap 'rm -f "${stream}"' EXIT
+    gzip -c < "${stream}" > "${archive}" &
+    gzip_pid=$!
+    dump_failed=false
     pg_dump ${PG_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --username="${DB_USERNAME}" \
-      --dbname="${DB_NAME}" | gzip -c > "${archive}"
+      --dbname="${DB_NAME}" > "${stream}" || dump_failed=true
+    if ! wait "${gzip_pid}" || [ "${dump_failed}" = true ]; then
+      rm -f "${archive}"
+      exit 1
+    fi
     printf "%s" "${archive}" > /backup/out/backup-file
   upload-backup.sh: |
     #!/bin/sh
