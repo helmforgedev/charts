@@ -4,7 +4,7 @@
 **Requester:** Aidas-dev
 **Upstream:** [gnzsnz/ib-gateway-docker](https://github.com/gnzsnz/ib-gateway-docker)
 **Research date:** 2026-10-12
-**Last verified:** 2026-10-27
+**Last verified:** 2026-12-08
 
 ## Product and runtime
 
@@ -21,10 +21,10 @@ provide safe high availability.
 
 ## Upstream version and supply chain
 
-- Selected channel: `10.52`.
-- Image: `ghcr.io/gnzsnz/ib-gateway:10.52`, always selected by the immutable
+- Selected channel: `10.53` from the upstream latest release track.
+- Image: `ghcr.io/gnzsnz/ib-gateway:10.53`, always selected by the immutable
   digest below rather than the mutable channel tag alone.
-- Manifest index: `sha256:b72591b3b0965d4d29cec25163ff8d5f08e6b549c2fe0ce84944b4d173c9b652`.
+- Manifest index: `sha256:88c0ea5289518544f50b46af5f121f9d438c0af2d62572b9fc79c2a4f489512b`.
 - Platforms: linux/amd64 and linux/arm64.
 - `make image-verify` and a direct manifest inspection passed for both platforms.
 - The repository is MIT licensed, but the image contains proprietary IB

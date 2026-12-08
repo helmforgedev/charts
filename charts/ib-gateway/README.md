@@ -55,9 +55,14 @@ endorsed by Interactive Brokers.
 
 ## Image provenance
 
-The default image is `ghcr.io/gnzsnz/ib-gateway:10.52`, pinned to manifest
-digest `sha256:b72591b3b0965d4d29cec25163ff8d5f08e6b549c2fe0ce84944b4d173c9b652`.
-The Linux amd64 and arm64 manifests were verified on 2026-11-19.
+The default image is `ghcr.io/gnzsnz/ib-gateway:10.53`, pinned to the
+[10.53.1b latest-channel build](https://github.com/gnzsnz/ib-gateway-docker/releases/tag/v10.53.1b-latest)
+at digest `sha256:88c0ea5289518544f50b46af5f121f9d438c0af2d62572b9fc79c2a4f489512b`.
+The `10.53.1b` image tag resolves to the same index, which includes Linux amd64
+and arm64.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 
 ## Credentials and External Secrets
 
@@ -114,7 +119,7 @@ uses `minAvailable: 1`; it does not make the workload highly available.
 
 | Value | Default | Purpose |
 | --- | --- | --- |
-| `image.tag` | `10.52` | Release channel paired with an immutable digest |
+| `image.tag` | `10.53` | Release channel paired with an immutable digest |
 | `replicaCount` | `1` | Enforced singleton session owner |
 | `gateway.tradingMode` | `paper` | `paper`, `live`, or `both` |
 | `gateway.readOnlyApi` | `true` | Disable order-changing API calls |
@@ -155,23 +160,13 @@ If readiness remains false, look for two-factor timeouts, competing sessions,
 or a missing internal 4001/4002 listener. A listening 4003/4004 proxy alone does
 not prove that authentication completed.
 
-## Security scan
-
-Security scan results use the same Kubescape policy set as HelmForge CI.
-
-Security Scan: ib-gateway
+## Security Scan: `ib-gateway`
 
 | Framework | Score |
-| --- | ---: |
-| MITRE | **100.00%** |
-| NSA | **95.00%** |
-| SOC 2 | **100.00%** |
-| Aggregate resource score | **96.97%** |
+|---|---|
+| MITRE + NSA + SOC2 | **96.969696%** |
 
-Kubescape reported no critical, high, or medium-severity failures. The remaining
-low finding is the writable root filesystem required by the upstream desktop
-runtime; non-root execution, dropped capabilities, seccomp, and disabled
-privilege escalation remain enforced.
+> Security posture acceptable.
 
 ## Limitations
 
