@@ -80,10 +80,20 @@ try {
   console.log(`Qdrant 1.20.3: vector write/query/delete passed; ${pods.length} pod(s); authenticated=${Boolean(writeKey)}; distributed=${distributed}`);
 } finally {
   if (created) await request('DELETE', `/collections/${collection}`).catch(() => {});
-  if (forward.exitCode === null) {
+  if (forward.exitCode === null && forward.signalCode === null) {
     if (process.platform === 'win32') {
       // Package-manager shims may start a child kubectl; close the entire owned tree.
-      execFileSync('taskkill', ['/PID', String(forward.pid), '/T', '/F'], {stdio:'ignore'});
+      try {
+        execFileSync('taskkill', ['/PID', String(forward.pid), '/T', '/F'], {stdio:'ignore'});
+      } catch (error) {
+        // Closing the forward can race normal kubectl exit.
+        try {
+          process.kill(forward.pid, 0);
+          throw error;
+        } catch (probeError) {
+          if (probeError.code !== 'ESRCH') throw probeError;
+        }
+      }
     } else {
       forward.kill();
     }
