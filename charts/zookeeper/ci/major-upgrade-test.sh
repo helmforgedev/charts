@@ -50,7 +50,7 @@ kube exec "$source_pod" -- bash -ec 'printf srvr | nc -w 5 127.0.0.1 2181' |
   grep -F "Zookeeper version: $previous_app"
 zk "$source_pod" create "$probe" "$payload" | grep -F "Created $probe"
 
-chart upgrade "$release" "$chart_dir" --reuse-values \
+chart upgrade "$release" "$chart_dir" --reset-then-reuse-values \
   --set-string "image.tag=$current_app" --wait --timeout 5m
 
 for ordinal in 0 1 2; do
