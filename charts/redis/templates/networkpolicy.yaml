@@ -28,6 +28,11 @@ spec:
             matchLabels:
               {{- include "redis.selectorLabels" . | nindent 14 }}
               app.kubernetes.io/component: sentinel
+        {{- else if include "redis.isCluster" . }}
+        - podSelector:
+            matchLabels:
+              {{- include "redis.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: redis-cluster-init
         {{- end }}
         {{- if .Values.networkPolicy.ingress.allowSameNamespace }}
         - podSelector: {}
@@ -38,10 +43,16 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.containerPorts.redis }}
-        {{- if include "redis.isCluster" . }}
+    {{- if include "redis.isCluster" . }}
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "redis.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: redis
+      ports:
         - protocol: TCP
           port: {{ .Values.containerPorts.clusterBus }}
-        {{- end }}
+    {{- end }}
     {{- if and .Values.metrics.enabled .Values.networkPolicy.metrics.enabled (or .Values.networkPolicy.metrics.allowSameNamespace (gt (len .Values.networkPolicy.metrics.extraFrom) 0)) }}
     - from:
         {{- if .Values.networkPolicy.metrics.allowSameNamespace }}

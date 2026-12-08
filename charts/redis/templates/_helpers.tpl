@@ -14,10 +14,16 @@ Expand the name of the chart.
 {{- if and (eq .Values.architecture "cluster") (eq (int .Values.containerPorts.redis) (int .Values.containerPorts.clusterBus)) -}}
 {{- fail "containerPorts.clusterBus must differ from containerPorts.redis in cluster mode" -}}
 {{- end -}}
+{{- if and (eq .Values.architecture "cluster") (not (or .Values.tls.enabled .Values.networkPolicy.enabled)) -}}
+{{- fail "Redis Cluster requires tls.enabled=true or networkPolicy.enabled=true with an enforcing CNI" -}}
+{{- end -}}
+{{- if and (eq .Values.architecture "cluster") .Values.metrics.enabled (eq (int .Values.containerPorts.clusterBus) (int .Values.containerPorts.metrics)) -}}
+{{- fail "containerPorts.metrics must differ from containerPorts.clusterBus in cluster mode" -}}
+{{- end -}}
 {{- if and .Values.metrics.enabled (eq (int .Values.containerPorts.redis) (int .Values.containerPorts.metrics)) -}}
 {{- fail "containerPorts.metrics must differ from containerPorts.redis when metrics are enabled" -}}
 {{- end -}}
-{{- if regexMatch `(?m)^\s*(port|tls-port|cluster-port|cluster-announce-port|cluster-announce-tls-port|cluster-announce-bus-port|bind|protected-mode)\s+` .Values.config.redis -}}
+{{- if regexMatch `(?mi)^\s*(port|tls-port|tls-cluster|cluster-port|cluster-bus-port-protected-mode|cluster-announce-port|cluster-announce-tls-port|cluster-announce-bus-port|bind|protected-mode)\s+` .Values.config.redis -}}
 {{- fail "config.redis cannot override chart-managed listener, cluster announcement, bind, or protected-mode directives" -}}
 {{- end -}}
 {{- if regexMatch `(?m)^\s*(port|tls-port|sentinel announce-port|sentinel monitor)\s+` .Values.config.sentinel -}}

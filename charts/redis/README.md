@@ -388,6 +388,17 @@ before upgrading. Confirm TLS connectivity and replication or Cluster
 health after the rollout where those features are enabled. Keep the
 pre-upgrade backup for rollback before enabling new 8.12 data features.
 
+Redis 8.12 requires an authenticated or network-isolated Cluster bus. Enable
+`tls.enabled` with certificates trusted by a dedicated cluster CA whenever
+possible. To retain plaintext in an existing Cluster, enable
+`networkPolicy.enabled` before upgrading and confirm your CNI enforces
+Kubernetes NetworkPolicy. The chart then allows the bus listener only from
+Redis pods of the same release. Client peers retain their access to the client
+listener according to the configured client ingress rules. Keep the namespace
+restricted to trusted workloads and verify that other policies do not permit
+additional bus access. Standalone, replication, and Sentinel do not use the
+Cluster bus.
+
 Set `enableServiceLinks: true` if custom containers or scripts rely on
 legacy Kubernetes Service environment variables.
 
