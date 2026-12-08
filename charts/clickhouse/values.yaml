@@ -25,6 +25,13 @@ commonLabels: {}
 # -- Extra annotations applied to mutable resource metadata (not pod or PVC templates)
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables for legacy workloads.
+enableServiceLinks: false
+
+# -- ClickHouse HTTP, TCP, interserver, and metrics listener overrides.
+# Omitted keys inherit their matching service.ports value for compatibility.
+containerPorts: {}
+
 # -- Deployment mode: standalone | replicated
 architecture: standalone
 
@@ -106,7 +113,7 @@ image:
   # -- Official ClickHouse image repository
   repository: docker.io/clickhouse/clickhouse-server
   # -- Official full-version tag
-  tag: "26.10.11"
+  tag: "26.11.13"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -144,7 +151,7 @@ service:
     http: 8123
     # -- Native TCP port
     tcp: 9000
-    # -- Interserver HTTP port
+    # -- Legacy interserver listener default when containerPorts.interserver is omitted.
     interserver: 9009
     # -- Prometheus metrics port
     metrics: 9363

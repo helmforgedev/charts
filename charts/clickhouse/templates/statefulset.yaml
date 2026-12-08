@@ -1,4 +1,5 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- $listenerPorts := include "clickhouse.listenerPorts" . | fromYaml -}}
 {{- if include "clickhouse.isStandalone" . }}
 apiVersion: apps/v1
 kind: StatefulSet
@@ -31,6 +32,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "clickhouse.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
@@ -72,17 +74,17 @@ spec:
           {{- end }}
           ports:
             - name: http
-              containerPort: {{ .Values.service.ports.http }}
+              containerPort: {{ $listenerPorts.http }}
               protocol: TCP
             - name: tcp
-              containerPort: {{ .Values.service.ports.tcp }}
+              containerPort: {{ $listenerPorts.tcp }}
               protocol: TCP
             - name: interserver
-              containerPort: {{ .Values.service.ports.interserver }}
+              containerPort: {{ $listenerPorts.interserver }}
               protocol: TCP
             {{- if .Values.metrics.enabled }}
             - name: metrics
-              containerPort: {{ .Values.service.ports.metrics }}
+              containerPort: {{ $listenerPorts.metrics }}
               protocol: TCP
             {{- end }}
           startupProbe:

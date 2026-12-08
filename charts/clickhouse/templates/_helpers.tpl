@@ -217,12 +217,17 @@ app.kubernetes.io/component: clickhouse
 {{- end -}}
 {{- end -}}
 
+{{- define "clickhouse.listenerPorts" -}}
+{{- toYaml (merge (deepCopy (.Values.containerPorts | default dict)) .Values.service.ports) -}}
+{{- end -}}
+
 {{- define "clickhouse.remoteServersXML" -}}
+{{- $listenerPorts := include "clickhouse.listenerPorts" . | fromYaml -}}
 {{- $root := . -}}
 {{- $shards := int .Values.replicated.shards -}}
 {{- $replicas := int .Values.replicated.replicasPerShard -}}
 {{- $cluster := .Values.replicated.clusterName -}}
-{{- $tcpPort := int .Values.service.ports.tcp -}}
+{{- $tcpPort := int $listenerPorts.tcp -}}
 {{- $auth := or .Values.clickhouse.password .Values.clickhouse.existingSecret .Values.externalSecrets.enabled -}}
 <remote_servers>
   <{{ $cluster }}>

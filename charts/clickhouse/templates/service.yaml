@@ -1,4 +1,5 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- $listenerPorts := include "clickhouse.listenerPorts" . | fromYaml -}}
 apiVersion: v1
 kind: Service
 metadata:
@@ -67,15 +68,15 @@ spec:
   {{- end }}
   ports:
     - name: http
-      port: {{ .Values.service.ports.http }}
+      port: {{ $listenerPorts.http }}
       targetPort: http
       protocol: TCP
     - name: tcp
-      port: {{ .Values.service.ports.tcp }}
+      port: {{ $listenerPorts.tcp }}
       targetPort: tcp
       protocol: TCP
     - name: interserver
-      port: {{ .Values.service.ports.interserver }}
+      port: {{ $listenerPorts.interserver }}
       targetPort: interserver
       protocol: TCP
   selector:

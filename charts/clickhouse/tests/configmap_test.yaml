@@ -29,3 +29,25 @@ tests:
       - matchRegex:
           path: data["helmforge.xml"]
           pattern: "<interserver_http_port>19009</interserver_http_port>"
+
+  - it: uses explicit process ports while retaining other legacy ports
+    set:
+      containerPorts.http: 18123
+      service.ports.http: 8123
+      service.ports.tcp: 19000
+    asserts:
+      - matchRegex:
+          path: data["helmforge.xml"]
+          pattern: "<http_port>18123</http_port>"
+      - matchRegex:
+          path: data["helmforge.xml"]
+          pattern: "<tcp_port>19000</tcp_port>"
+  - it: uses process TCP ports in replicated pod configuration
+    set:
+      architecture: replicated
+      containerPorts.tcp: 19000
+      service.ports.tcp: 9000
+    asserts:
+      - matchRegex:
+          path: data["helmforge.xml"]
+          pattern: "<port>19000</port>"
