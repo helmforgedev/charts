@@ -12,6 +12,9 @@ commonLabels: {}
 # -- Annotations applied to all Kubernetes objects rendered by this chart.
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods.
+enableServiceLinks: false
+
 # -- Global values passed to this chart and its dependencies.
 global: {}
 
@@ -19,7 +22,7 @@ image:
   # -- Official Memos container image repository.
   repository: docker.io/neosmemo/memos
   # -- Pinned Memos image tag. Floating tags such as latest or stable are not used by default.
-  tag: "26.11.2"
+  tag: "26.11.3"
   # -- Kubernetes image pull policy.
   pullPolicy: IfNotPresent
 
@@ -102,6 +105,9 @@ database:
 postgresql:
   # -- Enable PostgreSQL; requires database.driver=postgres and mysql.enabled=false.
   enabled: false
+  image:
+    # -- Preserve the existing PostgreSQL major for initialized databases.
+    tag: "18.7-trixie"
   # -- PostgreSQL topology. The application always connects to the writable Service.
   architecture: standalone
   # -- Application credentials are initialized and retained by the PostgreSQL subchart.
