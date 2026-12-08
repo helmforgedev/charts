@@ -44,6 +44,25 @@ helm install zookeeper oci://ghcr.io/helmforgedev/helm/zookeeper -f values.yaml
 
 Keep production replica counts odd. The chart blocks even replica counts unless `allowEvenReplicas=true` is set deliberately.
 
+## Upgrading from ZooKeeper 3.9 to 3.10
+
+[ZooKeeper 3.10.0](https://zookeeper.apache.org/doc/r3.10.0/overview/release-notes)
+raises the minimum Java version to 17, changes the default AdminServer
+behavior, and updates TLS and Prometheus support. The chart still explicitly
+controls the AdminServer through `zookeeper.adminServerEnabled`.
+
+Before upgrading an ensemble, take coordinated backups of the transaction
+logs and snapshots. Keep the same release name, namespace, replica count
+and PVC configuration. Test the upgrade against a copy of persistent data,
+verify all peers rejoin the quorum, and check client read/write, authentication,
+TLS and metrics where applicable. If you reuse existing Helm values, pass
+`--set-string image.tag=3.10.0` explicitly to select the new image.
+
+Keep the backup from before the upgrade until the rollback window closes.
+If you must restore the previous version, restore the matching pre-upgrade
+data before starting it. Set `enableServiceLinks: true` only for legacy scripts
+or sidecars that consume the Kubernetes Service environment variables.
+
 ## Upgrade notes for 3.9.6
 
 ZooKeeper 3.9.6 is an upstream bugfix and security release. It updates Netty to
@@ -281,7 +300,7 @@ The `ci/` directory covers:
 
 | Framework | Score |
 |-----------|-------|
-| MITRE + NSA + SOC2 | **84.34343%** |
+| MITRE + NSA + SOC2 | **84.34344%** |
 
 Security posture acceptable.
 
