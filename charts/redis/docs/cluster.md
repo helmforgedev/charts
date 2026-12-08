@@ -69,10 +69,29 @@ Common cases:
 | `metrics.enabled` | Exporter for monitoring |
 | `cluster.initJob.resources` | Resources for the bootstrap Job's `redis-cli` container (default `{}`, none rendered) |
 
+## Cluster bus protection
+
+Redis 8.12 requires TLS or an isolated Cluster bus. Enable `tls.enabled` with
+certificates trusted by a dedicated cluster CA for encrypted peer connections.
+If all instances use one certificate identity, set `tls.expectedPeerName` to its
+DNS name or IP address from the certificate SAN so the bootstrap Job and
+local probes can verify that identity.
+
+If the cluster must keep plaintext, enable the NetworkPolicy shown below and
+confirm that your CNI enforces it. Only the Redis pods of the same release may
+reach the bus listener through this policy. Configure client selectors using
+`networkPolicy.ingress.extraFrom` for access across namespaces. Verify that
+other NetworkPolicies and node-level firewall rules do not admit untrusted
+peers to the bus. Configure and verify protection before upgrading an existing
+Redis Cluster to 8.12.
+
 ## Example
 
 ```yaml
 architecture: cluster
+
+networkPolicy:
+  enabled: true
 
 auth:
   enabled: true

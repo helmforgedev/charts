@@ -12,6 +12,32 @@ tests:
       - failedTemplate:
           errorMessage: containerPorts.clusterBus must differ from containerPorts.redis in cluster mode
 
+  - it: should reject a Cluster bus without TLS or network isolation
+    set:
+      architecture: cluster
+    asserts:
+      - failedTemplate:
+          errorMessage: Redis Cluster requires tls.enabled=true or networkPolicy.enabled=true with an enforcing CNI
+
+  - it: should reject sharing the Cluster bus with the metrics listener
+    set:
+      architecture: cluster
+      networkPolicy.enabled: true
+      metrics.enabled: true
+      containerPorts.clusterBus: 9121
+    asserts:
+      - failedTemplate:
+          errorMessage: containerPorts.metrics must differ from containerPorts.clusterBus in cluster mode
+
+  - it: should reject a custom Cluster bus protection override
+    set:
+      architecture: cluster
+      networkPolicy.enabled: true
+      config.redis: CLUSTER-BUS-PORT-PROTECTED-MODE no
+    asserts:
+      - failedTemplate:
+          errorMessage: config.redis cannot override chart-managed listener, cluster announcement, bind, or protected-mode directives
+
   - it: should reject a metrics listener collision
     set:
       metrics.enabled: true

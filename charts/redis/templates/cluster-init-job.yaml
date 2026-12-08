@@ -18,6 +18,7 @@ spec:
         {{- include "redis.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: redis-cluster-init
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       restartPolicy: OnFailure
       serviceAccountName: {{ include "redis.serviceAccountName" . }}
       automountServiceAccountToken: false
@@ -32,21 +33,27 @@ spec:
           command: ["sh", "-ec"]
           args:
             - |
+              {{- if .Values.auth.enabled }}
+              export REDISCLI_AUTH="$REDIS_PASSWORD"
+              {{- end }}
+              redis_cli() {
+                redis-cli {{ include "redis.cliTlsArgs" . }} "$@"
+              }
               for i in $(seq 0 $(({{ .Values.cluster.nodes }} - 1))); do
-                until redis-cli -h "{{ include "redis.clusterStatefulSetName" . }}-${i}.{{ include "redis.headlessServiceFqdn" . }}" -p {{ .Values.containerPorts.redis }} {{- if .Values.auth.enabled }} -a "$REDIS_PASSWORD" {{- end }} ping; do
+                until redis_cli -h "{{ include "redis.clusterStatefulSetName" . }}-${i}.{{ include "redis.headlessServiceFqdn" . }}" -p {{ .Values.containerPorts.redis }} ping; do
                   echo "waiting for node $i"
                   sleep 5
                 done
               done
-              if redis-cli -h "{{ include "redis.clusterStatefulSetName" . }}-0.{{ include "redis.headlessServiceFqdn" . }}" -p {{ .Values.containerPorts.redis }} {{- if .Values.auth.enabled }} -a "$REDIS_PASSWORD" {{- end }} cluster info | grep -q cluster_state:ok; then
+              if redis_cli -h "{{ include "redis.clusterStatefulSetName" . }}-0.{{ include "redis.headlessServiceFqdn" . }}" -p {{ .Values.containerPorts.redis }} cluster info | grep -q cluster_state:ok; then
                 echo "cluster already initialized"
                 exit 0
               fi
-              yes yes | redis-cli --cluster create \
+              yes yes | redis_cli --cluster create \
               {{- range $i, $_ := until (.Values.cluster.nodes | int) }}
                 {{ include "redis.clusterStatefulSetName" $ }}-{{ $i }}.{{ include "redis.headlessServiceFqdn" $ }}:{{ $.Values.containerPorts.redis }} \
               {{- end }}
-              --cluster-replicas {{ .Values.cluster.replicasPerMaster }} {{- if .Values.auth.enabled }} -a "$REDIS_PASSWORD" {{- end }}
+              --cluster-replicas {{ .Values.cluster.replicasPerMaster }}
           env:
             {{- if .Values.auth.enabled }}
             - name: REDIS_PASSWORD
@@ -61,4 +68,16 @@ spec:
           {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- if .Values.tls.enabled }}
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+          {{- end }}
+      {{- if .Values.tls.enabled }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret }}
+      {{- end }}
 {{- end }}

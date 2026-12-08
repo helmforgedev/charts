@@ -26,13 +26,34 @@ tests:
             protocol: TCP
             port: 6379
 
-  - it: should allow the configured Redis Cluster bus listener
+  - it: should restrict the Cluster bus to Redis pods from this release
     set:
       architecture: cluster
       networkPolicy.enabled: true
       containerPorts.clusterBus: 16380
     asserts:
+      - equal:
+          path: spec.ingress[1].ports
+          value:
+            - protocol: TCP
+              port: 16380
+      - equal:
+          path: spec.ingress[1].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: redis
+                  app.kubernetes.io/instance: test
+                  app.kubernetes.io/component: redis
       - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: redis
+                app.kubernetes.io/instance: test
+                app.kubernetes.io/component: redis-cluster-init
+      - notContains:
           path: spec.ingress[0].ports
           content:
             protocol: TCP

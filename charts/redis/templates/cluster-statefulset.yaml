@@ -95,6 +95,11 @@ spec:
               subPath: redis-cluster.conf
             - name: data
               mountPath: /data
+            {{- if .Values.tls.enabled }}
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            {{- end }}
         {{- if .Values.metrics.enabled }}
         - name: metrics
           image: "{{ .Values.metrics.image.repository }}:{{ .Values.metrics.image.tag }}"
@@ -110,11 +115,17 @@ spec:
           {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- include "redis.metricsVolumeMounts" . | nindent 10 }}
         {{- end }}
       volumes:
         - name: config
           configMap:
             name: {{ include "redis.configMapName" . }}
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret }}
+        {{- end }}
         {{- if not .Values.cluster.persistence.enabled }}
         - name: data
           emptyDir: {}

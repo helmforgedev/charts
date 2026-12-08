@@ -295,7 +295,8 @@ Use the generic extension values when platform-specific integration is needed:
 | `architecture` | Redis topology: `standalone`, `replication`, `sentinel`, or `cluster` | `standalone` |
 | `clusterDomain` | Kubernetes cluster DNS domain used for internal service FQDNs | `cluster.local` |
 | `image.repository` | Redis image repository | `docker.io/library/redis` |
-| `image.tag` | Redis image tag | `8.10.3` |
+| `image.tag` | Redis image tag | `8.12.1` |
+| `enableServiceLinks` | Inject legacy Service environment variables | `false` |
 | `auth.enabled` | Enable password authentication | `true` |
 | `auth.password` | Inline Redis password | `""` |
 | `auth.existingSecret` | Existing Secret containing the Redis password | `""` |
@@ -379,6 +380,35 @@ See `examples/`:
 - If your cluster domain is not `cluster.local`, set `clusterDomain` before installing stateful topologies.
 - For production, verify storage, credentials, scheduling, network policy, monitoring, backup strategy, and client compatibility before exposing Redis to applications.
 
+[Redis 8.12.0](https://github.com/redis/redis/releases/tag/8.12.0) adds new
+data structures and encodings and updates Cluster migration reporting.
+[Redis 8.12.1](https://github.com/redis/redis/releases/tag/8.12.1)
+fixes TLS connection handling under concurrency. Back up persistent data
+before upgrading. Confirm TLS connectivity and replication or Cluster
+health after the rollout where those features are enabled. Keep the
+pre-upgrade backup for rollback before enabling new 8.12 data features.
+
+Redis 8.12 also verifies the certificate identity used by chart-owned
+`redis-cli` probes and bootstrap checks. Ensure the Secret certificate has
+the appropriate Subject Alternative Names. Set `tls.expectedPeerName` to a
+DNS name or IP address present in the certificate when the mounted certificate
+uses a shared identity. With the default empty value, probes verify the
+loopback address and the bootstrap Job verifies the individual peer endpoints.
+
+Redis 8.12 requires an authenticated or network-isolated Cluster bus. Enable
+`tls.enabled` with certificates trusted by a dedicated cluster CA whenever
+possible. To retain plaintext in an existing Cluster, enable
+`networkPolicy.enabled` before upgrading and confirm your CNI enforces
+Kubernetes NetworkPolicy. The chart then allows the bus listener only from
+Redis pods of the same release. Client peers retain their access to the client
+listener according to the configured client ingress rules. Keep the namespace
+restricted to trusted workloads and verify that other policies do not permit
+additional bus access. Standalone, replication, and Sentinel do not use the
+Cluster bus.
+
+Set `enableServiceLinks: true` if custom containers or scripts rely on
+legacy Kubernetes Service environment variables.
+
 Redis 8.10.3 is an upstream security release that closes an ACL transaction
 authorization gap and crash paths in TimeSeries RDB loading, RedisSearch KNN
 queries and deeply nested Vector Set JSON. Cluster nodes also warn when the
@@ -396,7 +426,7 @@ Back up data and complete a controlled rollout promptly.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **80.30303%** |
+| MITRE + NSA + SOC2 | **86.36364%** |
 
 > ✅ Security posture acceptable.
 
