@@ -71,6 +71,7 @@ The optional local database path uses the HelmForge MySQL subchart as a
 MariaDB-compatible backend. Uptime Kuma and its backup job connect to
 `mysql.service.port`, independently of the MySQL listener at `mysql.containerPorts.mysql`.
 The job uploads the database archive after both the dump and compression succeed.
+The dump omits global tablespace definitions and uses the application database account.
 
 ```yaml
 database:

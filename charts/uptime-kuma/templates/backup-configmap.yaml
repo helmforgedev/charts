@@ -30,7 +30,8 @@ data:
     gzip -c < "$stream" > "$DUMP" &
     gzip_pid=$!
     dump_failed=false
-    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" > "$stream" || dump_failed=true
+    mysqldump --no-tablespaces \
+      -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" > "$stream" || dump_failed=true
     if ! wait "$gzip_pid" || [ "$dump_failed" = true ]; then
       rm -f "$DUMP"
       exit 1
