@@ -33,7 +33,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "ghcr.io/homarr-labs/homarr:v2.14.0"
+          value: "ghcr.io/homarr-labs/homarr:v2.16.0"
 
   - it: should use Recreate strategy for SQLite
     asserts:
@@ -62,7 +62,7 @@ tests:
             enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: "postgresql.primary.* is not supported by the HelmForge PostgreSQL 2.x dependency used by this chart"
+          errorPattern: "postgresql.primary.* is not supported by the HelmForge PostgreSQL dependency used by this chart"
 
   - it: should not have initContainers for SQLite
     asserts:
@@ -87,6 +87,17 @@ tests:
       - contains:
           path: spec.template.spec.initContainers[0].securityContext.capabilities.drop
           content: ALL
+
+  - it: should use the configured bundled PostgreSQL port
+    set:
+      postgresql.enabled: true
+      postgresql.service.port: 15432
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PORT
+            value: "15432"
 
   - it: should set DB_DRIVER to better-sqlite3 by default
     asserts:

@@ -5,7 +5,7 @@
 Helm chart for deploying [Homarr](https://homarr.dev/) modern application dashboard on Kubernetes using the official
 [`ghcr.io/homarr-labs/homarr`](https://github.com/homarr-labs/homarr/pkgs/container/homarr) container image.
 
-Current application version: `v2.14.0`.
+Current application version: `v2.16.0`.
 
 ## Features
 
@@ -188,7 +188,7 @@ backup:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `ghcr.io/homarr-labs/homarr` | Container image repository |
-| `image.tag` | `"v2.14.0"` | Homarr image tag |
+| `image.tag` | `"v2.16.0"` | Homarr image tag |
 | `replicaCount` | `1` | Number of replicas |
 | `commonAnnotations` | `{}` | Annotations applied to all chart-owned resources |
 | `homarr.logLevel` | `info` | Log level |
@@ -285,11 +285,19 @@ image.
 
 ## Upgrade Notes
 
-This update aligns the chart with the default `v2.14.0` image. Review the
-[upstream v2.14.0 release](https://github.com/homarr-labs/homarr/releases/tag/v2.14.0)
-before upgrading production environments and back up `/appdata` plus any
-external database first. Homarr v2 no longer supports MySQL, so historical
-MySQL installations require the migration described below.
+Back up `/appdata` and any PostgreSQL database before upgrading to
+[v2.16.0](https://github.com/homarr-labs/homarr/releases/tag/v2.16.0).
+The Docker-linked app migration introduced in
+[v2.15.0](https://github.com/homarr-labs/homarr/releases/tag/v2.15.0) runs on
+first start with SQLite or PostgreSQL. Existing apps retain their settings.
+The bundled database chart moves from 2.2.2 to 3.0.0 and retains the
+PostgreSQL 18.7 server image and existing data layout.
+Use `postgresql.service.port` to set the bundled database port for Homarr and
+its PostgreSQL backups. The grants hook uses the current Service port during
+an upgrade. Failed PostgreSQL dumps stop the backup before S3 upload.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 
 For PostgreSQL, the chart sets `DB_DIALECT`, `DB_DRIVER`, and discrete database environment variables instead of
 rendering a full `DB_URL`; this avoids requiring URL-encoded passwords in Kubernetes Secrets.
@@ -311,7 +319,7 @@ overrides to `postgresql.standalone.*`. The chart fails fast when that legacy
 block remains with the subchart enabled so persistence settings are not silently
 ignored.
 
-Homarr v2.14.0 supports SQLite and PostgreSQL, but not MySQL. Before upgrading a
+Homarr v2.16.0 supports SQLite and PostgreSQL. Before upgrading a
 release that used the removed `mysql.*` chart values or an external MySQL
 database, follow Homarr's official
 [MySQL-to-SQLite conversion procedure](https://homarr.dev/docs/advanced/mysql-to-sqlite/).
@@ -359,9 +367,9 @@ kubectl logs -l app.kubernetes.io/name=homarr -n <namespace> --all-containers --
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **84.85%** |
+| MITRE + NSA + SOC2 | **87.878784%** |
 
-Security posture acceptable. Validated with Kubescape 4.0.13 against the rendered default manifests.
+> Security posture acceptable.
 
 <!-- @AI-METADATA
 type: chart-readme
