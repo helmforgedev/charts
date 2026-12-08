@@ -29,6 +29,9 @@ application stores state either on the `/app/data` PVC (SQLite) or in a bundled
 or external MariaDB-compatible database. Optional Ingress and HTTPRoute
 resources expose the Service. A separate CronJob can archive SQLite data or run
 `mysqldump`, then upload the result to S3-compatible storage.
+The CronJob uses a dedicated ServiceAccount by default with API token
+automounting disabled. Use `backup.serviceAccount.name` to select an existing
+account when `backup.serviceAccount.create` is false.
 
 Uptime Kuma is intentionally single-replica: horizontal scaling duplicates
 monitor execution and WebSocket state. The optional PodDisruptionBudget protects

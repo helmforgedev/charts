@@ -3,6 +3,7 @@ suite: Backup
 templates:
   - templates/backup-cronjob.yaml
   - templates/backup-configmap.yaml
+  - templates/backup-serviceaccount.yaml
 release:
   name: test
   namespace: default
@@ -89,3 +90,23 @@ tests:
           of: ConfigMap
       - exists:
           path: data["sqlite-backup.sh"]
+
+  - it: should create the ServiceAccount used with static S3 credentials
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.accessKey: key
+      backup.s3.secretKey: secret
+    asserts:
+      - isKind:
+          of: ServiceAccount
+        template: templates/backup-serviceaccount.yaml
+      - equal:
+          path: metadata.name
+          value: test-uptime-kuma-backup
+        template: templates/backup-serviceaccount.yaml
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: test-uptime-kuma-backup
+        template: templates/backup-cronjob.yaml
