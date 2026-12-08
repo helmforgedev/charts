@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/component: test
   {{- include "valkey.renderAnnotations" (dict "root" . "annotations" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 2 }}
 spec:
-  enableServiceLinks: {{ .Values.enableServiceLinks }}
+  enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
   restartPolicy: Never
   serviceAccountName: {{ include "valkey.serviceAccountName" . }}
   automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}

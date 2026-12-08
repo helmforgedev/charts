@@ -457,7 +457,7 @@ Volume claim template.
 Common pod spec fragments.
 */}}
 {{- define "valkey.podSpecCommon" -}}
-enableServiceLinks: {{ .Values.enableServiceLinks }}
+enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
 serviceAccountName: {{ include "valkey.serviceAccountName" . }}
 automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
 {{- with .Values.imagePullSecrets }}
