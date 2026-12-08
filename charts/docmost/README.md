@@ -173,6 +173,9 @@ externalSecrets:
 
 ### PostgreSQL Backup to S3
 
+The backup Job uploads the archive after both the PostgreSQL dump and gzip
+complete successfully.
+
 ```yaml
 backup:
   enabled: true
