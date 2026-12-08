@@ -40,9 +40,9 @@ helm install heimdall oci://ghcr.io/helmforgedev/helm/heimdall
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **72.73%** |
+| MITRE + NSA + SOC2 | **87.878784%** |
 
-> Security posture acceptable with operator-provided resource limits, security contexts, and network policy.
+> Security posture acceptable.
 
 ## Configuration
 
@@ -53,6 +53,18 @@ from `service.port`, which controls only the Kubernetes Service port.
 
 Use `commonAnnotations` to apply annotations to every chart-owned resource.
 Resource-specific annotations take precedence when the same key is configured.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+for a sidecar or integration that still requires Kubernetes Service environment
+variables.
+
+## Upgrade to Heimdall 2.8.5
+
+When `AUTH_ROLES_ENABLE=true`, Heimdall now applies item roles in the Categories
+and Tags dashboard modes as well as Folders. Assign roles to items that should
+remain visible and verify the dashboard with representative user accounts.
+Administrators still see all items on the Items page. See the
+[Heimdall 2.8.5 release notes](https://github.com/linuxserver/Heimdall/releases/tag/v2.8.5).
 
 ## Examples
 
