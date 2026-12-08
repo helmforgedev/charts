@@ -25,7 +25,7 @@ Valkey has been installed.
 Headless service:
 - Name: {{ include "valkey.headlessServiceName" . }}
 - DNS: {{ include "valkey.headlessServiceFqdn" . }}
-- Port: {{ .Values.service.ports.valkey }}
+- Port: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 
 {{- if include "valkey.isStandalone" . }}
 Standalone client service:
@@ -54,7 +54,7 @@ Sentinel service:
 - Port: {{ .Values.service.ports.sentinel }}
 - Master set: {{ .Values.sentinel.masterSet }}
 - Data nodes: {{ include "valkey.nodeStatefulSetName" . }} ({{ .Values.node.replicaCount }} pods)
-- Seed master: {{ include "valkey.nodePodFqdn" . }}:{{ .Values.service.ports.valkey }}
+- Seed master: {{ include "valkey.nodePodFqdn" . }}:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 {{- if lt (int .Values.node.replicaCount) 2 }}
 - WARNING: node.replicaCount is below 2; there is no data-plane HA and no replica to promote on failover
 {{- end }}
@@ -133,7 +133,7 @@ Sentinel master set name:
 
 Verify Sentinel can see the primary:
 
-  kubectl exec -n {{ .Release.Namespace }} sts/{{ include "valkey.sentinelStatefulSetName" . }} -- valkey-cli -p {{ .Values.service.ports.sentinel }}{{ if and .Values.auth.enabled .Values.auth.sentinel }} -a "$(kubectl get secret {{ include "valkey.secretName" . }} -n {{ .Release.Namespace }} -o jsonpath='{.data.{{ .Values.auth.existingSecretPasswordKey }}}' | base64 -d)"{{ end }} SENTINEL masters
+  kubectl exec -n {{ .Release.Namespace }} sts/{{ include "valkey.sentinelStatefulSetName" . }} -- valkey-cli -p {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}{{ if and .Values.auth.enabled .Values.auth.sentinel }} -a "$(kubectl get secret {{ include "valkey.secretName" . }} -n {{ .Release.Namespace }} -o jsonpath='{.data.{{ .Values.auth.existingSecretPasswordKey }}}' | base64 -d)"{{ end }} SENTINEL masters
 {{- end }}
 
 {{- if include "valkey.isCluster" . }}

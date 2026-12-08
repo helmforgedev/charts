@@ -9,6 +9,7 @@ metadata:
     app.kubernetes.io/component: test
   {{- include "valkey.renderAnnotations" (dict "root" . "annotations" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
   restartPolicy: Never
   serviceAccountName: {{ include "valkey.serviceAccountName" . }}
   automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
@@ -28,7 +29,7 @@ spec:
             addr="$(valkey-cli $VALKEY_TLS_ARGS{{- if and .Values.auth.enabled .Values.auth.sentinel }} -a "$VALKEY_PASSWORD" --no-auth-warning{{- end }} -h {{ include "valkey.sentinelServiceName" . | quote }} -p {{ .Values.service.ports.sentinel }} sentinel get-master-addr-by-name {{ .Values.sentinel.masterSet }} 2>/dev/null)"
             host="$(echo "$addr" | sed -n '1p')"
             port="$(echo "$addr" | sed -n '2p')"
-            [ -z "$port" ] && port={{ .Values.service.ports.valkey }}
+            [ -z "$port" ] && port={{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
             if [ -n "$host" ] && valkey-cli $VALKEY_TLS_ARGS -h "$host" -p "$port" $VALKEY_AUTH_ARGS ping | grep -q PONG; then
               valkey-cli $VALKEY_TLS_ARGS -h "$host" -p "$port" $VALKEY_AUTH_ARGS set helmforge:health ok | grep -q OK
               test "$(valkey-cli $VALKEY_TLS_ARGS -h "$host" -p "$port" $VALKEY_AUTH_ARGS get helmforge:health)" = "ok"

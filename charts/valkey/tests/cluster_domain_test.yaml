@@ -91,3 +91,21 @@ tests:
       - notMatchRegex:
           path: spec.template.spec.containers[0].args[0]
           pattern: "svc\\.cluster\\.local"
+
+  - it: should use legacy listener settings when containerPorts is absent
+    template: cluster-statefulset.yaml
+    set:
+      architecture: cluster
+      containerPorts: null
+      service.ports.valkey: 6382
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: valkey
+            containerPort: 6382
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: bus
+            containerPort: 16382

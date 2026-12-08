@@ -16,6 +16,7 @@ spec:
         {{- include "valkey.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: valkey-cluster-init
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       restartPolicy: OnFailure
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -33,20 +34,20 @@ spec:
           args:
             - |
               for i in $(seq 0 $(({{ .Values.cluster.nodes }} - 1))); do
-                until valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-${i}.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ .Values.service.ports.valkey }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} ping; do
+                until valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-${i}.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} ping; do
                   echo "waiting for node $i"
                   sleep 5
                 done
               done
-              if valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ .Values.service.ports.valkey }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} cluster info | grep -q cluster_state:ok; then
-                existing="{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}:{{ .Values.service.ports.valkey }}"
+              if valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} cluster info | grep -q cluster_state:ok; then
+                existing="{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}"
                 refresh_cluster_nodes() {
-                  cluster_nodes="$(valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ .Values.service.ports.valkey }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} cluster nodes)"
+                  cluster_nodes="$(valkey-cli {{ include "valkey.cliTlsArgs" . }} -h "{{ include "valkey.clusterStatefulSetName" . }}-0.{{ include "valkey.headlessServiceFqdn" . }}" -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} cluster nodes)"
                 }
                 refresh_cluster_nodes
                 node_address_exists() {
                   node_host="$1"
-                  node_endpoint="${node_host}:{{ .Values.service.ports.valkey }}"
+                  node_endpoint="${node_host}:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}"
                   printf '%s\n' "$cluster_nodes" | awk -v host="$node_host" -v endpoint="$node_endpoint" '
                     {
                       split($2, announced, ",")
@@ -65,7 +66,7 @@ spec:
                 added_nodes=0
                 for i in $(seq 0 $(({{ .Values.cluster.nodes }} - 1))); do
                   node_host="{{ include "valkey.clusterStatefulSetName" . }}-${i}.{{ include "valkey.headlessServiceFqdn" . }}"
-                  node="${node_host}:{{ .Values.service.ports.valkey }}"
+                  node="${node_host}:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}"
                   if ! node_address_exists "$node_host"; then
                     if [ "$existing_masters" -lt "$desired_masters" ]; then
                       echo "adding missing cluster master $node"
@@ -101,7 +102,7 @@ spec:
               fi
               yes yes | valkey-cli {{ include "valkey.cliTlsArgs" . }} --cluster create \
               {{- range $i, $_ := until (.Values.cluster.nodes | int) }}
-                {{ include "valkey.clusterStatefulSetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceFqdn" $ }}:{{ $.Values.service.ports.valkey }} \
+                {{ include "valkey.clusterStatefulSetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceFqdn" $ }}:{{ include "valkey.listenerPort" (dict "root" $ "name" "valkey") }} \
               {{- end }}
               --cluster-replicas {{ .Values.cluster.replicasPerMaster }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" {{- end }}
           env:

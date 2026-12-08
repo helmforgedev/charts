@@ -260,7 +260,7 @@ Use the generic extension values when platform-specific integration is needed:
 
 | Framework | Score |
 |-----------|-------|
-| MITRE + NSA + SOC2 | **83.84%** |
+| MITRE + NSA + SOC2 | **83.83839%** |
 
 Security posture acceptable.
 
@@ -313,4 +313,17 @@ See `examples/`:
 - Valkey Sentinel: <https://valkey.io/docs/latest/operate/oss_and_stack/management/sentinel/>
 - Valkey Cluster: <https://valkey.io/docs/latest/operate/oss_and_stack/management/scaling/>
 - Valkey security: <https://valkey.io/docs/latest/operate/oss_and_stack/management/security/>
-- Valkey 9.2.0 release: <https://github.com/valkey-io/valkey/releases/tag/9.2.0>
+- Valkey 9.2.1 release: <https://github.com/valkey-io/valkey/releases/tag/9.2.1>
+
+Valkey 9.2.1 restores tolerance for legacy entries in TLS CA bundles and
+fixes replication, cluster, and persistence edge cases. Test TLS clients
+and confirm replication status after the rollout.
+
+Set `containerPorts.valkey`, `containerPorts.sentinel`, or
+`containerPorts.metrics` to change a process listener independently from its
+Service port. An unset or zero listener retains the previous port mapping.
+The headless Service publishes actual listener ports for direct Pod connections.
+In Cluster mode, `containerPorts.bus` overrides the internal bus listener.
+With no custom bus port, the bus follows the Valkey listener plus 10000.
+Set `enableServiceLinks: true` only for workloads that need legacy Service
+environment variables.
