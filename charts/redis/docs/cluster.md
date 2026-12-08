@@ -73,6 +73,9 @@ Common cases:
 
 Redis 8.12 requires TLS or an isolated Cluster bus. Enable `tls.enabled` with
 certificates trusted by a dedicated cluster CA for encrypted peer connections.
+If all instances use one certificate identity, set `tls.expectedPeerName` to its
+DNS name or IP address from the certificate SAN so the bootstrap Job and
+local probes can verify that identity.
 
 If the cluster must keep plaintext, enable the NetworkPolicy shown below and
 confirm that your CNI enforces it. Only the Redis pods of the same release may

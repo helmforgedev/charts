@@ -388,6 +388,13 @@ before upgrading. Confirm TLS connectivity and replication or Cluster
 health after the rollout where those features are enabled. Keep the
 pre-upgrade backup for rollback before enabling new 8.12 data features.
 
+Redis 8.12 also verifies the certificate identity used by chart-owned
+`redis-cli` probes and bootstrap checks. Ensure the Secret certificate has
+the appropriate Subject Alternative Names. Set `tls.expectedPeerName` to a
+DNS name or IP address present in the certificate when the mounted certificate
+uses a shared identity. With the default empty value, probes verify the
+loopback address and the bootstrap Job verifies the individual peer endpoints.
+
 Redis 8.12 requires an authenticated or network-isolated Cluster bus. Enable
 `tls.enabled` with certificates trusted by a dedicated cluster CA whenever
 possible. To retain plaintext in an existing Cluster, enable

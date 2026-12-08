@@ -310,7 +310,7 @@ tls-replication yes
 
 {{- define "redis.cliTlsArgs" -}}
 {{- if .Values.tls.enabled -}}
---tls --cacert /tls/{{ .Values.tls.caFilename }} --cert /tls/{{ .Values.tls.certFilename }} --key /tls/{{ .Values.tls.keyFilename }}
+--tls --cacert /tls/{{ .Values.tls.caFilename }} --cert /tls/{{ .Values.tls.certFilename }} --key /tls/{{ .Values.tls.keyFilename }}{{- with .Values.tls.expectedPeerName }} --tls-expected-peer-name {{ . | quote }}{{- end }}
 {{- end -}}
 {{- end -}}
 
