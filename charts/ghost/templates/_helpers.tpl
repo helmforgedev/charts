@@ -143,7 +143,7 @@ app.kubernetes.io/component: server
 {{/* Database port */}}
 {{- define "ghost.dbPort" -}}
 {{- if .Values.mysql.enabled -}}
-{{- "3306" -}}
+{{- (.Values.mysql.service | default dict).port | default 3306 -}}
 {{- else -}}
 {{- .Values.database.external.port | default "3306" -}}
 {{- end -}}
