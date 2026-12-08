@@ -6,7 +6,7 @@ context="${HELMFORGE_KUBE_CONTEXT:-k3d-helmforge-tests-wsl}"
 previous_chart="${HELMFORGE_PREVIOUS_CHART_VERSION:-1.2.2}"
 previous_app="${HELMFORGE_PREVIOUS_APP_VERSION:-3.9.7}"
 current_app="${HELMFORGE_CURRENT_APP_VERSION:-3.10.0}"
-chart_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 namespace="zookeeper-major-${RANDOM}-${RANDOM}"
 release=zookeeper-migration
 
@@ -22,7 +22,7 @@ fi
 "$kubectl_bin" config get-contexts "$context" >/dev/null
 
 kube() {
-  "$kubectl_bin" --context "$context" --namespace "$namespace" "$@"
+  MSYS2_ARG_CONV_EXCL="*" "$kubectl_bin" --context "$context" --namespace "$namespace" "$@"
 }
 
 chart() {
@@ -59,9 +59,10 @@ probe=/helmforge-migration-probe
 payload=helmforge-zookeeper-3.9-migration
 kube exec "$source_pod" -- bash -ec 'printf srvr | nc -w 5 127.0.0.1 2181' |
   grep -F "Zookeeper version: $previous_app"
-zk "$source_pod" create "$probe" "$payload" | grep -F "Created $probe"
+zk "$source_pod" create "$probe" "$payload"
+zk "$source_pod" get "$probe" | tr -d '\r' | grep -Fx "$payload"
 
-chart upgrade "$release" "$chart_dir" --reset-then-reuse-values \
+chart upgrade "$release" . --reset-then-reuse-values \
   --set-string "image.tag=$current_app" --wait --timeout 5m
 
 [[ "$(claims)" == "$previous_claims" ]] || {
