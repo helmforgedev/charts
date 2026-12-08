@@ -13,13 +13,21 @@ tests:
           of: Deployment
       - equal:
           path: spec.template.spec.containers[0].image
-          value: certimate/certimate:v0.4.38
+          value: certimate/certimate:v0.4.39
       - equal:
           path: spec.strategy.type
           value: Recreate
       - matchRegex:
           path: spec.template.metadata.annotations["checksum/pod-settings"]
           pattern: "^[a-f0-9]{64}$"
+  - it: starts the application on the configured listener when app.command is empty
+    template: templates/deployment.yaml
+    set:
+      app.port: 8091
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: [./certimate, serve, --http, "0.0.0.0:8091"]
   - it: renders the default ClusterIP service
     template: templates/service.yaml
     asserts:
