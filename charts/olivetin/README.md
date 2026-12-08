@@ -118,6 +118,18 @@ See the
 
 ## Upgrade Notes
 
+Before upgrading from 3000.22.0, review the
+[3000.23.0 upgrade notes](https://docs.olivetin.app/upgrade/upgrade_notes.html).
+When `authRequireGuestsToLogin` is enabled, guest callers of action APIs
+must authenticate. Existing webhook definitions require an explicit
+`authType`. Review webhook and action permissions using your intended
+authentication settings before rollout.
+[3000.24.0](https://github.com/OliveTin/OliveTin/releases/tag/3000.24.0)
+adds interface fixes and does not require further configuration changes.
+
+Chart-owned pods use DNS discovery by default. Set `enableServiceLinks: true`
+if a custom container still requires Kubernetes Service variables.
+
 OliveTin `3000.18.0` added `dnsname` action arguments and configuration issues
 in diagnostics. OliveTin `3000.20.0` adds dashboard categories, persistent log
 filters, and support for the `PORT` environment variable. It also fixes
@@ -150,7 +162,7 @@ each deployment.
 
 | Framework          | Score   |
 | ------------------ | ------- |
-| MITRE + NSA + SOC2 | **95%** |
+| MITRE + NSA + SOC2 | **95.454544%** |
 
 Security posture: acceptable.
 

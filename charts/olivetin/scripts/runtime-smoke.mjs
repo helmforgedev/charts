@@ -4,7 +4,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const chartYaml = readFileSync(new URL('../Chart.yaml', import.meta.url), 'utf8');
-const expectedVersion = chartYaml.match(/^appVersion:\s*["']?([^"'\s]+)["']?/m)?.[1] || '3000.22.0';
+const expectedVersion = chartYaml.match(/^appVersion:\s*["']?([^"'\s]+)["']?/m)?.[1];
+assert.ok(expectedVersion, 'OliveTin appVersion must be present in Chart.yaml');
 const versionRegex = new RegExp(`:${expectedVersion.replace(/\./g, '\\.')}$`);
 
 const [context, namespace, release] = process.argv.slice(2);
@@ -115,5 +116,5 @@ if (metricsServicePort !== undefined) {
 }
 
 console.log(
-  `PASS OliveTin 3000.20.0 UI verified on ${httpContainerPort}; metrics=${metricsServicePort ?? 'disabled'}`,
+  `PASS OliveTin ${expectedVersion} UI verified through Service port ${httpServicePort} on listener ${httpContainerPort}; metrics=${metricsServicePort ?? 'disabled'}`,
 );
