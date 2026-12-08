@@ -272,6 +272,8 @@ backup:
 
 The referenced secret must contain the keys configured by `backup.s3.existingSecretAccessKeyKey` and
 `backup.s3.existingSecretSecretKeyKey`.
+With bundled PostgreSQL, Umami and the backup job connect on `postgresql.service.port`.
+The job uploads the archive after both the database dump and compression succeed.
 
 On EKS, prefer Pod Identity or IRSA with the dedicated backup ServiceAccount. Both modes use this base configuration:
 
