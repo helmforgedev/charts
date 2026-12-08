@@ -2,7 +2,7 @@
 
 Qdrant is a vector database and similarity search engine for embeddings, payload filters, semantic search, retrieval-augmented generation,
 recommendation, and matching workloads.
-This HelmForge chart deploys the official `docker.io/qdrant/qdrant:v1.20.2` image with persistent storage, HTTP and gRPC services,
+This HelmForge chart deploys the official `docker.io/qdrant/qdrant:v1.20.3` image with persistent storage, HTTP and gRPC services,
 optional API key authentication, snapshot storage, Prometheus scraping, and guarded distributed-mode settings.
 
 ## Features
@@ -64,7 +64,8 @@ Key defaults are summarized below. `values.yaml` and `values.schema.json` remain
 | Parameter | Default | Purpose |
 | --- | --- | --- |
 | `image.repository` | `docker.io/qdrant/qdrant` | Official image repository |
-| `image.tag` | `v1.20.2` | Pinned Qdrant version |
+| `image.tag` | `v1.20.3` | Pinned Qdrant version |
+| `enableServiceLinks` | `false` | Inject legacy Service environment variables |
 | `replicaCount` | `1` | StatefulSet replicas |
 | `app.port` | `6333` | Real Qdrant HTTP listener |
 | `app.grpcPort` | `6334` | Real Qdrant gRPC listener |
@@ -196,9 +197,9 @@ feature. Never delete a claim to resolve a rollout problem until a tested snapsh
 
 | Framework | Score |
 |---|---|
-| Overall | **75.76%** |
+| Overall | **87.88%** |
 | MITRE | **100.00%** |
-| NSA | **65.00%** |
+| NSA | **85.00%** |
 | SOC2 | **80.00%** |
 
 > Security posture acceptable.

@@ -51,7 +51,7 @@ try {
   assert.ok(localPort, 'port-forward must become ready');
   base = `http://127.0.0.1:${localPort}`;
   const info = await request('GET', '/');
-  assert.equal(info.version, '1.20.2', 'the updated server must actually run');
+  assert.equal(info.version, '1.20.3', 'the updated server must actually run');
   if (writeKey) await request('GET', '/collections', undefined, 'invalid-key', 401);
   const distributed = env.some(e => e.name === 'QDRANT__CLUSTER__ENABLED' && e.value === 'true');
   if (distributed) {
@@ -77,13 +77,23 @@ try {
   }
   await request('DELETE', `/collections/${collection}`);
   created = false;
-  console.log(`Qdrant 1.20.2: vector write/query/delete passed; ${pods.length} pod(s); authenticated=${Boolean(writeKey)}; distributed=${distributed}`);
+  console.log(`Qdrant 1.20.3: vector write/query/delete passed; ${pods.length} pod(s); authenticated=${Boolean(writeKey)}; distributed=${distributed}`);
 } finally {
   if (created) await request('DELETE', `/collections/${collection}`).catch(() => {});
-  if (forward.exitCode === null) {
+  if (forward.exitCode === null && forward.signalCode === null) {
     if (process.platform === 'win32') {
       // Package-manager shims may start a child kubectl; close the entire owned tree.
-      execFileSync('taskkill', ['/PID', String(forward.pid), '/T', '/F'], {stdio:'ignore'});
+      try {
+        execFileSync('taskkill', ['/PID', String(forward.pid), '/T', '/F'], {stdio:'ignore'});
+      } catch (error) {
+        // Closing the forward can race normal kubectl exit.
+        try {
+          process.kill(forward.pid, 0);
+          throw error;
+        } catch (probeError) {
+          if (probeError.code !== 'ESRCH') throw probeError;
+        }
+      }
     } else {
       forward.kill();
     }
