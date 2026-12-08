@@ -52,6 +52,7 @@ tests:
       database.type: mariadb
       mysql.enabled: true
       mysql.auth.password: test
+      mysql.service.port: 3308
       backup.enabled: true
       backup.s3.endpoint: https://s3.example.com
       backup.s3.bucket: backups
@@ -63,6 +64,11 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].name
           value: mysql-backup
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PORT
+            value: "3308"
       - contains:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].env
           content:

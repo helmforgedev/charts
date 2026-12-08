@@ -67,8 +67,10 @@ kubectl port-forward svc/<release>-uptime-kuma 3001:80
 
 ## MariaDB Mode
 
-The optional local database path uses the HelmForge MySQL subchart `2.1.1`
-as a MariaDB-compatible backend.
+The optional local database path uses the HelmForge MySQL subchart as a
+MariaDB-compatible backend. Uptime Kuma and its backup job connect to
+`mysql.service.port`, independently of the MySQL listener at `mysql.containerPorts.mysql`.
+The job uploads the database archive after both the dump and compression succeed.
 
 ```yaml
 database:
@@ -146,7 +148,7 @@ externalSecrets:
 | `image.tag` | `2.5.6` | Uptime Kuma image tag |
 | `uptimeKuma.port` | `3001` | Application port |
 | `database.type` | `sqlite` | Database type (sqlite, mariadb) |
-| `mysql.enabled` | `false` | Deploy MySQL subchart (`helmforge/mysql` `2.1.1`) |
+| `mysql.enabled` | `false` | Deploy the HelmForge MySQL subchart |
 | `persistence.enabled` | `true` | Enable persistence for /app/data |
 | `persistence.size` | `2Gi` | PVC size |
 | `ingress.enabled` | `false` | Enable ingress |

@@ -24,7 +24,17 @@ data:
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     DUMP="/backup/{{ .Values.backup.archivePrefix }}-${TIMESTAMP}.sql.gz"
     echo "Dumping MariaDB database..."
-    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" | gzip > "${DUMP}"
+    stream="${DUMP%.gz}.fifo"
+    mkfifo "$stream"
+    trap 'rm -f "$stream"' EXIT
+    gzip -c < "$stream" > "$DUMP" &
+    gzip_pid=$!
+    dump_failed=false
+    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" > "$stream" || dump_failed=true
+    if ! wait "$gzip_pid" || [ "$dump_failed" = true ]; then
+      rm -f "$DUMP"
+      exit 1
+    fi
     echo "Dump created: ${DUMP}"
   {{- end }}
   upload-backup.sh: |
