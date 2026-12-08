@@ -249,6 +249,13 @@ The optional MySQL subchart moves from 2.4.2 to 3.0.0. Both default to MySQL
 26.10.0. Preserve the bundled database PVC and retain any existing database
 image override. Verify the application can read its monitors after upgrading.
 
+If you set `mysql.networkPolicy.enabled=true` and disable
+`mysql.networkPolicy.ingress.allowSameNamespace`, an empty
+`mysql.networkPolicy.ingress.extraFrom` denies database ingress unless another
+policy allows it. Before upgrading, add explicit peers to
+`mysql.networkPolicy.ingress.extraFrom` for the Uptime Kuma pods and any
+enabled database backup job.
+
 Keep persistence enabled and back up `/app/data` before upgrading live
 instances. Set `enableServiceLinks: true` if custom scripts or sidecars
 consume legacy Kubernetes Service environment variables.
