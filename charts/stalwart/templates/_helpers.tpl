@@ -46,6 +46,30 @@ app.kubernetes.io/part-of: helmforge
 {{ toYaml . }}
 {{- end }}
 {{- end -}}
+{{/* StatefulSet claim-template metadata is immutable after creation. */}}
+{{- define "stalwart.claimTemplateMetadata" -}}
+{{- $metadata := dict -}}
+{{- if .Release.IsUpgrade -}}
+  {{- $existing := default (dict) (lookup "apps/v1" "StatefulSet" .Release.Namespace (include "stalwart.fullname" .)) -}}
+  {{- range $claim := dig "spec" "volumeClaimTemplates" (list) $existing -}}
+    {{- if eq $claim.metadata.name "data" -}}
+      {{- $metadata = pick $claim.metadata "name" "labels" "annotations" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $metadata -}}
+  {{- toYaml $metadata -}}
+{{- else -}}
+name: data
+labels:
+  {{- with .Values.persistence.claimTemplateLabels }}
+  {{- toYaml . | nindent 2 }}
+  {{- else }}
+  {{- toYaml (omit (include "stalwart.labels" . | fromYaml) "helm.sh/chart" "app.kubernetes.io/version") | nindent 2 }}
+  {{- end }}
+{{- include "stalwart.renderAnnotations" (dict "root" . "specific" .Values.persistence.annotations) }}
+{{- end -}}
+{{- end -}}
 {{- define "stalwart.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create -}}{{- default (include "stalwart.fullname" .) .Values.serviceAccount.name -}}{{- else -}}{{- default "default" .Values.serviceAccount.name -}}{{- end -}}
 {{- end -}}

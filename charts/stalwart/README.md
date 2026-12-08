@@ -92,6 +92,13 @@ Kubernetes Service environment variables.
 Helm upgrades preserve the StatefulSet name, pod ordinals, Services, and PVCs.
 Keep `fullnameOverride`, `persistence.existingClaim`, storage settings, and the
 selected `config.source` stable unless you are intentionally migrating them.
+Helm reads the existing StatefulSet and retains its immutable claim-template
+labels and annotations. For offline GitOps rendering of an existing release,
+copy the complete label map from the StatefulSet's `spec.volumeClaimTemplates`
+entry named `data` into `persistence.claimTemplateLabels`. Keep the claim
+annotations in the values used to render that release. New installations use
+stable claim labels without chart or application versions.
+
 Review new defaults before using `--reuse-values`; the safer baseline is the
 normal Helm merge with an explicit values file:
 

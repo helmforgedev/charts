@@ -14,6 +14,21 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.capabilities.add[0]
           value: NET_BIND_SERVICE
+      - notExists:
+          path: spec.volumeClaimTemplates[0].metadata.labels["helm.sh/chart"]
+      - notExists:
+          path: spec.volumeClaimTemplates[0].metadata.labels["app.kubernetes.io/version"]
+  - it: renders explicit legacy claim labels for offline GitOps upgrades
+    set:
+      persistence.claimTemplateLabels:
+        helm.sh/chart: stalwart-1.1.4
+        app.kubernetes.io/version: 1.2.0
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].metadata.labels
+          value:
+            helm.sh/chart: stalwart-1.1.4
+            app.kubernetes.io/version: 1.2.0
   - it: mounts an existing Secret config and env references
     set:
       config.source: existingSecret
