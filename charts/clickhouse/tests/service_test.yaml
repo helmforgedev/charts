@@ -45,3 +45,21 @@ tests:
           path: spec.ipFamilyPolicy
           value: PreferDualStack
         documentIndex: 1
+
+  - it: maps client services to named targets and advertises pod ports for direct DNS
+    set:
+      containerPorts.http: 18123
+      service.ports.http: 8123
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 8123
+        documentIndex: 0
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+        documentIndex: 0
+      - equal:
+          path: spec.ports[0].port
+          value: 18123
+        documentIndex: 1

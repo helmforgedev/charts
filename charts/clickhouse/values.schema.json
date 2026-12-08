@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
     "global": {
       "type": "object",
       "description": "Global settings shared by the chart.",
@@ -15,6 +16,17 @@
     "clusterDomain": { "type": "string" },
     "commonLabels": { "type": "object" },
     "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
+    "containerPorts": {
+      "type": "object",
+      "description": "ClickHouse process listeners. Omitted keys inherit their matching service.ports value for compatibility.",
+      "additionalProperties": false,
+      "properties": {
+        "http": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "tcp": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "interserver": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "metrics": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
     "architecture": { "type": "string", "enum": ["standalone", "replicated"] },
     "replicaCount": { "type": "integer", "minimum": 1 },
     "replicated": {

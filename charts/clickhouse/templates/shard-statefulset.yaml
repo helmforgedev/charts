@@ -1,4 +1,5 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- $listenerPorts := include "clickhouse.listenerPorts" . | fromYaml -}}
 {{- if include "clickhouse.isReplicated" . }}
 {{- $root := . }}
 {{- $shards := int .Values.replicated.shards }}
@@ -40,6 +41,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ $root.Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "clickhouse.serviceAccountName" $root }}
       automountServiceAccountToken: {{ $root.Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ $root.Values.terminationGracePeriodSeconds }}
@@ -128,17 +130,17 @@ spec:
           {{- end }}
           ports:
             - name: http
-              containerPort: {{ $root.Values.service.ports.http }}
+              containerPort: {{ $listenerPorts.http }}
               protocol: TCP
             - name: tcp
-              containerPort: {{ $root.Values.service.ports.tcp }}
+              containerPort: {{ $listenerPorts.tcp }}
               protocol: TCP
             - name: interserver
-              containerPort: {{ $root.Values.service.ports.interserver }}
+              containerPort: {{ $listenerPorts.interserver }}
               protocol: TCP
             {{- if $root.Values.metrics.enabled }}
             - name: metrics
-              containerPort: {{ $root.Values.service.ports.metrics }}
+              containerPort: {{ $listenerPorts.metrics }}
               protocol: TCP
             {{- end }}
           startupProbe:

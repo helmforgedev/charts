@@ -15,7 +15,7 @@ helm install clickhouse oci://ghcr.io/helmforgedev/helm/clickhouse
 
 ## Features
 
-- Official ClickHouse image pinned to `26.10.11` from the stable channel.
+- Official ClickHouse image pinned to `26.11.13` from the stable channel.
 - `architecture=standalone` (default) or `architecture=replicated`.
 - Replicated mode: shards × replicas with in-chart ClickHouse Keeper (or external ZooKeeper).
 - StatefulSet with persistent data volume.
@@ -81,7 +81,7 @@ networkPolicy:
 | `replicated.keeper.ports.control` | Keeper HTTP control port for `/ready` and `/alive` probes | `9182` |
 | `initContainerResources` | Resources for the chart-generated config init containers | `{}` |
 | `image.repository` | Official image repository | `docker.io/clickhouse/clickhouse-server` |
-| `image.tag` | Official full-version tag | `26.10.11` |
+| `image.tag` | Official full-version tag | `26.11.13` |
 | `clickhouse.database` | Initial database | `default` |
 | `clickhouse.user` | User managed by the image entrypoint | `default` |
 | `clickhouse.password` | Password managed by the image entrypoint | `""` |
@@ -89,12 +89,27 @@ networkPolicy:
 | `persistence.size` | Data PVC size | `20Gi` |
 | `metrics.enabled` | Built-in Prometheus endpoint | `false` |
 | `networkPolicy.enabled` | Render NetworkPolicy | `false` |
+| `containerPorts` | Optional process listener overrides | `{}` |
 | `service.ipFamilyPolicy` | Service dual-stack policy | `""` |
 
-`service.ports.http`, `service.ports.tcp`, and
-`service.ports.interserver` configure both the ClickHouse server listeners and
-the matching named container and Service ports. Override them only as one
-contract; clients and NetworkPolicy rules must use the resulting ports.
+Set `containerPorts.http`, `containerPorts.tcp`, `containerPorts.interserver`,
+or `containerPorts.metrics` to change the ClickHouse process listener.
+Regular Services continue to expose the `service.ports` values and route to
+named Pod ports. Headless DNS clients and ClickHouse replicas connect
+directly to the process ports.
+
+If a listener key is omitted, it inherits its matching legacy
+`service.ports` value. Existing values therefore preserve the same
+listener and Service configuration. For example, to expose port 8123
+while the server listens on 18123:
+
+```yaml
+containerPorts:
+  http: 18123
+service:
+  ports:
+    http: 8123
+```
 
 ## Examples
 
@@ -122,16 +137,17 @@ Security posture acceptable.
 
 Local details:
 
-- Tool: Kubescape v4.0.14
+- Tool: Kubescape v4.0.9
 - Command: `kubescape scan framework mitre,nsa,soc2 .tmp/clickhouse-render.yaml`
 - Result: 0 critical failed resources, resource summary score 89.39%.
 
 ## Operator Boundary
 
-ClickHouse replication needs Keeper or ZooKeeper, cluster definitions, and
-cluster-aware operations. This chart intentionally blocks `replicaCount > 1`.
-Use the ClickHouse Operator or Altinity operator stack for sharded or replicated
-clusters.
+Standalone mode requires `replicaCount: 1`. For a multi-node cluster, set
+`architecture: replicated` and configure `replicated.shards` and
+`replicated.replicasPerShard`. Use in-chart ClickHouse Keeper or supply
+coordination nodes in `replicated.externalZookeeper.servers`. See the
+[production guide](docs/production.md) for operating a replicated cluster.
 
 ## Upgrade Notes
 
@@ -143,11 +159,21 @@ one-time checksum migration; later changes to `commonAnnotations` or other
 resource metadata annotations do not trigger a rollout. Changes to
 `podAnnotations` still update the pod template and trigger a rollout.
 
-The 26.10.11 update continues on the stable 26.10 channel and preserves the
-chart's credentials and standalone storage contract. Take a verified backup,
-test application queries and restore procedures, and plan rollback before
-allowing the new patch to write production data. Review the
-[26.10 release notes](https://clickhouse.com/docs/resources/changelogs/oss/2026).
+ClickHouse and Keeper 26.11.13 stay on the stable track. ClickHouse 26.11
+changes the default JOIN optimizer and defaults for local CLI data and YAML
+config lookup. The chart supplies explicit XML configuration and keeps its
+existing persistent directories. The chart does not opt into Keeper
+LSM storage.
+
+Take a verified backup and test representative queries and your
+standalone or replicated topology before allowing the new version to write
+production data. Review the
+[26.11 changelog](https://clickhouse.com/docs/resources/changelogs/oss/2026)
+and [target stable release](https://github.com/ClickHouse/ClickHouse/releases/tag/v26.11.13.2-stable).
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` when a legacy workload needs injected Service
+environment variables.
 
 ClickHouse 26.8.2 follows the monthly 26.7 release and carries the August LTS
 designation. It changes the default text-index disk format to v2 and updates
@@ -155,7 +181,7 @@ aggregation, constraint handling, query correctness and merge behavior. Test
 existing table engines and application queries, take a verified backup, and
 plan rollback before allowing a new version to write production data.
 Operators that coordinate mixed-version replicas must review text_index_serialization_version
-compatibility before enabling the new format; this chart remains standalone.
+compatibility before enabling the new format in a replicated deployment.
 The experimental disk-backed Keeper feature is not enabled by this chart.
 See the [official 26.8 presentation](https://presentations.clickhouse.com/2026-release-26.8/)
 and [26.8.2 release](https://github.com/ClickHouse/ClickHouse/releases/tag/v26.8.2.7-lts).
@@ -177,8 +203,8 @@ running version, and executes an `EXPLAIN ANALYZE` query introduced in 26.7.
 ## Troubleshooting
 
 - If readiness fails after a port override, confirm the rendered ConfigMap,
-  named container ports, Service ports, and client settings all use the same
-  `service.ports.*` values.
+  named Pod ports, and direct DNS clients use the resolved listener ports.
+  Clients connecting to the regular Service use its published ports.
 - To rotate the chart-configured user, update the referenced Secret and restart
   the StatefulSet. The official image rewrites `users.d/default-user.xml` on
   every start, including with a populated data directory. Test authentication

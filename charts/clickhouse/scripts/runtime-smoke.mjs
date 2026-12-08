@@ -19,10 +19,29 @@ const versionSource = requestedVersion || container.image.split('@')[0].split(':
 const version = versionSource?.match(/^\d+(?:\.\d+){1,3}/)?.[0];
 assert.ok(version, 'Numeric ClickHouse image version required');
 const exec = args => k(['exec', pod.metadata.name, '-c', 'clickhouse', '--', ...args]).trim();
-const sql = query => exec(['sh', '-ec', 'clickhouse-client --host 127.0.0.1 --port "$2" --user "$CLICKHOUSE_USER" --password "${CLICKHOUSE_PASSWORD:-}" --database "$CLICKHOUSE_DB" --multiquery --query "$1"', 'sh', query, String(tcpPort)]);
+const database = container.env.find(entry => entry.name === 'CLICKHOUSE_DB')?.value;
+assert.ok(database, 'Configured ClickHouse database required');
+// The client reads CLICKHOUSE_USER and CLICKHOUSE_PASSWORD from the container environment.
+const sql = query => exec(['/usr/bin/clickhouse-client', '--host', '127.0.0.1', '--port', String(tcpPort),
+  '--database', database, '--multiquery', '--query', query]);
 const serverVersion = sql('SELECT version()');
 assert.ok(serverVersion === version || serverVersion.startsWith(`${version}.`));
 assert.equal(sql(`SELECT line FROM url('http://127.0.0.1:${httpPort}/ping', 'LineAsString', 'line String')`), 'Ok.');
+assert.equal(sql('SELECT count() FROM numbers(5) AS left_rows INNER JOIN numbers(3) AS right_rows ON left_rows.number = right_rows.number'), '3');
+
+if (pods.some(candidate => candidate.spec.containers.some(c => c.name === 'keeper'))) {
+  const cluster = sql("SELECT DISTINCT cluster FROM system.clusters WHERE host_name LIKE '%-headless.%'");
+  assert.match(cluster, /^[a-zA-Z0-9_-]+$/, 'An in-chart ClickHouse cluster is configured');
+  const replicas = pods.filter(candidate => candidate.spec.containers.some(c => c.name === 'clickhouse')).length;
+  assert.equal(sql(`SELECT count() FROM clusterAllReplicas('${cluster}', system.one)`), String(replicas));
+  assert.match(sql("SELECT count() FROM system.zookeeper WHERE path = '/'"), /^\d+$/);
+  sql(`CREATE TABLE helmforge_replication_fixture ON CLUSTER '${cluster}' (id UInt64) ENGINE = ReplicatedMergeTree('/clickhouse/helmforge/{shard}/{uuid}', '{replica}') ORDER BY id`);
+  sql(`INSERT INTO helmforge_replication_fixture SETTINGS insert_quorum=${replicas}, insert_quorum_timeout=15000 VALUES (1)`);
+  const remoteDatabase = database.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
+  assert.equal(sql(`SELECT sum(id) FROM clusterAllReplicas('${cluster}', '${remoteDatabase}', 'helmforge_replication_fixture')`), String(replicas));
+  sql(`DROP TABLE helmforge_replication_fixture ON CLUSTER '${cluster}'`);
+  console.log('PASS: Keeper coordinated a write to all replicas through their configured native and interserver listeners.');
+}
 if (action !== 'verify') {
   sql('SET enable_full_text_index=1; CREATE TABLE helmforge_upgrade_fixture (id UInt64, body String, INDEX body_idx body TYPE text(tokenizer = splitByNonAlpha)) ENGINE=MergeTree ORDER BY id');
   sql("INSERT INTO helmforge_upgrade_fixture SELECT number, concat('HelmForge fox ', toString(number)) FROM numbers(5)");

@@ -1,4 +1,5 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- $listenerPorts := include "clickhouse.listenerPorts" . | fromYaml -}}
 ClickHouse has been installed.
 
 1. Installation summary
@@ -53,7 +54,7 @@ Run an HTTP query:
 
 {{- if include "clickhouse.isReplicated" . }}
 Check cluster topology:
-  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- clickhouse-client --port {{ .Values.service.ports.tcp }} -q "SELECT cluster, shard_num, replica_num, host_name FROM system.clusters WHERE cluster='{{ include "clickhouse.clusterName" . }}'"
+  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- clickhouse-client --port {{ $listenerPorts.tcp }} -q "SELECT cluster, shard_num, replica_num, host_name FROM system.clusters WHERE cluster='{{ include "clickhouse.clusterName" . }}'"
 {{- end }}
 
 4. Credentials
@@ -79,9 +80,9 @@ Pods:
 
 Health:
 {{- if include "clickhouse.isReplicated" . }}
-  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- wget -qO- http://127.0.0.1:{{ .Values.service.ports.http }}/ping
+  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.shardStatefulSetName" (dict "root" . "shard" 0) }} -c clickhouse -- wget -qO- http://127.0.0.1:{{ $listenerPorts.http }}/ping
 {{- else }}
-  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.fullname" . }} -- wget -qO- http://127.0.0.1:{{ .Values.service.ports.http }}/ping
+  kubectl -n {{ include "clickhouse.namespace" . }} exec statefulset/{{ include "clickhouse.fullname" . }} -- wget -qO- http://127.0.0.1:{{ $listenerPorts.http }}/ping
 {{- end }}
 
 Helm test:
