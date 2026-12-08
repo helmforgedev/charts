@@ -95,6 +95,43 @@ tests:
           path: data["redis-cluster.conf"]
           pattern: "(?m)^cluster-announce-bus-port 16380$"
 
+  - it: should mount the TLS credentials used by every Cluster server
+    template: cluster-statefulset.yaml
+    set:
+      architecture: cluster
+      tls.enabled: true
+      tls.existingSecret: redis-peer-tls
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: tls
+            mountPath: /tls
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls
+            secret:
+              secretName: redis-peer-tls
+
+  - it: should bootstrap a TLS Cluster with client certificates
+    template: cluster-init-job.yaml
+    set:
+      architecture: cluster
+      tls.enabled: true
+      tls.existingSecret: redis-peer-tls
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: "--tls --cacert /tls/ca.crt --cert /tls/tls.crt --key /tls/tls.key"
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls
+            secret:
+              secretName: redis-peer-tls
+
   - it: should use the Redis container listener during cluster initialization
     template: cluster-init-job.yaml
     set:
