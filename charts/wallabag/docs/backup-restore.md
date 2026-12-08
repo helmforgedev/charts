@@ -26,6 +26,8 @@ The backup image uses PostgreSQL 19 tools to match the bundled PostgreSQL
 major version. For an external database, set `backup.images.postgresql` to
 an image with a `pg_dump` version compatible with that server and rehearse
 restoring the archive. A failed dump stops the Job before upload.
+The MinIO client stores its configuration in a temporary volume that is
+discarded with the backup Pod.
 
 Rendering fails when the endpoint, bucket, or credentials are missing.
 

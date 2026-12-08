@@ -35,6 +35,16 @@ tests:
       - equal:
           path: spec.schedule
           value: "0 3 * * *"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MC_CONFIG_DIR
+            value: /tmp/.mc
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts
+          content:
+            name: backup-tmp
+            mountPath: /tmp
 
   - it: should create backup ConfigMap when enabled
     set:
