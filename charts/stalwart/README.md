@@ -70,14 +70,40 @@ See [storage and clustering](docs/storage-and-clustering.md) and
 
 ## Upgrade safety
 
+[Stalwart 1.2.4](https://github.com/stalwartlabs/stalwart/releases/tag/v1.2.4)
+migrates configuration records at startup. Back up the data store and
+configuration independently before enabling the rollout. Upgrade WebUI to
+2.2.0 for branding. Review the new administrator permissions for branding
+and messaging gateways in the release notes. Add the permissions manually, or
+set the documented `STALWART_UPDATE_ROLE_PERMISSIONS=true` in `extraEnv` for
+one restart and remove it afterward. Update automation using `emailAlert` or
+the removed calendar template overrides.
+
+If upgrading from 1.2.0, [1.2.2](https://github.com/stalwartlabs/stalwart/releases/tag/v1.2.2)
+requires re-entering SMTP relay credentials in the new `auth` setting and
+updating spam rules to 3.0.5 or later. Review
+[1.2.1](https://github.com/stalwartlabs/stalwart/releases/tag/v1.2.1) and
+[1.2.3](https://github.com/stalwartlabs/stalwart/releases/tag/v1.2.3) for
+the intervening protocol and storage fixes.
+
+Set `enableServiceLinks: true` if custom scripts or sidecars need the legacy
+Kubernetes Service environment variables.
+
 Helm upgrades preserve the StatefulSet name, pod ordinals, Services, and PVCs.
 Keep `fullnameOverride`, `persistence.existingClaim`, storage settings, and the
 selected `config.source` stable unless you are intentionally migrating them.
+Helm reads the existing StatefulSet and retains its immutable claim-template
+labels and annotations. For offline GitOps rendering of an existing release,
+copy the complete label map from the StatefulSet's `spec.volumeClaimTemplates`
+entry named `data` into `persistence.claimTemplateLabels`. Keep the claim
+annotations in the values used to render that release. New installations use
+stable claim labels without chart or application versions.
+
 Review new defaults before using `--reuse-values`; the safer baseline is the
 normal Helm merge with an explicit values file:
 
 ```bash
-helm upgrade stalwart oci://ghcr.io/helmforgedev/charts/stalwart \
+helm upgrade stalwart oci://ghcr.io/helmforgedev/helm/stalwart \
   --namespace stalwart --values values.yaml
 ```
 
@@ -134,13 +160,13 @@ enable the optional ServiceMonitor, or provide a VMServiceScrape through
 
 ## Security Scan
 
-🟢 Security Scan: stalwart
+### Security Scan: `stalwart`
 
 | Framework | Score |
 | --- | --- |
 | MITRE + NSA + SOC2 | **85.85859%** |
 
-> ✅ Security posture acceptable.
+> Security posture acceptable.
 
 Kubescape reported no critical failures. The remaining default findings are
 resource limits left for operators to size, opt-in NetworkPolicy, and the Helm
