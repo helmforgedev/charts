@@ -66,11 +66,15 @@ tests:
           path: spec.jobTemplate.spec.backoffLimit
           value: 1
 
-  - it: should use mysql subchart database host
+  - it: should use the mysql subchart Service host and port for backup
     template: templates/backup-cronjob.yaml
     set:
       mysql:
         enabled: true
+        containerPorts:
+          mysql: 3307
+        service:
+          port: 3308
         auth:
           database: dolibarr
           username: dolibarr
@@ -102,7 +106,7 @@ tests:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].env[1]
           value:
             name: MYSQL_PORT
-            value: "3306"
+            value: "3308"
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].env[2]
           value:
@@ -245,8 +249,6 @@ tests:
           mysql: docker.io/library/mysql:8.4
           uploader: "docker.io/minio/mc:RELEASE.2025-08-13T08-35-41Z"
         resources: {}
-        database:
-          mysqldumpArgs: "--single-transaction --routines --triggers"
         s3:
           endpoint: http://minio:9000
           bucket: dolibarr-backups
@@ -261,8 +263,31 @@ tests:
           of: ConfigMap
       - isNotNull:
           path: data["mysql-backup.sh"]
+      - matchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '--single-transaction --triggers --no-tablespaces --set-gtid-purged=OFF'
       - isNotNull:
           path: data["upload-backup.sh"]
+
+  - it: should preserve an explicit mysqldump override
+    template: templates/backup-configmap.yaml
+    set:
+      backup.enabled: true
+      backup.database.mysqldumpArgs: "--single-transaction --routines"
+      backup.s3.endpoint: http://minio:9000
+      backup.s3.bucket: dolibarr-backups
+      backup.s3.accessKey: minioadmin
+      backup.s3.secretKey: minioadmin
+    asserts:
+      - matchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '--single-transaction --routines'
+      - notMatchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '--no-tablespaces'
+      - notMatchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '--set-gtid-purged'
 
   - it: should not render configmap when backup is disabled
     template: templates/backup-configmap.yaml
