@@ -261,7 +261,7 @@ probes:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `ghcr.io/dgtlmoon/changedetection.io` | changedetection.io image repository |
-| `image.tag` | `0.70.4` | changedetection.io image tag |
+| `image.tag` | `0.71.1` | changedetection.io image tag |
 | `image.pullPolicy` | `IfNotPresent` | Image pull policy |
 | `changedetection.port` | `5000` | Application port |
 | `changedetection.baseUrl` | `""` | Public base URL |
@@ -310,11 +310,18 @@ probes:
 
 ## Upgrade Notes
 
-Version 0.70.4 fixes tag splitting with Jinja2 blocks, adds HAR network
-recording, updates Apprise notification URL password masking, and updates
-dependencies. It does not change the service port or `/datastore` persistence
-contract. Review the
-[0.70.4 notes](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.70.4).
+Version 0.71.1 tightens session authentication, adds a disk-backed
+notification queue with retries, and improves browser screenshot capture.
+Expect users to sign in again after the upgrade. Preserve the complete
+`/datastore` PVC, including notification state. Deployments that deliberately
+use single-attempt notifications can set `NOTIFICATION_QUEUE_HANDLER=minimum`
+through `changedetection.extraEnv`. Review the
+[0.71.1 release notes](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.1)
+for watch group and notification behavior changes.
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` only for workloads that need injected Service
+environment variables.
 
 Version 0.60.3 includes the intervening watch/tag loading, XML parsing,
 CSRF/XSS protections, browser and UTF-8 backup fixes since 0.55.8.
@@ -360,20 +367,22 @@ is controlled. The chart keeps the upstream restriction enabled by default.
 
 ## Security Scan
 
-Security Scan: `changedetection`
+### Security Scan: `changedetection`
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.88%** |
+| MITRE + NSA + SOC2 | **90.90909%** |
 
-Rendered manifests scanned with Kubescape 4.0.14 on 2026-09-15.
+> Security posture acceptable.
+
+Kubescape 4.0.9 scanned the rendered default manifests.
 
 Local details:
 
 | Framework | Score |
 |---|---|
 | MITRE | 100.00% |
-| NSA | 85.00% |
+| NSA | 90.00% |
 | SOC2 | 80.00% |
 
 The remaining findings are expected for this workload profile: changedetection.io
