@@ -525,13 +525,15 @@ valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerP
 {{- end -}}
 
 {{- define "valkey.listenerPort" -}}
-{{- default (get .root.Values.service.ports .name) (get .root.Values.containerPorts .name) -}}
+{{- $ports := .root.Values.containerPorts | default dict -}}
+{{- default (get .root.Values.service.ports .name) (get $ports .name) -}}
 {{- end -}}
 
 {{- define "valkey.clusterBusPort" -}}
 {{- $legacyBus := int .Values.service.ports.bus -}}
-{{- if .Values.containerPorts.bus -}}
-{{- .Values.containerPorts.bus -}}
+{{- $ports := .Values.containerPorts | default dict -}}
+{{- if $ports.bus -}}
+{{- $ports.bus -}}
 {{- else if ne $legacyBus 16379 -}}
 {{- $legacyBus -}}
 {{- else -}}
