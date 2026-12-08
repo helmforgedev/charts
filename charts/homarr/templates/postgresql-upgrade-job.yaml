@@ -1,5 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 {{- if include "homarr.shouldRunPostgresqlUpgradeJob" . }}
+{{- $port := include "homarr.databasePort" . }}
+{{- $service := lookup "v1" "Service" .Release.Namespace (include "homarr.databaseHost" .) }}
+{{- if $service }}
+  {{- range $service.spec.ports }}
+    {{- if eq .name "postgres" }}
+      {{- $port = .port | toString }}
+    {{- end }}
+  {{- end }}
+{{- end }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -19,6 +28,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       restartPolicy: OnFailure
       serviceAccountName: {{ include "homarr.serviceAccountName" . }}
       automountServiceAccountToken: false
@@ -50,7 +60,7 @@ spec:
             - name: PGHOST
               value: {{ include "homarr.databaseHost" . | quote }}
             - name: PGPORT
-              value: {{ include "homarr.databasePort" . | quote }}
+              value: {{ $port | quote }}
             - name: PGUSER
               value: "postgres"
             - name: PGPASSWORD

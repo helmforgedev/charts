@@ -126,7 +126,7 @@ annotations:
 {{- $hasExternalCredentials := or (ne (.Values.database.external.password | default "") "") (ne (.Values.database.external.existingSecret | default "") "") -}}
 {{- $hasPostgresql := .Values.postgresql.enabled | default false -}}
 {{- if and $hasPostgresql (hasKey .Values.postgresql "primary") -}}
-{{- fail "postgresql.primary.* is not supported by the HelmForge PostgreSQL 2.x dependency used by this chart. Migrate PostgreSQL values to postgresql.standalone.* before upgrading." -}}
+{{- fail "postgresql.primary.* is not supported by the HelmForge PostgreSQL dependency used by this chart. Migrate PostgreSQL values to postgresql.standalone.* before upgrading." -}}
 {{- end -}}
 {{- $vendor := .Values.database.external.vendor | default "postgres" -}}
 {{- if ne $vendor "postgres" -}}
@@ -220,7 +220,7 @@ Homarr DB_DIALECT value: sqlite or postgresql
 5432
 {{- end -}}
 {{- else if eq $mode "postgresql" -}}
-5432
+{{- (.Values.postgresql.service | default dict).port | default 5432 | toString -}}
 {{- else -}}
 {{- "" -}}
 {{- end -}}

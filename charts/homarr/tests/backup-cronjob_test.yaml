@@ -77,6 +77,8 @@ tests:
           database: homarr
           username: homarr
           password: test
+        service:
+          port: 15432
       backup:
         enabled: true
         s3:
@@ -88,6 +90,11 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].name
           value: postgres-backup
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PORT
+            value: "15432"
 
   - it: should use ambient AWS credentials without static Secret references
     template: templates/backup-cronjob.yaml
