@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: WebODM Service discovery
+templates:
+  - templates/deployment.yaml
+  - templates/worker-deployment.yaml
+  - templates/processing-deployment.yaml
+  - templates/processor-registration-job.yaml
+  - templates/tests/smoke-test.yaml
+tests:
+  - it: disables Service environment variables by default in every chart-owned Pod
+    asserts:
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+        template: templates/deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+        template: templates/worker-deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+        template: templates/processing-deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+        template: templates/processor-registration-job.yaml
+      - equal: {path: spec.enableServiceLinks, value: false}
+        template: templates/tests/smoke-test.yaml
+  - it: enables Service environment variables when explicitly requested
+    set: {enableServiceLinks: true}
+    asserts:
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}
+        template: templates/deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}
+        template: templates/worker-deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}
+        template: templates/processing-deployment.yaml
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}
+        template: templates/processor-registration-job.yaml
+      - equal: {path: spec.enableServiceLinks, value: true}
+        template: templates/tests/smoke-test.yaml
