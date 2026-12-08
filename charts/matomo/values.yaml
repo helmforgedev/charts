@@ -25,6 +25,9 @@ commonLabels: {}
 # -- Annotations added to all resources
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods.
+enableServiceLinks: false
+
 # -- Number of Matomo web replicas. Use 1 unless storage/session handling is safe for multiple replicas.
 replicaCount: 1
 
@@ -32,7 +35,7 @@ image:
   # -- Official Matomo image repository
   repository: docker.io/library/matomo
   # -- Official Matomo image tag. The apache variant includes the web server.
-  tag: "5.14.3-apache"
+  tag: "6.0.0-apache"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -276,7 +279,7 @@ securityContext:
 startupProbe:
   # -- Enable startup probe
   enabled: true
-  path: /matomo.php
+  path: /index.php?module=Login
   initialDelaySeconds: 20
   periodSeconds: 10
   timeoutSeconds: 5
@@ -285,7 +288,7 @@ startupProbe:
 livenessProbe:
   # -- Enable liveness probe
   enabled: true
-  path: /matomo.php
+  path: /matomo.js
   initialDelaySeconds: 0
   periodSeconds: 20
   timeoutSeconds: 5
@@ -294,7 +297,7 @@ livenessProbe:
 readinessProbe:
   # -- Enable readiness probe
   enabled: true
-  path: /matomo.php
+  path: /index.php?module=Login
   initialDelaySeconds: 0
   periodSeconds: 10
   timeoutSeconds: 5

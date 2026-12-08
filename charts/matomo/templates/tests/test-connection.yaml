@@ -8,6 +8,7 @@ metadata:
     {{- include "matomo.labels" . | nindent 4 }}
   {{- include "matomo.renderAnnotations" (dict "root" . "specific" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
   restartPolicy: Never
   activeDeadlineSeconds: 60
   containers:
@@ -17,7 +18,7 @@ spec:
       command:
         - sh
         - -ec
-        - curl -fsS --connect-timeout 5 --max-time 20 "http://{{ include "matomo.fullname" . }}:{{ .Values.service.port }}/matomo.php" >/dev/null
+        - curl -fsS --connect-timeout 5 --max-time 20 "http://{{ include "matomo.fullname" . }}:{{ .Values.service.port }}/index.php?module=Login" >/dev/null
       resources:
         requests:
           cpu: 10m

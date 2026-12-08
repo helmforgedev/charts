@@ -15,7 +15,7 @@ tests:
           value: Recreate
       - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/library/matomo:5.14.3-apache
+          value: docker.io/library/matomo:6.0.0-apache
   - it: wires Matomo database environment variables
     template: deployment.yaml
     asserts:
@@ -45,7 +45,7 @@ tests:
           value: sync-matomo-code
       - equal:
           path: spec.template.spec.initContainers[1].image
-          value: docker.io/library/matomo:5.14.3-apache
+          value: docker.io/library/matomo:6.0.0-apache
       - equal:
           path: spec.template.spec.initContainers[1].volumeMounts[0].mountPath
           value: /var/www/html
@@ -110,11 +110,23 @@ tests:
       - matchRegex:
           path: spec.template.spec.containers[0].command[2]
           pattern: 'VirtualHost \*:8080'
+  - it: serves health probes before the setup wizard is complete
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /index.php?module=Login
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /index.php?module=Login
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /matomo.js
   - it: leaves listener management to an external web server in FPM mode
     template: deployment.yaml
     set:
       image:
-        tag: 5.14.3-fpm-alpine
+        tag: 6.0.0-fpm-alpine
       webServer:
         mode: external
       containerPorts:

@@ -30,7 +30,7 @@ const pod = pods.find((item) => !item.metadata.deletionTimestamp
 assert.ok(pod, 'Ready Matomo web Pod required');
 
 const matomoContainer = pod.spec.containers.find((container) => container.name === 'matomo');
-assert.match(matomoContainer.image, /:5\.14\.3-/, 'Matomo 5.14.3 image must be running');
+assert.match(matomoContainer.image, /:6\.0\.0-/, 'Matomo 6.0.0 image must be running');
 const httpPort = matomoContainer.ports?.find((port) => port.name === 'http')?.containerPort;
 assert.ok(Number.isInteger(httpPort), 'Named Matomo HTTP container port required');
 
@@ -51,7 +51,7 @@ const appVersion = execMatomo(
   'php', '-r',
   'require "/var/www/html/core/Version.php"; echo Piwik\\Version::VERSION;',
 );
-assert.equal(appVersion, '5.14.3', 'Persisted application code must match the image version');
+assert.equal(appVersion, '6.0.0', 'Persisted application code must match the image version');
 
 const phpVersion = execMatomo('php', '-r', 'echo PHP_VERSION;');
 const phpVersionId = Number(execMatomo('php', '-r', 'echo PHP_VERSION_ID;'));
@@ -60,6 +60,15 @@ const patchedPhp = (phpVersionId >= 80235 && phpVersionId < 80300)
   || (phpVersionId >= 80427 && phpVersionId < 80500)
   || phpVersionId >= 80512;
 assert.ok(patchedPhp, `PHP ${phpVersion} does not include the required security fixes`);
+
+if (matomoContainer.env?.some(({ name, value }) => name === 'MATOMO_DATABASE_HOST' && value === 'fixture-mysql')) {
+  const databaseName = execMatomo('php', '-r', `
+    $dsn = 'mysql:host=' . getenv('MATOMO_DATABASE_HOST') . ';dbname=' . getenv('MATOMO_DATABASE_DBNAME');
+    $database = new PDO($dsn, getenv('MATOMO_DATABASE_USERNAME'), getenv('MATOMO_DATABASE_PASSWORD'));
+    echo $database->query('SELECT DATABASE()')->fetchColumn();
+  `);
+  assert.equal(databaseName, 'matomo', 'Authenticate to the external MySQL fixture using Matomo credentials');
+}
 
 const httpStatus = execMatomo(
   'php', '-r',
@@ -73,7 +82,7 @@ const httpStatus = execMatomo(
     'if($status<200||$status>=400){fwrite(STDERR,"Unexpected HTTP status ".$status."\\n");exit(2);}',
     'echo $status;',
   ].join(''),
-  `http://${service.metadata.name}:${servicePort.port}/matomo.php`,
+  `http://${service.metadata.name}:${servicePort.port}/index.php?module=Login`,
 );
 
 console.log(
