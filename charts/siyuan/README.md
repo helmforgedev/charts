@@ -1,7 +1,7 @@
 # SiYuan
 
 Private knowledge workspace with a persistent filesystem, native access-code authentication and optional OIDC. The chart
-uses the official `docker.io/b3log/siyuan:v3.8.11` image, verified for Linux amd64, arm64 and arm.
+uses the official `docker.io/b3log/siyuan:v3.8.12` image, verified for Linux amd64, arm64 and arm.
 
 ## Production contract
 
@@ -198,9 +198,13 @@ Take a quiesced backup first. Review upstream storage-format changes and allow R
 manifests and image, not data migrations. Restore a compatible workspace backup when an older version cannot read newer
 storage.
 
-The pinned application release is SiYuan v3.8.11. Review the
-[upstream release](https://github.com/siyuan-note/siyuan/releases/tag/v3.8.11)
-before upgrading production workspaces.
+[SiYuan v3.8.12](https://github.com/siyuan-note/siyuan/releases/tag/v3.8.12)
+improves sync reliability when file writes overlap snapshot indexing. Test
+workspace sync after the upgrade. Desktop plugins that reference
+`barWorkspace` should migrate to `barMainMenu`.
+
+Set `enableServiceLinks: true` if custom workloads still read Kubernetes
+Service environment variables.
 
 ## Troubleshooting
 
