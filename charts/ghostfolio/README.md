@@ -85,18 +85,19 @@ dependencies and configuring the external Secret contracts described in
 ## Image provenance
 
 The default is the official release image
-`docker.io/ghostfolio/ghostfolio:3.100.0`. Its manifest was verified for Linux
-amd64, arm/v7, and arm64 on 2026-11-19.
+`docker.io/ghostfolio/ghostfolio:3.103.0`. Its manifest supports Linux amd64,
+arm/v7, and arm64.
 
-Ghostfolio 3.100.0 upgrades MCP dependencies and the Node.js engine baseline.
-Between 3.88.0 and 3.100.0 upstream deprecated several singular-noun API
-endpoints in favor of plural equivalents (platforms, auth-devices,
-exchange-rates, symbols), improved mobile layout and localized number formatting
-in charts, extended subscription interstitials, and updated the official Docker
-Compose Redis image reference to `redis:8-alpine`. No breaking Helm
-configuration change is required. Review the
-[3.100.0 release notes](https://github.com/ghostfolio/ghostfolio/releases/tag/3.100.0)
-before production rollout.
+Ghostfolio 3.101.0 updates Prisma, 3.102.0 adds an experimental MCP OAuth token
+endpoint, and 3.103.0 moves experimental MCP refresh tokens from Redis to
+PostgreSQL with a database schema change. Back up the database before upgrading
+and verify logins, migrations, and the experimental integration if enabled.
+Review the [3.103.0 release notes](https://github.com/ghostfolio/ghostfolio/releases/tag/3.103.0).
+
+The bundled PostgreSQL chart moves from 2.2.2 to 3.0.0 and retains the
+PostgreSQL 18.7 server image and existing data layout. Chart-owned pods use DNS
+for Service discovery. Set `enableServiceLinks: true` only when an integration
+requires legacy Kubernetes Service environment variables.
 
 ## Health contract
 
@@ -161,7 +162,7 @@ registration private and use HTTPS for every public endpoint.
 
 | Value | Default | Purpose |
 |---|---:|---|
-| `image.tag` | `3.100.0` | Pinned official application release |
+| `image.tag` | `3.103.0` | Pinned official application release |
 | `replicaCount` | `1` | Enforced singleton migration and cron owner |
 | `ghostfolio.rootUrl` | derived | Canonical external origin |
 | `ghostfolio.existingSecret` | `""` | Retained access-token salt and JWT secret |
@@ -201,19 +202,11 @@ is backed by a nonempty Secret.
 
 ## Security Scan: `ghostfolio`
 
-Security scan results use the same Kubescape policy set as HelmForge CI.
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **95.59885%** |
 
-| Framework                | Score |
-| ------------------------ | ----: |
-| MITRE                    | **100.00%** |
-| NSA                      |  **91.25%** |
-| SOC 2                    |  **94.29%** |
-| Aggregate resource score |  **93.83%** |
-
-Kubescape reported no critical or high-severity failures. Remaining medium and
-low findings come from the maintained PostgreSQL and Redis dependency workloads,
-including their independent NetworkPolicy, service-account, seccomp, and
-writable-database-filesystem contracts.
+> Security posture acceptable.
 
 ## Limitations
 
