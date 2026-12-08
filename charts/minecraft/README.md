@@ -257,6 +257,21 @@ Spigot servers, provide the platform-specific Floodgate plugin through
 
 ## Upgrade Notes
 
+The [2026.12.0 image](https://github.com/itzg/docker-minecraft-server/releases/tag/2026.12.0)
+updates Leaf download handling and adjusts generic pack and CurseForge install
+behavior. Test the exact server type and packs before rolling out. Keep
+`server.version` fixed during an image-only upgrade so the game release and
+world format do not change at the same time. Forge 1.20.4 uses
+`2026.12.0-java17`.
+
+When backups are enabled, suspend the CronJob and let active backup Jobs finish
+before upgrading. Older Jobs need the RCON hook scripts until autosave is
+restored. Resume the backup schedule after the upgrade.
+
+Kubernetes Service environment variables are disabled by default in
+chart-owned Pods. If an existing sidecar or backup wrapper uses these
+variables, set `enableServiceLinks: true` or migrate it to Service DNS.
+
 The 2026.11.1 image updates the bundled helper and monitor components, improves
 archive extraction, and fixes GTNH handling. Existing defaults remain unchanged. It retains the behavior
 that stops startup after failed custom-server, BuildTools, Sponge, modpack or
@@ -275,9 +290,13 @@ Review the upstream release notes before upgrading production servers, take a
 world backup, and verify plugins, mods, datapacks, proxy settings, and pinned
 `server.version` values in a staging environment before reusing existing PVCs.
 
-## Security Scan
+## Security Scan: `minecraft`
 
-Security Scan: Kubescape local scan against `MITRE,NSA,SOC2` reports a 78.79% resource summary score.
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **87.878784%** |
+
+> Security posture acceptable.
 
 ### Mods & Plugins
 

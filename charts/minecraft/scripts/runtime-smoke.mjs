@@ -12,9 +12,20 @@ const pod = pods.find(p => !p.metadata.deletionTimestamp && p.status.conditions?
   && p.spec.containers.some(c => c.name === 'minecraft'));
 assert.ok(pod, 'Ready Minecraft server required');
 const container = pod.spec.containers.find(c => c.name === 'minecraft');
-assert.match(container.image, /:2026\.11\.1(?:-java17)?$/);
+assert.match(container.image, /:2026\.12\.0(?:-java17)?$/);
 const exec = args => run(['exec', pod.metadata.name, '-c', 'minecraft', '--', ...args]);
 exec(['mc-health']);
+const gamePort = container.ports.find(port => port.name === 'minecraft');
+const services = JSON.parse(run(['get', 'services', '-l',
+  `app.kubernetes.io/instance=${release},app.kubernetes.io/component=server`, '-o', 'json'])).items;
+const gameService = services.find(service => service.spec.ports.some(port => port.name === 'minecraft'));
+assert.ok(gamePort && gameService, 'Minecraft game listener and Service required');
+const servicePort = gameService.spec.ports.find(port => port.name === 'minecraft');
+assert.equal(servicePort.targetPort, 'minecraft');
+if (servicePort.port !== gamePort.containerPort) {
+  exec(['mc-monitor', 'status', '--host', gameService.metadata.name, '--port', String(servicePort.port)]);
+  console.log(`PASS Minecraft Service port ${servicePort.port} reaches game listener ${gamePort.containerPort}`);
+}
 if (container.env.some(e => e.name === 'ENABLE_RCON' && e.value === 'true')) {
   assert.match(exec(['rcon-cli', 'list']), /players online/i);
   assert.match(exec(['rcon-cli', 'save-all', 'flush']), /Saved the game/i);
@@ -24,4 +35,4 @@ if (container.env.some(e => e.name === 'TYPE' && e.value === 'FORGE')) {
   assert.match(run(['logs', pod.metadata.name, '-c', 'minecraft', '--tail=500']), /forge|fml/i);
 }
 exec(['sh', '-ec', 'tar -czf /tmp/hf-backup-smoke.tgz -C /data server.properties; tar -xOzf /tmp/hf-backup-smoke.tgz server.properties | cmp - /data/server.properties; rm /tmp/hf-backup-smoke.tgz']);
-console.log('PASS: Minecraft 2026.11.1 image, game health, authenticated RCON player list, world flush and verified backup archive content; Forge profile verifies Java 17 and loader startup.');
+console.log('PASS: Minecraft 2026.12.0 image, game health, authenticated RCON player list, world flush and verified backup archive content; Forge profile verifies Java 17 and loader startup.');

@@ -51,7 +51,7 @@ tests:
           path: spec.schedule
           value: "0 2 * * *"
 
-  - it: should have pre-backup and archive init containers
+  - it: coordinates world saves in the archive init container
     template: templates/backup-cronjob.yaml
     set:
       rcon.enabled: true
@@ -61,20 +61,34 @@ tests:
       backup.s3.bucket: test-bucket
       backup.s3.existingSecret: backup-s3
     asserts:
+      - lengthEqual:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+          count: 1
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].name
-          value: pre-backup
-      - equal:
-          path: spec.jobTemplate.spec.template.spec.initContainers[1].name
           value: archive
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].image
-          value: docker.io/itzg/minecraft-server:2026.11.1
+          value: docker.io/itzg/minecraft-server:2026.12.0
       - equal:
-          path: spec.jobTemplate.spec.template.spec.initContainers[1].image
-          value: docker.io/itzg/minecraft-server:2026.11.1
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env[3].valueFrom.secretKeyRef.name
+          value: test-minecraft
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsGroup
+          value: 1000
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.supplementalGroups
+          value: [1000]
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.securityContext.fsGroup
 
-  - it: should have upload and post-backup containers
+  - it: runs only the uploader after the archive succeeds
     template: templates/backup-cronjob.yaml
     set:
       rcon.enabled: true
@@ -87,12 +101,91 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].name
           value: upload
+      - lengthEqual:
+          path: spec.jobTemplate.spec.template.spec.containers
+          count: 1
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsUser
+
+  - it: preserves explicit backup Pod user and group for the archive
+    template: templates/backup-cronjob.yaml
+    set:
+      rcon.enabled: true
+      persistence.enabled: true
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: test-bucket
+      backup.s3.existingSecret: backup-s3
+      backup.podSecurityContext.runAsUser: 2003
+      backup.podSecurityContext.runAsGroup: 2004
+      backup.podSecurityContext.runAsNonRoot: true
+      backup.podSecurityContext.fsGroup: 2006
+    asserts:
       - equal:
-          path: spec.jobTemplate.spec.template.spec.containers[1].name
-          value: post-backup
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser
+          value: 2003
       - equal:
-          path: spec.jobTemplate.spec.template.spec.containers[1].image
-          value: docker.io/itzg/minecraft-server:2026.11.1
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsGroup
+          value: 2004
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 2003
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsGroup
+          value: 2004
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsUser
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.fsGroup
+          value: 2006
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.securityContext.supplementalGroups
+
+  - it: inherits a custom server identity for the archive and preserves explicit backup overrides
+    template: templates/backup-cronjob.yaml
+    set:
+      rcon.enabled: true
+      persistence.enabled: true
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: test-bucket
+      backup.s3.existingSecret: backup-s3
+      securityContext.runAsUser: 2000
+      securityContext.runAsGroup: 2001
+      podSecurityContext.fsGroup: 2006
+      backup.podSecurityContext.runAsGroup: 2005
+      backup.securityContext.runAsGroup: 2002
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 2000
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsGroup
+          value: 2002
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsGroup
+          value: 2002
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsUser
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.supplementalGroups
+          value: [2006]
+
+  - it: respects explicitly configured backup supplemental groups
+    template: templates/backup-cronjob.yaml
+    set:
+      rcon.enabled: true
+      persistence.enabled: true
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: test-bucket
+      backup.s3.existingSecret: backup-s3
+      podSecurityContext.fsGroup: 2006
+      backup.podSecurityContext.supplementalGroups: [3000]
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.supplementalGroups
+          value: [3000]
 
   - it: should use existing secret for S3 credentials
     template: templates/backup-cronjob.yaml
@@ -120,12 +213,9 @@ tests:
     asserts:
       - isKind:
           of: ConfigMap
-      - isNotNull:
-          path: data["pre-backup.sh"]
-      - isNotNull:
+      - matchRegex:
           path: data["archive-backup.sh"]
-      - isNotNull:
-          path: data["post-backup.sh"]
+          pattern: '(?s)trap finish_archive EXIT.*rcon save-off.*tar czf'
       - isNotNull:
           path: data["upload-backup.sh"]
 
