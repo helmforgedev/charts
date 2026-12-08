@@ -13,7 +13,7 @@ tests:
           value: 1800
       - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/discourse/discourse:2026.7.6@sha256:deca6349975b12ad47178ac316464cffc384eb3a265eebe8506ad8e96bede138
+          value: docker.io/discourse/discourse:2026.7.7@sha256:9566837a246b05575c70683e86a7e4362b37c57a751c84b01949c5c8ffb6994b
       - equal:
           path: spec.template.spec.containers[0].ports[0].containerPort
           value: 80
@@ -50,6 +50,26 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: DISCOURSE_REDIS_HOST, value: discourse-cache-client }
+  - it: uses bundled Service ports in the dependency wait and application
+    release:
+      name: discourse
+    set:
+      postgresql.service.port: 5544
+      redis.containerPorts.redis: 6381
+      redis.service.ports.redis: 6382
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DISCOURSE_DB_PORT, value: "5544" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DISCOURSE_REDIS_PORT, value: "6382" }
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'nc -z -w 2 discourse-postgresql 5544;'
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'nc -z -w 2 discourse-redis-client 6382;'
   - it: follows the Redis dependency fullname rule when the release contains redis
     release:
       name: redis-forum

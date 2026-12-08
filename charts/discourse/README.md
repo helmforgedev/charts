@@ -12,7 +12,7 @@ chart deliberately does not claim production readiness or upstream support.
 
 ## Features
 
-- Official `discourse/discourse:2026.7.6` image pinned by OCI index digest.
+- Official `discourse/discourse:2026.7.7` image pinned by OCI index digest.
 - One enforced replica with `Recreate` updates and persistent `/shared` state.
 - HelmForge PostgreSQL and Redis subcharts enabled by default.
 - Official pgvector image for the extensions required by bundled Discourse plugins.
@@ -29,12 +29,22 @@ PostgreSQL stores relational data, Redis provides cache/coordination, and the
 `/shared` PVC stores uploads, backups, logs, and runtime state. See
 [DESIGN.md](DESIGN.md) for the complete trust and production boundaries.
 
-## Upgrade to 2026.7.6
+## Upgrade to 2026.7.7
 
-This release upgrades Discourse to ESR 2026.7.6 with upstream bug fixes and
-security patches. HelmForge PostgreSQL subchart is updated to `2.2.1` and Redis
-to `3.2.2` per GR-074. Preserve PostgreSQL data, `/shared` PVC volume, and
-`secret-key-base` before upgrading.
+Discourse 2026.7.7 stays on the ESR 2026.7 track and includes fixes for
+authentication, visibility, and backups. Review the
+[official upstream comparison](https://github.com/discourse/discourse/compare/v2026.7.6...v2026.7.7).
+The bundled PostgreSQL subchart moves from 2.2.2 to 3.0.0 while keeping the
+existing pgvector image on PostgreSQL 18. Redis stays on chart version 3.2.2.
+Preserve PostgreSQL data, the `/shared` PVC, and `secret-key-base`.
+Discourse connects to the bundled Services using `postgresql.service.port`
+and `redis.service.ports.redis`. Redis network policy uses
+`redis.containerPorts.redis` to match the listener on the Redis pods.
+
+Chart pods discover Services through Kubernetes DNS. Set
+`enableServiceLinks: true` for legacy integrations that consume injected
+Service environment variables. The upstream image and Kubernetes deployment
+remain experimental.
 
 ## Installation
 
@@ -58,7 +68,7 @@ minutes even after the 5.2 GB upstream image is available on the node.
 | Key | Default | Description |
 | --- | --- | --- |
 | `replicaCount` | `1` | Enforced singleton application replica. |
-| `image.tag` | `2026.7.6` | Official Discourse ESR tag. |
+| `image.tag` | `2026.7.7` | Official Discourse ESR tag. |
 | `image.digest` | pinned | Required immutable multi-architecture digest. |
 | `discourse.hostname` | `discourse.localhost` | Public forum hostname. |
 | `discourse.developerEmails` | `admin@example.com` | Initial developer email list. |
