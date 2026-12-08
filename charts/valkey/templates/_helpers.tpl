@@ -376,6 +376,8 @@ valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerP
 Exporter environment.
 */}}
 {{- define "valkey.exporterEnv" -}}
+- name: REDIS_EXPORTER_WEB_LISTEN_ADDRESS
+  value: {{ printf ":%s" (include "valkey.listenerPort" (dict "root" . "name" "metrics")) | quote }}
 - name: REDIS_ADDR
   value: {{ ternary "rediss" "redis" .Values.tls.enabled }}://127.0.0.1:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 {{- if .Values.tls.enabled }}
