@@ -5,7 +5,7 @@
 Deploy [Memos](https://github.com/usememos/memos), a lightweight self-hosted note-taking service, with
 production-oriented Kubernetes defaults.
 
-This chart packages the official `docker.io/neosmemo/memos:26.11.2` image and exposes the runtime settings that matter
+This chart packages the official `docker.io/neosmemo/memos:26.11.3` image and exposes the runtime settings that matter
 for Kubernetes: persistent data, SQLite or external database configuration, canonical instance URL, ingress/Gateway API
 exposure, network policy, pod disruption budgets, file-backed deployment configuration, and non-root security context.
 
@@ -191,7 +191,7 @@ unknown fields, duplicate stable keys, and invalid cross-resource authentication
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `image.repository` | Official Memos image repository | `docker.io/neosmemo/memos` |
-| `image.tag` | Pinned Memos release | `26.11.2` |
+| `image.tag` | Pinned Memos release | `26.11.3` |
 | `app.port` | Native Memos HTTP listener port | `5230` |
 | `memos.instanceUrl` | Canonical external HTTP(S) URL, independent from access policy | `""` |
 | `database.driver` | Database backend: `sqlite`, `mysql`, or `postgres` | `sqlite` |
@@ -316,6 +316,25 @@ when the deployment must guarantee closed registration, preserving `disallowPass
 policy values. Drain older replicas before changing the policy during a mixed-version rollout because 0.30 still uses
 the legacy instance-URL rule.
 
+### Upgrading to Memos 26.11.3
+
+Memos 26.11.3 retains the 26.11.2 database schema. Review the
+[26.11.3 upgrade notes](https://usememos.com/changelog/26-11-3) for AI provider
+configuration and changes to the shared Space timeline.
+
+An SSO deployment with `memos.instanceUrl` configured must use the same
+scheme, host, and port as users see in their browser. Register
+`<instance URL>/auth/callback` with the identity provider for sign-in and
+account linking. Back up the application database, volumes, and provisioning
+Secrets before upgrading.
+
+The bundled PostgreSQL and MySQL chart dependencies are updated. The server
+images remain on PostgreSQL 18.7 and MySQL 26.10.0. PostgreSQL 18.7 is now
+pinned in the parent values to preserve the existing data format.
+
+Chart-owned pods use DNS discovery by default. Set `enableServiceLinks: true`
+only for custom containers that depend on Kubernetes Service variables.
+
 ### Upgrading to Memos 26.11
 
 Memos 26.11 changes client and MCP APIs. Review the full list in the
@@ -383,14 +402,13 @@ See [Operations](docs/operations.md) for rollout commands and detailed failure h
 
 ## Security Scan: `memos`
 
-| Framework | Score       |
-| --------- | ----------- |
-| Overall   | **100.00%** |
-| MITRE     | **100.00%** |
-| NSA       | **100.00%** |
-| SOC2      | **100.00%** |
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **100%** |
 
-Kubescape 4.0.13, default rendered manifests, 2026-09-10. This is a Kubernetes configuration scan; it does not replace
+> Security posture acceptable.
+
+Kubescape 4.0.13, default rendered manifests. This is a Kubernetes configuration scan; it does not replace
 image vulnerability management or application security review.
 
 ## Gateway API contract
