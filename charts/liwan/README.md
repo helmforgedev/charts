@@ -3,7 +3,7 @@
 # Liwan Helm Chart
 
 Deploy [Liwan](https://liwan.dev) on Kubernetes with the official
-`ghcr.io/explodingcamera/liwan:1.8.2` image.
+`ghcr.io/explodingcamera/liwan:1.9.0` image.
 
 Liwan is a lightweight, privacy-focused web analytics application. It runs as a single Rust service and stores analytics
 data in embedded DuckDB under `/data`.
@@ -34,6 +34,25 @@ OCI registry:
 ```bash
 helm install liwan oci://ghcr.io/helmforgedev/helm/liwan -f values.yaml
 ```
+
+## Upgrade to Liwan 1.9.0
+
+Replace months or years in `session_duration` or `LIWAN_SESSION_DURATION` with a
+fixed duration, such as `30d`, before upgrading. Back up the complete `/data`
+volume and retain the backup until you verify existing analytics and sessions.
+
+Liwan 1.9.0 uses DuckDB 2.0.1 and can use the existing event database format.
+The format conversion is optional. To opt in, stop the Liwan workload before
+running the upstream `liwan upgrade-duckdb` command against the same data volume.
+Keep the pre-conversion backup for rollback. See the
+[Liwan 1.9.0 release notes](https://github.com/explodingcamera/liwan/releases/tag/liwan-v1.9.0).
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment
+variables.
+
+If you set `LIWAN_PORT` or `LIWAN_LISTEN` directly in `liwan.extraEnv`, keep that
+listener port aligned with `liwan.port` so probes and the Service reach Liwan.
 
 ## Production Example
 
@@ -108,8 +127,8 @@ endpoint.
 | Key | Default | Description |
 | --- | --- | --- |
 | `image.repository` | `ghcr.io/explodingcamera/liwan` | Liwan image repository. |
-| `image.tag` | `"1.8.2"` | Liwan image tag. |
-| `liwan.port` | `9042` | Application HTTP port. |
+| `image.tag` | `"1.9.0"` | Liwan image tag. |
+| `liwan.port` | `9042` | HTTP port used by the Liwan listener. The Service port is independent. |
 | `liwan.baseUrl` | `""` | Public base URL for UI and tracking scripts. |
 | `liwan.extraEnv` | `[]` | Extra environment variables for advanced upstream settings. |
 | `persistence.enabled` | `true` | Persist `/data`. |
@@ -211,14 +230,10 @@ production to satisfy cluster policy and capacity planning.
 ## Security Scan: `liwan`
 
 | Framework | Score |
-| --- | --- |
-| Overall | **84.85%** |
-| MITRE | **100.00%** |
-| NSA | **80.00%** |
-| SOC2 | **80.00%** |
+|---|---|
+| MITRE + NSA + SOC2 | **84.84849%** |
 
-Security posture acceptable. Remaining findings are resource limits, network policy, and immutable root filesystem,
-which are environment-specific choices for this chart.
+> Security posture acceptable.
 
 ## Documentation
 
