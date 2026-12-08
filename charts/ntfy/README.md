@@ -324,6 +324,20 @@ service:
 
 ## Upgrade Notes
 
+### Upgrading to v2.38.3
+
+ntfy `v2.38.2` hardens SMTP e-mail publishing, topic reservations, and
+visitor address handling behind reverse proxies. If you use a proxy, review
+`ntfy.behindProxy` and `ntfy.proxyTrustedHosts` and verify that the proxy
+replaces client-supplied forwarded headers.
+
+ntfy `v2.38.3` tightens web push endpoint validation. It removes previously
+stored endpoints that fail the updated validation and stops following
+redirects during web push delivery. Verify forwarding and delivery with
+your configured clients after upgrading. See the
+[v2.38.2 release notes](https://github.com/binwiederhier/ntfy/releases/tag/v2.38.2)
+and the [v2.38.3 release notes](https://github.com/binwiederhier/ntfy/releases/tag/v2.38.3).
+
 ### Upgrading to v2.32.0
 
 ntfy `v2.32.0` is an upstream release containing new features, bug fixes, and stability improvements.
