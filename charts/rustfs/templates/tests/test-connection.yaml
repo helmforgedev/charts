@@ -9,6 +9,7 @@ metadata:
   {{- $testAnnotations := dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation" }}
   {{- include "rustfs.renderAnnotations" (dict "root" . "specific" $testAnnotations) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .Values.enableServiceLinks }}
   restartPolicy: Never
   serviceAccountName: {{ include "rustfs.serviceAccountName" . }}
   {{- with .Values.imagePullSecrets }}
