@@ -37,6 +37,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -75,7 +76,9 @@ spec:
               if [ ! -f /seed-sites/default/default.settings.php ]; then
                 cp -a /var/www/html/sites/. /seed-sites/
               fi
-              mkdir -p /seed-sites/default/files
+              if [ ! -d /seed-sites/default/files ]; then
+                install -d -m 2775 -o 33 -g 33 /seed-sites/default/files
+              fi
           volumeMounts:
             - name: sites-data
               mountPath: /seed-sites

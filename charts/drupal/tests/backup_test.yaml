@@ -23,18 +23,51 @@ tests:
       backup.s3.bucket: drupal-backups
       backup.s3.accessKey: access
       backup.s3.secretKey: secret
+      mysql.containerPorts.mysql: 3307
+      mysql.service.port: 3308
     asserts:
       - isKind:
           of: CronJob
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[1].name
           value: mysql-backup
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[1].env
+          content:
+            name: DB_PORT
+            value: "3308"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[1].env
+          content:
+            name: MYSQL_DUMP_EXTRA_ARGS
+            value: "--single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MC_CONFIG_DIR
+            value: /backup/out/.mc
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsUser
           value: 33
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsGroup
           value: 33
+
+  - it: should preserve explicit mysql dump arguments
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: drupal-backups
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+      backup.database.mysqldumpArgs: "--single-transaction --no-tablespaces"
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[1].env
+          content:
+            name: MYSQL_DUMP_EXTRA_ARGS
+            value: "--single-transaction --no-tablespaces"
 
   - it: should create sqlite backup init container in sqlite mode
     template: templates/backup-cronjob.yaml
@@ -162,8 +195,11 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].env[4].name
           value: AWS_REGION
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[6].name
+          value: MC_CONFIG_DIR
       - notExists:
-          path: spec.jobTemplate.spec.template.spec.containers[0].env[6]
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[7]
 
   - it: should require a region for pod identity
     template: templates/validate.yaml
