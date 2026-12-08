@@ -55,10 +55,14 @@ kubectl port-forward svc/<release>-komga 25600:80
 
 ## Upgrade Notes
 
-Komga `1.30.1` supersedes 1.30.0 with fixes for temporary table concurrency,
-API Content Security Policy (CSP) headers, and NextUI styling.
-The chart's `/config` PVC covers both the main database and the session
-database. Back up that PVC before upgrading.
+Komga [1.30.2](https://github.com/gotson/komga/releases/tag/1.30.2) fixes
+handling of the configured session cookie properties and binds session
+transactions to the session data source. The chart's `/config` PVC covers both
+the main database and the session database. Back up that PVC before upgrading.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration depends on legacy Kubernetes Service environment
+variables.
 
 Chart upgrades preserve the root UID/GID behavior used by previous releases.
 The container now drops all Linux capabilities, so verify that existing
@@ -268,10 +272,9 @@ responsibilities.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **73%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
-Security posture: acceptable with follow-up hardening candidates documented in
-[DESIGN.md](DESIGN.md).
+> Security posture acceptable.
 
 ## Architecture
 
