@@ -137,6 +137,23 @@ When an external application, OIDC, database, or Redis Secret is rotated, Helm
 cannot checksum the data it does not own. Restart the consuming Deployments and
 wait for their rollouts after the secret manager updates the Kubernetes Secret.
 
+## Upgrading to WebODM 4.1.1
+
+[WebODM 4.1.0](https://github.com/WebODM/WebODM/releases/tag/v4.1.0) adds
+the new 3D viewer and removes NodeMicMac. Review projects that relied on
+external NodeMicMac workflows before upgrading.
+[WebODM 4.1.1](https://github.com/WebODM/WebODM/releases/tag/v4.1.1)
+updates mesh streaming, caching and the processing integration.
+
+The PostgreSQL dependency moves to HelmForge chart 3.0.0. This chart
+continues to pin its existing PostGIS 17 image. Preserve existing database
+and media claims and confirm the worker and NodeODM registration after the
+rollout. Change the WebODM image tag and manifest digest together when
+overriding the supported image.
+
+Set `enableServiceLinks: true` if custom scripts or containers use legacy
+Kubernetes Service environment variables.
+
 ## Validation
 
 ```bash
@@ -163,12 +180,13 @@ NodeODM `/info` endpoint.
 
 Security scan results use the same Kubescape policy set as HelmForge CI.
 
-```text
-Security Scan: webodm
-Framework                  Score
-MITRE + NSA + SOC2         87.9762%
-Security posture acceptable.
-```
+### Security Scan: `webodm`
+
+| Framework | Score |
+| --- | --- |
+| MITRE + NSA + SOC2 | **92.63085%** |
+
+> Security posture acceptable.
 
 ## Uninstall
 
