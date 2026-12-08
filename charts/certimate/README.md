@@ -2,7 +2,7 @@
 
 Deploy [Certimate](https://github.com/certimate-go/certimate), a self-hosted certificate automation platform for ACME issuance, deployment, renewal, and monitoring.
 
-This chart packages the official `certimate/certimate:v0.4.38` image and follows the upstream container contract: HTTP on port `8090` and durable PocketBase data under `/app/pb_data`.
+This chart packages the official `certimate/certimate:v0.4.39` image and follows the upstream container contract: HTTP on port `8090` and durable PocketBase data under `/app/pb_data`.
 
 ## Features and architecture
 
@@ -44,7 +44,9 @@ credentials, workflows, and certificate material on persistent storage.
 ## Configuration
 
 Keep `app.port` as the real Certimate listener and use `service.port` only for the
-Kubernetes Service. Production settings should explicitly preserve the PVC,
+Kubernetes Service. The chart configures the listener for a non-default
+`app.port` when `app.command` is empty. If you supply a custom command, configure
+that command to listen on `app.port`. Production settings should explicitly preserve the PVC,
 security ownership, image pin and workflow-specific environment sources. Start
 from [secured.yaml](examples/secured.yaml); the [simple](examples/simple.yaml),
 [Ingress](examples/ingress.yaml) and [Gateway API](examples/gateway-api.yaml)
@@ -87,11 +89,14 @@ Back up the PersistentVolumeClaim before upgrades. Certimate stores its
 PocketBase database, uploaded certificate material, ACME account state, workflow
 definitions, and provider credentials under `/app/pb_data`.
 
-Certimate 0.4.38 updates RFC 2136 credential handling, fixes UCloud, AxisNow,
-and Tencent Cloud VOD certificate deployments, adds LuaDNS and Alibaba Cloud
-MSE providers, and refines fnOS SSH preset scripts. It does not change the
-container port, storage path, or chart configuration contract. Review the
-[official release](https://github.com/certimate-go/certimate/releases/tag/v0.4.38).
+Certimate 0.4.39 fixes certificate deployments to Huawei Cloud AAD DDoS
+Protection and Tencent Cloud Global Accelerator 2.0. The upstream listener
+and PocketBase data path stay the same. Review the
+[official release](https://github.com/certimate-go/certimate/releases/tag/v0.4.39).
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` if a legacy integration requires injected Service
+environment variables.
 
 Before upgrading, export current overrides, review them against the new defaults
 and preserve `persistence.existingClaim`, storage size/class, UID/GID ownership,
@@ -112,13 +117,15 @@ exception when modeling egress.
 
 ## Security Scan
 
-Local security scan:
+### Security Scan: `certimate`
 
-```text
-Image: certimate/certimate:v0.4.38
-Scanner: Kubescape v4.0.9, frameworks MITRE, NSA, SOC2
-Result: 93.93939 compliance score
-```
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **93.93939%** |
+
+> Security posture acceptable.
+
+Kubescape 4.0.9 scanned the rendered default manifests.
 
 The local scan reported no critical or high-severity failures. Remaining medium
 findings are expected until operators enable a production NetworkPolicy matching

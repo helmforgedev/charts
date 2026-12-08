@@ -46,6 +46,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "certimate.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       {{- with .Values.imagePullSecrets }}
@@ -64,9 +65,15 @@ spec:
         - name: {{ include "certimate.name" . }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          {{- with .Values.app.command }}
+          {{- if .Values.app.command }}
           command:
-            {{- toYaml . | nindent 12 }}
+            {{- toYaml .Values.app.command | nindent 12 }}
+          {{- else if ne (int .Values.app.port) 8090 }}
+          command:
+            - ./certimate
+            - serve
+            - --http
+            - {{ printf "0.0.0.0:%d" (int .Values.app.port) | quote }}
           {{- end }}
           {{- with .Values.app.args }}
           args:
