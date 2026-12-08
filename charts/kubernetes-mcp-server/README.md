@@ -3,7 +3,7 @@
 # Kubernetes MCP Server Helm Chart
 
 Kubernetes MCP Server exposes Kubernetes cluster inspection and automation through the Model Context Protocol.
-This chart deploys the official `ghcr.io/containers/kubernetes-mcp-server:v0.1.3` image in HTTP mode with in-cluster authentication,
+This chart deploys the official `ghcr.io/containers/kubernetes-mcp-server:v0.2.0` image in HTTP mode with in-cluster authentication,
 read-only safety flags, and least-privilege RBAC by default.
 
 ## Features
@@ -38,6 +38,10 @@ client-facing Service port. Use `app.env` for explicit variables, `app.envFrom`
 for Secret or ConfigMap sources, and `mcp.configToml` for a complete upstream
 configuration file.
 
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment
+variables.
+
 | Value | Default | Purpose |
 |---|---|---|
 | `mcp.readOnly` | `true` | Disables mutating Kubernetes operations. |
@@ -50,6 +54,19 @@ configuration file.
 
 See [Operations](docs/operations.md), [Security](docs/security.md), and
 [RBAC](docs/rbac.md) for the complete operational contract.
+
+## Upgrade to Kubernetes MCP Server 0.2.0
+
+The [0.2.0 release](https://github.com/containers/kubernetes-mcp-server/releases/tag/v0.2.0)
+enables target compatibility filtering. Tools that require cluster capabilities
+such as OpenShift or Metrics Server are available only when the target supports
+them. Verify the tool list against each target after upgrading.
+
+If an installation uses the legacy
+`experimental_enable_target_compatibility_tool_filters` setting in
+`mcp.configToml`, migrate it to
+`enable_target_compatibility_tool_filters`. The chart retains read-only flags
+and the existing Kubernetes RBAC defaults.
 
 ## Examples
 
@@ -138,10 +155,7 @@ different non-root identity.
 
 | Framework | Score |
 |---|---|
-| Overall | **74.24%** |
-| MITRE | **100.00%** |
-| NSA | **62.50%** |
-| SOC2 | **80.00%** |
+| MITRE + NSA + SOC2 | **84.84849%** |
 
 > Security posture acceptable.
 
