@@ -389,6 +389,19 @@ cluster; use a stable existing Secret for offline GitOps output, or use
 
 Umami 3.x includes database migrations for newer analytics features such as Boards, Shares, Session Replay, and Web Vitals.
 Back up PostgreSQL before upgrading live deployments, especially when migrating from Umami 2.x.
+[Umami 3.5.1](https://github.com/umami-software/umami/releases/tag/v3.5.1)
+updates analytics, tracking and share permissions. To exclude traffic from
+specific networks, configure the optional `IGNORE_ASN` environment variable
+through `umami.extraEnv`.
+
+The bundled PostgreSQL dependency moves to chart 3.0.0. Umami continues to
+pin PostgreSQL 18.6, retaining the database major and storage layout for
+existing PVCs. Keep your existing database version override or migrate data
+separately before changing the server major.
+
+Set `enableServiceLinks: true` if custom containers or scripts need legacy
+Service environment variables.
+
 Umami 3.5.0 adds native browser error tracking, upgraded session replays, centralized tracker configuration, salt rotation options, trusted proxies support, and schema migrations (`27_add_error_tracking`).
 Umami 3.4.0 adds annotations, API keys and opt-in MCP support, includes schema
 migrations for annotations and API keys, and strengthens authenticated sessions.
