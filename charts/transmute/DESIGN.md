@@ -4,7 +4,7 @@
 
 This chart deploys the official Transmute container as a production-oriented,
 single-node file conversion service. It maps only configuration supported by
-Transmute v2.1.1 and keeps Kubernetes integration explicit and testable.
+Transmute v2.2.1 and keeps Kubernetes integration explicit and testable.
 
 The chart owns one Transmute workload and its Kubernetes integration. It does
 not own identity providers, routing controllers, storage infrastructure, Secret

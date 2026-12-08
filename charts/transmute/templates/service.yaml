@@ -5,10 +5,7 @@ metadata:
   name: {{ include "transmute.fullname" . }}
   labels:
     {{- include "transmute.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "transmute.renderAnnotations" (dict "root" . "specific" .Values.service.annotations) | nindent 2 }}
 spec:
   type: {{ .Values.service.type }}
   {{- with .Values.service.ipFamilyPolicy }}

@@ -5,9 +5,9 @@ metadata:
   name: {{ include "transmute.fullname" . }}-test-connection
   labels:
     {{- include "transmute.labels" . | nindent 4 }}
-  annotations:
-    "helm.sh/hook": test
+  {{- include "transmute.renderAnnotations" (dict "root" . "specific" (dict "helm.sh/hook" "test")) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .Values.enableServiceLinks }}
   restartPolicy: Never
   automountServiceAccountToken: false
   {{- with .Values.imagePullSecrets }}
