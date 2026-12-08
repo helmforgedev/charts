@@ -79,6 +79,7 @@ container runs nginx and PHP-FPM under the upstream `s6` supervisor. See
 | `wallabag.admin.existingSecretPasswordKey` | `admin-password` | Key in `wallabag.admin.existingSecret` |
 | `wallabag.extraEnv` | `[]` | Extra environment variables for the Wallabag container |
 | `setup.enabled` | `true` | Run the schema install and migration init container |
+| `enableServiceLinks` | `false` | Inject legacy Service environment variables |
 | `setup.databaseWaitTimeoutSeconds` | `300` | Seconds to wait for PostgreSQL |
 | `setup.resources` | `{}` | Resources for the setup container |
 
@@ -155,7 +156,19 @@ Backup settings are documented in
   [external database](docs/external-database.md), and
   [backup and restore](docs/backup-restore.md)
 
-### Security Scan: `wallabag`
+## Upgrading to Wallabag 2.6.19
+
+[Wallabag 2.6.19](https://github.com/wallabag/wallabag/releases/tag/2.6.19)
+fixes Pocket imports, EPUB exports, and API pagination. The bundled
+PostgreSQL chart moves from 2.2.2 to 3.0.0. Both versions default to PostgreSQL
+19.0. Verify the running database major before reusing an existing claim.
+If you explicitly pinned an older engine, preserve the pin until you migrate
+the data to new PostgreSQL 19 storage.
+
+Set `enableServiceLinks: true` if your scripts or sidecars still consume
+Kubernetes Service environment variables directly.
+
+## Security Scan: `wallabag`
 
 | Framework | Score |
 |---|---|

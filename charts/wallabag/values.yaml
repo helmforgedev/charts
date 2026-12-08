@@ -15,6 +15,8 @@ fullnameOverride: ""
 commonLabels: {}
 # -- Annotations added to every rendered resource
 commonAnnotations: {}
+# -- Inject Kubernetes Service environment variables into chart-owned pods for legacy consumers.
+enableServiceLinks: false
 
 # =============================================================================
 # Image
@@ -24,7 +26,7 @@ image:
   # -- Wallabag container image
   repository: docker.io/wallabag/wallabag
   # -- Image tag
-  tag: "2.6.18"
+  tag: "2.6.19"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -294,7 +296,7 @@ backup:
   archivePrefix: wallabag
   images:
     # -- Image used for PostgreSQL backup (must have pg_dump)
-    postgresql: docker.io/library/postgres:18-alpine
+    postgresql: docker.io/library/postgres:19.0-trixie
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
   # -- Dedicated ServiceAccount for backup jobs
