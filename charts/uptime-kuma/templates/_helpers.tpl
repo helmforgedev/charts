@@ -99,7 +99,7 @@ annotations:
 {{/* Database port */}}
 {{- define "uptime-kuma.dbPort" -}}
 {{- if .Values.mysql.enabled -}}
-{{- "3306" -}}
+{{- .Values.mysql.service.port | default 3306 -}}
 {{- else -}}
 {{- .Values.database.external.port | default "3306" -}}
 {{- end -}}

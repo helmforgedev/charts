@@ -29,6 +29,9 @@ application stores state either on the `/app/data` PVC (SQLite) or in a bundled
 or external MariaDB-compatible database. Optional Ingress and HTTPRoute
 resources expose the Service. A separate CronJob can archive SQLite data or run
 `mysqldump`, then upload the result to S3-compatible storage.
+The CronJob uses a dedicated ServiceAccount by default with API token
+automounting disabled. Use `backup.serviceAccount.name` to select an existing
+account when `backup.serviceAccount.create` is false.
 
 Uptime Kuma is intentionally single-replica: horizontal scaling duplicates
 monitor execution and WebSocket state. The optional PodDisruptionBudget protects
@@ -67,8 +70,11 @@ kubectl port-forward svc/<release>-uptime-kuma 3001:80
 
 ## MariaDB Mode
 
-The optional local database path uses the HelmForge MySQL subchart `2.1.1`
-as a MariaDB-compatible backend.
+The optional local database path uses the HelmForge MySQL subchart as a
+MariaDB-compatible backend. Uptime Kuma and its backup job connect to
+`mysql.service.port`, independently of the MySQL listener at `mysql.containerPorts.mysql`.
+The job uploads the database archive after both the dump and compression succeed.
+The dump omits global tablespace definitions and uses the application database account.
 
 ```yaml
 database:
@@ -146,7 +152,7 @@ externalSecrets:
 | `image.tag` | `2.5.6` | Uptime Kuma image tag |
 | `uptimeKuma.port` | `3001` | Application port |
 | `database.type` | `sqlite` | Database type (sqlite, mariadb) |
-| `mysql.enabled` | `false` | Deploy MySQL subchart (`helmforge/mysql` `2.1.1`) |
+| `mysql.enabled` | `false` | Deploy the HelmForge MySQL subchart |
 | `persistence.enabled` | `true` | Enable persistence for /app/data |
 | `persistence.size` | `2Gi` | PVC size |
 | `ingress.enabled` | `false` | Enable ingress |
@@ -234,10 +240,25 @@ targets, notification endpoints, database, and S3 service.
 
 ## Upgrade Notes
 
-Uptime Kuma `2.5.12` includes security fixes, dependency updates, and maintenance improvements.
-The default `database.type=sqlite`, port, and persistence paths are unchanged.
-See the [upstream release notes](https://github.com/louislam/uptime-kuma/releases/tag/2.5.12).
-Keep persistence enabled and back up `/app/data` before upgrading live instances.
+[Uptime Kuma 2.5.13](https://github.com/louislam/uptime-kuma/releases/tag/2.5.13)
+fixes SNMPv3 session handling and user-name persistence and updates the
+Chromium trust store used by real-browser monitors. Check those monitors
+after upgrading if you use them.
+
+The optional MySQL subchart moves from 2.4.2 to 3.0.0. Both default to MySQL
+26.10.0. Preserve the bundled database PVC and retain any existing database
+image override. Verify the application can read its monitors after upgrading.
+
+If you set `mysql.networkPolicy.enabled=true` and disable
+`mysql.networkPolicy.ingress.allowSameNamespace`, an empty
+`mysql.networkPolicy.ingress.extraFrom` denies database ingress unless another
+policy allows it. Before upgrading, add explicit peers to
+`mysql.networkPolicy.ingress.extraFrom` for the Uptime Kuma pods and any
+enabled database backup job.
+
+Keep persistence enabled and back up `/app/data` before upgrading live
+instances. Set `enableServiceLinks: true` if custom scripts or sidecars
+consume legacy Kubernetes Service environment variables.
 
 Uptime Kuma `2.5.6` fixes average-response badge calculations and updates
 security-sensitive dependencies. The default `database.type=sqlite`, port, and
@@ -257,7 +278,7 @@ instances.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **72.72727%** |
+| MITRE + NSA + SOC2 | **84.84849%** |
 
 Security posture acceptable.
 
