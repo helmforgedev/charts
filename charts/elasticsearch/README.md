@@ -195,7 +195,7 @@ dataTiers:
 | `namespaceOverride` | Namespace for chart-managed namespaced resources | `""` |
 | `clusterName` | Elasticsearch cluster name | `helmforge-cluster` |
 | `image.repository` | Elasticsearch image | `docker.io/library/elasticsearch` |
-| `image.tag` | Image tag | `9.5.5` |
+| `image.tag` | Image tag | `9.5.7` |
 | `containerPorts.http` | Elasticsearch HTTP process listener | `9200` |
 | `containerPorts.transport` | Elasticsearch transport process listener | `9300` |
 | `nameOverride` | Override chart name | `""` |
@@ -309,7 +309,7 @@ dataTiers:
 | Parameter | Description | Default |
 |---|---|---|
 | `kibana.enabled` | Deploy Kibana alongside Elasticsearch | `false` |
-| `kibana.image.tag` | Kibana version (must match ES version) | `9.5.5` |
+| `kibana.image.tag` | Kibana version (must match ES version) | `9.5.7` |
 | `kibana.replicaCount` | Kibana replica count | `1` |
 | `kibana.containerPort` | Kibana process listener | `5601` |
 | `kibana.service.port` | Kibana Service port | `5601` |
@@ -375,8 +375,8 @@ The chart does not install either controller.
 ### Security Scan: `elasticsearch`
 
 | Framework | Score |
-|-----------|-------|
-| MITRE + NSA + SOC2 | **86.36364%** |
+|---|---|
+| MITRE + NSA + SOC2 | **89.393936%** |
 
 > Security posture acceptable.
 
@@ -443,19 +443,21 @@ For External Secrets, an item named `credentials` defaults its target Secret to
 workloads. Use keys `elastic-password` and, when Kibana security is enabled,
 `kibana-system-password`.
 
-### Application version 9.5.5
+### Application version 9.5.7
 
-`docker.io/library/elasticsearch:9.5.5` contains upstream security fixes and
-correctness fixes for replica sequence numbers, request-breaker cleanup, search
-phase failures, PIT validation, sorted empty-shard results, ES|QL and SQL. The
-optional bundled Kibana image remains aligned at 9.5.5 for wire and saved-object
-compatibility.
+Elasticsearch 9.5.6 and 9.5.7 include security, query engine, and snapshot
+changes. The optional bundled Kibana image stays aligned at 9.5.7 for wire and
+saved-object compatibility. The chart keeps its existing S3 repository settings.
 Take a snapshot backup and verify plugins, ILM policies, index templates and
 existing vector indices in staging before reusing production PVCs.
 Generated credentials are retained during upgrades; changing a Kubernetes Secret
 alone does not rotate passwords already stored by Elasticsearch.
-See the [Elasticsearch release notes](https://www.elastic.co/docs/release-notes/elasticsearch#elasticsearch-9.5.5-release-notes)
-and [Kibana release notes](https://www.elastic.co/docs/release-notes/kibana#kibana-9.5.5-release-notes).
+See the [Elasticsearch release notes](https://www.elastic.co/docs/release-notes/elasticsearch#elasticsearch-9.5.7-release-notes)
+and [Kibana release notes](https://www.elastic.co/docs/release-notes/kibana#kibana-9.5.7-release-notes).
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment
+variables.
 
 ## Resources Generated
 
