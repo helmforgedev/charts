@@ -300,7 +300,7 @@ The `ci/` directory covers:
 
 | Framework | Score |
 |-----------|-------|
-| MITRE + NSA + SOC2 | **84.34343%** |
+| MITRE + NSA + SOC2 | **84.34344%** |
 
 Security posture acceptable.
 
