@@ -22,3 +22,16 @@ tests:
       - equal:
           path: spec.egress[1].ports[1].port
           value: 6379
+  - it: allows custom PostgreSQL and Redis Pod listeners
+    set:
+      networkPolicy.enabled: true
+      postgresql.service.port: 5544
+      redis.containerPorts.redis: 6381
+      redis.service.ports.redis: 6382
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 5544
+      - equal:
+          path: spec.egress[1].ports[1].port
+          value: 6381

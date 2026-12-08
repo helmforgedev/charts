@@ -118,7 +118,9 @@ secret-key-base
 {{- define "discourse.databasePort" -}}
 {{- if eq .Values.database.mode "external" -}}
 {{- .Values.database.external.port -}}
-{{- else -}}5432{{- end -}}
+{{- else -}}
+{{- get (.Values.postgresql.service | default dict) "port" | default 5432 -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "discourse.databaseName" -}}
@@ -171,7 +173,19 @@ secret-key-base
 {{- end -}}
 
 {{- define "discourse.redisPort" -}}
-{{- if .Values.redis.enabled -}}6379{{- else -}}{{ .Values.redis.external.port }}{{- end -}}
+{{- if .Values.redis.enabled -}}
+{{- get (get (.Values.redis.service | default dict) "ports" | default dict) "redis" | default 6379 -}}
+{{- else -}}
+{{- .Values.redis.external.port -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "discourse.redisListenerPort" -}}
+{{- if .Values.redis.enabled -}}
+{{- get (.Values.redis.containerPorts | default dict) "redis" | default 6379 -}}
+{{- else -}}
+{{- .Values.redis.external.port -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "discourse.redisSecretName" -}}
