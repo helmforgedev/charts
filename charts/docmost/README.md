@@ -40,7 +40,7 @@ helm install docmost oci://ghcr.io/helmforgedev/helm/docmost
 - Docmost requires PostgreSQL and Redis
 - local storage uses `/app/data/storage`
 - S3 mode uses the official `AWS_S3_*` environment variables documented by Docmost
-- the default image tag is `0.98.0`, validated against the published `docmost/docmost:0.98.0` container image
+- the default image tag is `0.98.1`, validated against the published `docmost/docmost:0.98.1` container image
 - upstream telemetry can be disabled with `docmost.disableTelemetry=true`
 - this chart intentionally does not keep `Chart.lock`; dependencies are resolved by the repository release workflow
 
@@ -57,7 +57,7 @@ The pod does not mount a Kubernetes API token by default. Set
 `serviceAccount.automountServiceAccountToken=true` only when a concrete
 integration requires Kubernetes API credentials.
 
-## Upgrade to 0.98.0
+## Upgrade to 0.98.1
 
 Keep `APP_SECRET` stable: the AES-256-GCM encryption service derives its
 key from this existing secret. Back up PostgreSQL and uploaded files before
@@ -66,10 +66,18 @@ upgrades; explicitly manage `docmost.appSecret` when rendering offline, or point
 `docmost.existingSecret` at a secret you own so the chart neither creates nor
 rotates one.
 
-This release switches to a hardened Docker image base (DHI) without shell or curl,
-and brings page covers, user profiles, and upstream fixes. Review the
-[official release notes](https://github.com/docmost/docmost/releases/tag/v0.98.0).
-The bundled PostgreSQL `2.2.1` and Redis `3.2.2` subcharts are updated per GR-074.
+Docmost 0.98.1 adds timeline and relation features, link previews, space
+trash, and improvements to diagram and page editing. Review the
+[official release notes](https://github.com/docmost/docmost/releases/tag/v0.98.1).
+The bundled PostgreSQL subchart moves from 2.2.2 to 3.0.0, while the pinned
+`18.7-trixie` image keeps the database on major 18, as in the upstream
+Docker Compose stack. Preserve the database PVC and credentials. A separate
+upgrade to PostgreSQL 19 requires a logical database migration. Redis stays
+at chart version 3.2.2.
+
+Docmost chart pods discover Services through Kubernetes DNS. Set
+`enableServiceLinks: true` if a legacy workload needs injected Service
+environment variables.
 
 ## Quick Start
 
@@ -286,9 +294,9 @@ For production upgrades, take a database backup first and verify the secret refe
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.87879%** |
+| MITRE + NSA + SOC2 | **90.90909%** |
 
-> ✅ Security posture acceptable.
+> Security posture acceptable.
 
 <!-- @AI-METADATA
 type: chart-readme
