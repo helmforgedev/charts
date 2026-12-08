@@ -22,19 +22,24 @@ assert.equal(pods.length, desiredReplicas, 'Stalwart pod count must match Statef
 for (const pod of pods) {
   assert.ok(pod.status.conditions?.some((condition) => condition.type === 'Ready' && condition.status === 'True'));
   const container = pod.spec.containers.find((candidate) => candidate.name === 'stalwart');
-  assert.equal(container?.image, 'docker.io/stalwartlabs/stalwart:v1.2.0');
+  assert.equal(container?.image, 'docker.io/stalwartlabs/stalwart:v1.2.4');
   assert.equal(pod.spec.automountServiceAccountToken, false);
 }
 
 const services = JSON.parse(kubectl(['get', 'services', '-l', selector, '-o', 'json'])).items;
-const httpService = services.find((service) => service.metadata.name.endsWith('-http'))?.metadata.name;
-const mailService = services.find((service) => service.metadata.name.endsWith('-mail'))?.metadata.name;
+const httpService = services.find((service) => service.metadata.name.endsWith('-http'));
+const mailService = services.find((service) => service.metadata.name.endsWith('-mail'));
 assert.ok(httpService && mailService, 'HTTP and mail Services are required');
+const management = httpService.spec.ports.find((port) => port.name === 'management');
+const smtp = mailService.spec.ports.find((port) => port.name === 'smtp');
+assert.equal(management?.targetPort, 'management');
+assert.equal(smtp?.targetPort, 'smtp');
 const smokeName = `${release}-protocol-smoke`;
+const healthUrl = `http://${httpService.metadata.name}:${management.port}/healthz`;
 const command = [
-  `wget -qO- http://${httpService}:8080/healthz/live`,
-  `wget -qO- http://${httpService}:8080/healthz/ready`,
-  `printf 'EHLO smoke.local\\r\\nQUIT\\r\\n' | nc -w 10 ${mailService} 25 | grep -Eq '^(220|250)'`,
+  `wget -qO- ${healthUrl}/live`,
+  `wget -qO- ${healthUrl}/ready`,
+  `printf 'EHLO smoke.local\\r\\nQUIT\\r\\n' | nc -w 10 ${mailService.metadata.name} ${smtp.port} | grep -Eq '^(220|250)'`,
 ].join(' && ');
 
 try {
