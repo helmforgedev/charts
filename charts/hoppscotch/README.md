@@ -77,7 +77,7 @@ backend process inside the AIO image.
 |-----------|-------------|---------|
 | `mode` | Chart mode: `dev` or `production` | `dev` |
 | `commonAnnotations` | Annotations added to all resources | `{}` |
-| `image.tag` | Hoppscotch image tag | `2026.11.0` |
+| `image.tag` | Hoppscotch image tag | `2026.11.1` |
 | `namespaceOverride` | Namespace for chart-managed resources. Use with an external database; bundled PostgreSQL remains in the Helm release namespace. | `""` |
 | `replicaCount` | Number of replicas | `1` |
 | `ingress.enabled` | Enable Ingress | `false` |
@@ -105,10 +105,11 @@ backend process inside the AIO image.
 
 ## Upgrade Notes
 
-Hoppscotch `2026.11.0` adds platform hooks for workspace overlays, team creation,
-and team errors, bumps backend dependencies, and keeps the deployment contract,
-database migration command, ports, and health endpoints fully compatible. Back
-up the PostgreSQL database and keep `DATA_ENCRYPTION_KEY` stable before upgrading.
+[Hoppscotch 2026.11.1](https://github.com/hoppscotch/hoppscotch/releases/tag/2026.11.1)
+restores the Caddy web application fallback for client-side routes. The bundled
+PostgreSQL chart moves from 2.2.2 to 3.0.0 with the server image still pinned to
+PostgreSQL 18.7. Back up the PostgreSQL database and keep `DATA_ENCRYPTION_KEY`
+stable before upgrading.
 The bundled PostgreSQL path now derives `DATABASE_URL` from the PostgreSQL
 user password Secret, bootstraps `pg_trgm` on fresh data directories, and runs
 a pre-upgrade hook to apply `pg_trgm` to existing bundled PostgreSQL PVCs before
@@ -120,6 +121,9 @@ Secrets, include `webapp-server-signing-key` in `externalSecrets.data`, or set
 separately managed Secret. The chart now uses the current `HOPP_ALTERNATE_PORT`
 name for the non-root AIO listener; upstream continues to accept the legacy
 `HOPP_AIO_ALTERNATE_PORT` name for compatibility.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 
 ## Examples
 
@@ -159,9 +163,9 @@ This chart does not:
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.62626%** |
+| MITRE + NSA + SOC2 | **87.62627%** |
 
-> ✅ Security posture acceptable.
+> Security posture acceptable.
 
 ## License
 
