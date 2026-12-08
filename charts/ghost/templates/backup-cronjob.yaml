@@ -22,6 +22,7 @@ spec:
             {{- include "ghost.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: OnFailure
           {{- if .Values.backup.s3.credentialsFromPodIdentity }}
           serviceAccountName: {{ include "ghost.backupServiceAccountName" . }}

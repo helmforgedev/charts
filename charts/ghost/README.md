@@ -117,7 +117,7 @@ through Ghost's environment-based configuration:
 ```yaml
 image:
   repository: registry.example.com/ghost-with-adapters
-  tag: "6.78.0"
+  tag: "6.81.2"
 
 ghost:
   extraEnv:
@@ -134,7 +134,7 @@ adapters when the container starts.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `ghost.url` | `""` | Public URL of the Ghost instance |
-| `image.tag` | `6.78.0` | Ghost image tag |
+| `image.tag` | `6.81.2` | Ghost image tag |
 | `containerPorts.http` | `2368` | Ghost process listener and container port |
 | `commonAnnotations` | `{}` | Annotations added to chart-owned resources; resource-specific annotations take precedence |
 | `mysql.enabled` | `true` | Deploy MySQL subchart |
@@ -161,19 +161,22 @@ adapters when the container starts.
 
 ## Upgrade Notes
 
-Upgrading a release that uses the bundled MySQL dependency from chart `2.1.x`
-to `2.2.0` changes the MySQL StatefulSet `checksum/config` value. Kubernetes
-therefore performs a one-time rollout of the MySQL pod. The default standalone
-topology has one database replica, so Ghost can be temporarily unavailable
-until MySQL becomes ready. Schedule the upgrade during a maintenance window,
-take a database backup first, and wait for the MySQL StatefulSet rollout to
-complete before validating Ghost readiness.
+The bundled MySQL chart moves from 2.4.2 to 3.0.0 with the server image still
+pinned to MySQL 8.4.11. The default Service and server ports both remain 3306.
+Ghost connects to `mysql.service.port`. The NetworkPolicy allows
+`mysql.containerPorts.mysql` on the database pods when egress is enabled.
+If you previously customized `mysql.service.port` to change the listening port,
+set `mysql.containerPorts.mysql` for the listener too. Schedule the upgrade
+during a maintenance window, take a database backup, and wait for the MySQL
+StatefulSet rollout to complete before validating Ghost readiness.
 
-Ghost `6.78.0` adds Stripe Checkout shipping address and phone number
-collection, fixes gift redemption on paid-only sites, restores feature image
-caption text formatting, and fixes card link HTML entity decoding. Releases
-6.72.0 through 6.78.0 do not document a breaking database or configuration change.
-Review the [official release](https://github.com/TryGhost/Ghost/releases/tag/v6.78.0).
+Ghost 6.79.0 and 6.80.0 update the editor, comments, and member flows. The 6.81
+releases fix upgrades on Percona XtraDB Cluster and a scheduled-post condition
+that could stop Ghost from booting. Review the
+[official release](https://github.com/TryGhost/Ghost/releases/tag/v6.81.2).
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 Files edited in Ghost Admin remain under `/var/lib/ghost/content/data`, so the
 chart's content PVC and S3 content backup already cover them. Review the
 upstream Ghost release notes before upgrading
@@ -238,7 +241,7 @@ backup, restore, and observability guidance.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **89.39%** |
+| MITRE + NSA + SOC2 | **93.93939%** |
 
 > Security posture acceptable.
 

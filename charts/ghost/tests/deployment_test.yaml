@@ -29,7 +29,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/library/ghost:6.78.0"
+          value: "docker.io/library/ghost:6.81.2"
 
   - it: should expose port 2368
     asserts:
@@ -125,6 +125,20 @@ tests:
           content:
             name: database__connection__host
             value: "test-mysql"
+
+  - it: should connect to the bundled MySQL Service port
+    set:
+      mysql.containerPorts.mysql: 13306
+      mysql.service.port: 13307
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: database__connection__port
+            value: "13307"
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'test-mysql 13307'
 
   - it: should support installed adapters outside the content volume
     set:

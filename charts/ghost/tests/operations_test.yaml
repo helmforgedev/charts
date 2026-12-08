@@ -53,3 +53,14 @@ tests:
       - equal:
           path: 'spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/name"]'
           value: mysql
+  - it: should allow the bundled MySQL listener under egress isolation
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egress.enabled: true
+      mysql.containerPorts.mysql: 13306
+      mysql.service.port: 13307
+    asserts:
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 13306
