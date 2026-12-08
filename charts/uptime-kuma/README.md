@@ -234,10 +234,18 @@ targets, notification endpoints, database, and S3 service.
 
 ## Upgrade Notes
 
-Uptime Kuma `2.5.12` includes security fixes, dependency updates, and maintenance improvements.
-The default `database.type=sqlite`, port, and persistence paths are unchanged.
-See the [upstream release notes](https://github.com/louislam/uptime-kuma/releases/tag/2.5.12).
-Keep persistence enabled and back up `/app/data` before upgrading live instances.
+[Uptime Kuma 2.5.13](https://github.com/louislam/uptime-kuma/releases/tag/2.5.13)
+fixes SNMPv3 session handling and user-name persistence and updates the
+Chromium trust store used by real-browser monitors. Check those monitors
+after upgrading if you use them.
+
+The optional MySQL subchart moves from 2.4.2 to 3.0.0. Both default to MySQL
+26.10.0. Preserve the bundled database PVC and retain any existing database
+image override. Verify the application can read its monitors after upgrading.
+
+Keep persistence enabled and back up `/app/data` before upgrading live
+instances. Set `enableServiceLinks: true` if custom scripts or sidecars
+consume legacy Kubernetes Service environment variables.
 
 Uptime Kuma `2.5.6` fixes average-response badge calculations and updates
 security-sensitive dependencies. The default `database.type=sqlite`, port, and
@@ -257,7 +265,7 @@ instances.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **72.72727%** |
+| MITRE + NSA + SOC2 | **84.84849%** |
 
 Security posture acceptable.
 
