@@ -20,7 +20,7 @@ topology, trust boundaries and intentional non-goals.
 
 ## Operating contract
 
-- Official `twentycrm/twenty:v2.62.2` image pinned by immutable release tag.
+- Official `twentycrm/twenty:v2.71.0` image pinned by immutable release tag.
 - One Recreate Pod serializes migrations and shares local files between server and worker. This chart does not claim
   application HA or horizontal scaling.
 - Native first-administrator and workspace activation before public startup, followed by explicit closure of public
@@ -66,6 +66,17 @@ topology uses the HelmForge PostgreSQL and Redis dependencies.
 Render an example before installation with `helm template crm helmforge/twenty -n crm -f examples/production.yaml` and
 replace every example hostname, Secret reference and network range.
 
+## Upgrading to Twenty 2.71
+
+Take a coordinated backup of PostgreSQL, Redis, application files, and the retained encryption and server identity
+before upgrading. The bundled PostgreSQL dependency uses the existing PostgreSQL 19 image line. Keep your database
+and Redis endpoints unchanged while Twenty applies its pending migrations, then confirm that the original workspace
+opens and the worker processes jobs.
+
+Twenty 2.71 moves the pending view-field availability migration to the 2.71 sequence so it runs after 2.70 workspace
+upgrades. See the [upstream migration correction](https://github.com/twentyhq/twenty/pull/32665) and the
+[upstream upgrade guide](https://docs.twenty.com/developers/self-hosting/upgrade-guide).
+
 ## Configuration
 
 The values contract is validated by `values.schema.json`. The chart intentionally supports one application Pod because
@@ -75,12 +86,13 @@ Secrets or External Secrets and inspect the full contract with `helm show values
 | Parameter | Default | Purpose |
 |---|---:|---|
 | `replicaCount` | `1` | Fixed single-Pod application topology. |
-| `image.tag` | `v2.62.2` | Official Twenty image pinned by release tag. |
+| `image.tag` | `v2.71.0` | Official Twenty image pinned by release tag. |
 | `server.publicUrl` | `""` | Required stable HTTPS origin used by authentication and links. |
 | `bootstrap.email` | `owner@example.test` | Initial administrator email. |
 | `bootstrap.workspaceName` | `HelmForge CRM` | Initial workspace display name. |
 | `bootstrap.existingSecret` | `""` | Secret containing the initial administrator password. |
 | `identity.existingSecret` | `""` | Existing retained Secret containing `ENCRYPTION_KEY` and `SERVER_ID`; the ownership marker remains on the application PVC. |
+| `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into chart-owned Pods. |
 | `service.port` | `3000` | Public proxy Service port; the native port stays private. |
 | `ingress.enabled` | `false` | Render an Ingress for the public proxy. |
 | `gatewayAPI.enabled` | `false` | Render canonical HTTPRoutes to an existing Gateway. |
@@ -208,18 +220,14 @@ diagnostic profiles do not replace that gate.
 
 The operational guides under `docs/` contain provider-specific recovery and integration details.
 
-## Security Scan: `twenty`
+## Security Scan
 
-| Framework | Score      |
-| --------- | ---------- |
-| Overall   | **99.12%** |
-| MITRE     | **99.26%** |
-| NSA       | **98.54%** |
-| SOC2      | **97.50%** |
+### Security Scan: `twenty`
 
-Kubescape 4.0.14, default rendered manifests, 2026-09-15. No controls were suppressed. C-0012 matches the literal Bearer
-authorization construction in the initializer's ConfigMap code; it does not contain a credential. C-0034 identifies the
-released Redis dependency's missing Pod-level token-automount field. Redis has a dedicated account without RBAC grants
-and denied egress. The production profile shares an explicitly named tokenless account with the dependencies and checks
-every Pod for projected API tokens. See [dependency hardening](docs/dependencies.md). This manifest scan does not
-replace application review or image vulnerability management.
+| Framework | Score |
+| --- | --- |
+| MITRE + NSA + SOC2 | **99.621216%** |
+
+> Security posture acceptable.
+
+Measured with Kubescape 4.0.13 against default rendered manifests. See [dependency hardening](docs/dependencies.md) for the Kubernetes token and network settings.

@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
+
+# -- Inject Kubernetes Service environment variables into chart-owned Pods. DNS remains available.
+enableServiceLinks: false
 # -- Override the application name used in workload selectors.
 nameOverride: ''
 # -- Override the generated application resource name.
@@ -172,7 +175,7 @@ image:
   # -- Official container image repository.
   repository: docker.io/twentycrm/twenty
   # -- Pinned upstream image tag or immutable digest.
-  tag: v2.62.2
+  tag: v2.71.0
   # -- Kubernetes image pull policy.
   pullPolicy: IfNotPresent
 # -- Native public origin and fixed proxy port.
@@ -243,6 +246,9 @@ database:
     caKey: ca.crt
 # -- HelmForge PostgreSQL dependency with database-local schema creation privileges.
 postgresql:
+  # -- Preserve the PostgreSQL major on the supported in-place upgrade.
+  image:
+    tag: 19.0-trixie
   # -- Initialization actions for an empty PostgreSQL data directory.
   initdb:
     # -- Native initialization scripts executed in filename order.
