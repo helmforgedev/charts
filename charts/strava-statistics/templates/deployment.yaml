@@ -29,6 +29,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "strava-statistics.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       {{- with .Values.imagePullSecrets }}
@@ -79,6 +80,26 @@ spec:
         - name: strava-statistics
           image: {{ include "strava-statistics.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if ne (int .Values.strava.port) 8080 }}
+          command:
+            - sh
+            - -ec
+          args:
+            - |
+              source=/etc/frankenphp/Caddyfile
+              target=/config/caddy/Caddyfile
+              port={{ .Values.strava.port }}
+              if ! grep -Eq '^[[:blank:]]*http_port[[:blank:]]+8080[[:blank:]]*$' "$source" ||
+                 ! grep -Eq '^:8080[[:blank:]]+\{[[:blank:]]*$' "$source"; then
+                echo "Cannot change the HTTP listener in this Dreeve image's Caddyfile." >&2
+                exit 1
+              fi
+              sed -E \
+                -e "s/^([[:blank:]]*http_port[[:blank:]]+)8080[[:blank:]]*$/\1$port/" \
+                -e "s/^:8080[[:blank:]]+\{[[:blank:]]*$/:$port {/" \
+                "$source" > "$target"
+              exec /usr/local/bin/docker-entrypoint.sh frankenphp run --config "$target"
+          {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           ports:

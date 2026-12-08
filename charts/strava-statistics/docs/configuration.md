@@ -153,6 +153,8 @@ dreeve:
 
 Ingress and Gateway API terminate TLS outside the pod. Dreeve listens on `strava.port` (default `8080`), while the
 Kubernetes Service exposes `service.port` (default `80`) through the named `http` targetPort.
+Port `2019` is reserved for Caddy's local admin metrics. Changing `strava.port` updates
+the listener in the image's Caddyfile before running the upstream startup and database migration.
 
 ## Gateway API
 

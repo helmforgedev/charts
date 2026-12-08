@@ -57,7 +57,7 @@ helm install dreeve oci://ghcr.io/helmforgedev/helm/strava-statistics -f values.
 Create an admin password hash with the same image version before production installation:
 
 ```bash
-docker run --rm -it --entrypoint bin/console robiningelbrecht/dreeve:v5.9.1 security:hash-password
+docker run --rm -it --entrypoint bin/console robiningelbrecht/dreeve:v5.9.4 security:hash-password
 ```
 
 Then provide unique application secrets and, when using `stravaApi`, Strava credentials:
@@ -160,12 +160,14 @@ For production:
 | Key | Default | Description |
 | --- | --- | --- |
 | `image.repository` | `docker.io/robiningelbrecht/dreeve` | Official Dreeve image |
-| `image.tag` | `v5.9.1` | Pinned Dreeve release |
+| `enableServiceLinks` | `false` | Inject legacy Service environment variables |
+| `image.tag` | `v5.9.4` | Pinned Dreeve release |
 | `dreeve.appUrl` | `http://localhost:8080` | Public root URL |
 | `dreeve.importMode` | `stravaApi` | `stravaApi` or `files` |
 | `dreeve.appSecret` | `""` | Admin-session signing secret; generated and preserved when empty |
 | `dreeve.adminPasswordHash` | `""` | Bcrypt admin password hash |
 | `dreeve.existingSecret` | `""` | Existing Secret for Dreeve runtime secrets |
+| `strava.port` | `8080` | Caddy HTTP listener. Port `2019` is reserved for Caddy admin metrics |
 | `strava.clientId` | `mock-client-id` | Validation-only Strava client ID default |
 | `strava.clientSecret` | `mock-client-secret` | Validation-only Strava client secret default |
 | `strava.refreshToken` | `mock-refresh-token` | Validation-only Strava refresh token default |
@@ -182,6 +184,17 @@ The complete value contract and migration guidance are in
 [`docs/configuration.md`](docs/configuration.md).
 
 ## Upgrade Notes
+
+Dreeve [v5.9.2](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.2)
+updates PHP and file imports. [v5.9.3](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.3)
+introduces a separately deployed connector for Intervals.icu.
+[v5.9.4](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.4) updates
+Symfony and the import parser and records failed parses as failed imports.
+After upgrading, verify the web and daemon containers and review the import
+history for any files that could not be parsed.
+
+Set `enableServiceLinks: true` if custom containers or scripts require the
+Kubernetes Service environment variables.
 
 `v5.6.2` includes the upstream fix for the October 2026 critical PHP remote-code-execution vulnerability. Earlier
 Dreeve releases must be upgraded. The former `robiningelbrecht/strava-statistics:v5.0.0` tag now serves only an upstream
@@ -238,7 +251,7 @@ class honors `fsGroup` and that an existing claim is writable by UID/GID `82`.
 
 | Framework | Score |
 | --- | --- |
-| MITRE + NSA + SOC2 | **72.72727%** |
+| MITRE + NSA + SOC2 | **95.454544%** |
 
 > Security posture acceptable.
 

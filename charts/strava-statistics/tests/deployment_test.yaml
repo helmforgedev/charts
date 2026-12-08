@@ -24,7 +24,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/robiningelbrecht/dreeve:v5.9.1"
+          value: "docker.io/robiningelbrecht/dreeve:v5.9.4"
 
   - it: should run the mandatory Dreeve daemon beside the web application
     asserts:
@@ -33,7 +33,7 @@ tests:
           value: daemon
       - equal:
           path: spec.template.spec.containers[1].image
-          value: "docker.io/robiningelbrecht/dreeve:v5.9.1"
+          value: "docker.io/robiningelbrecht/dreeve:v5.9.4"
       - equal:
           path: spec.template.spec.containers[1].args
           value:
@@ -264,12 +264,29 @@ tests:
 
   - it: should set container port
     asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].command
       - contains:
           path: spec.template.spec.containers[0].ports
           content:
             name: http
             containerPort: 8080
             protocol: TCP
+
+  - it: should change the HTTP listener and retain the upstream startup when the port is customized
+    set:
+      strava.port: 8180
+      service.port: 8280
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: http
+            containerPort: 8180
+            protocol: TCP
+      - matchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: 'port=8180[\s\S]+exec /usr/local/bin/docker-entrypoint.sh frankenphp run --config'
 
   - it: should bootstrap the upstream storage layout by default
     asserts:

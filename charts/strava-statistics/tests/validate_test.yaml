@@ -6,6 +6,13 @@ release:
   name: test
   namespace: default
 tests:
+  - it: should reject using the Caddy admin port for the public listener
+    set:
+      strava.port: 2019
+    asserts:
+      - failedTemplate:
+          errorMessage: "strava-statistics: strava.port 2019 is reserved for the Caddy admin listener"
+
   - it: should fail when credentials and existingSecret are omitted
     set:
       strava:
