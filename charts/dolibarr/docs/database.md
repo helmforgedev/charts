@@ -18,10 +18,9 @@ mysql:
 
 This is the recommended starting point for evaluation environments and simple self-hosted deployments.
 
-## MySQL 2.x Value Migration
+## Legacy MySQL Value Migration
 
-This chart uses the HelmForge MySQL 2.x dependency. MySQL settings must use the
-`mysql.standalone.*` structure:
+The bundled HelmForge MySQL dependency uses the `mysql.standalone.*` structure:
 
 ```yaml
 mysql:

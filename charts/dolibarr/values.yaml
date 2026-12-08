@@ -13,9 +13,12 @@ commonLabels: {}
 # -- Annotations applied to every chart-owned resource (GR-088).
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables for legacy workloads.
+enableServiceLinks: false
+
 image:
   repository: docker.io/dolibarr/dolibarr
-  tag: "24.0.3"
+  tag: "24.0.4"
   pullPolicy: IfNotPresent
   # Keep tag empty to default to Chart.appVersion.
 
@@ -246,7 +249,7 @@ backup:
   # -- Container images used by the backup CronJob.
   images:
     # -- MySQL client image for mysqldump.
-    mysql: docker.io/library/mysql:8.4
+    mysql: docker.io/library/mysql:8.4.13.1
     # -- MinIO client image for S3 upload.
     uploader: "docker.io/helmforge/mc:1.0.0"
   # -- Resource requests/limits for backup containers.
@@ -269,8 +272,8 @@ backup:
     automountServiceAccountToken: true
   # -- Database-specific backup settings.
   database:
-    # -- Extra arguments passed to mysqldump.
-    mysqldumpArgs: "--single-transaction --routines --triggers"
+    # -- Extra arguments passed to mysqldump. Add --routines only if the account can read routine definitions.
+    mysqldumpArgs: "--single-transaction --triggers --no-tablespaces --set-gtid-purged=OFF"
   # -- S3-compatible storage configuration.
   s3:
     # -- S3 endpoint URL (e.g. https://minio.example.com).

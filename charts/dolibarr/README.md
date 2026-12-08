@@ -141,11 +141,27 @@ helm template dolibarr . -f examples/production.yaml
 
 ## Parameters
 
-## Upgrade to 24.0.3
+## Upgrade to 24.0.4
 
-Dolibarr 24.0.3 is a patch release on the 24.0 line. It fixes agenda assigned resources,
-supplier credit notes, leave credit calculations, CSRF protection, REST API line ordering,
-and multiple business workflows. Bundled MySQL subchart is updated to `2.4.2` per GR-074.
+Dolibarr 24.0.4 is a maintenance and security patch on the 24.0 line. It
+includes fixes for access checks, invoice workflows, contacts, and scheduled
+jobs. The bundled MySQL chart moves from 2.4.2 to 3.0.0 and retains the
+`26.10.0` engine and default port `3306`. Dolibarr and its backup job connect
+through `mysql.service.port`. `mysql.containerPorts.mysql` controls the
+MySQL process listener. To keep a legacy non-default port for both, set both
+values to the previous port.
+See the [MySQL chart upgrade notes](https://github.com/helmforgedev/charts/tree/main/charts/mysql#upgrade-from-2x-and-inspect-slow-queries).
+
+The default backup uses a transactional dump and skips tablespace metadata and
+server GTID state. To use the database-scoped account with custom
+`backup.database.mysqldumpArgs`, keep `--no-tablespaces` and
+`--set-gtid-purged=OFF`. Including tablespaces requires `PROCESS`. Including
+GTID state in a transactional dump with GTIDs enabled requires `RELOAD` or
+`FLUSH_TABLES`. Include `--routines` only when the account can read routine
+definitions.
+
+Dolibarr chart pods use Kubernetes DNS. Set `enableServiceLinks: true` if
+a legacy workload needs injected Service environment variables.
 Back up the database and both the documents and custom PVCs before upgrading. The 24.0
 major-upgrade cautions still apply: review removed or renamed modules, hooks, configuration
 variables and integrations, then test the upgrade in staging before reusing production
@@ -153,7 +169,7 @@ storage. In particular, the Login API is disabled by default in 24.0 unless
 `API_ENABLE_LOGIN_API` is enabled, so integrations that use it can stop
 authenticating.
 
-[Review the official Dolibarr 24.0.3 release notes](https://github.com/Dolibarr/dolibarr/releases/tag/24.0.3)
+[Review the official Dolibarr 24.0.4 release notes](https://github.com/Dolibarr/dolibarr/releases/tag/24.0.4)
 and the [24.0.0 migration notes](https://github.com/Dolibarr/dolibarr/releases/tag/24.0.0)
 before production rollout.
 
@@ -206,7 +222,7 @@ before production rollout.
 When upgrading from chart releases that used `mysql.primary.*`, migrate those
 values to `mysql.standalone.*`. The chart fails fast if `mysql.primary` is still
 present so persistence and resource settings are not silently ignored by the
-HelmForge MySQL 2.x dependency.
+bundled HelmForge MySQL dependency.
 
 ### Persistence
 
@@ -253,12 +269,14 @@ and egress restrictions remain operator responsibilities.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.878784%** |
+| MITRE + NSA + SOC2 | **93.83838%** |
 | MITRE | **100.00%** |
-| NSA | **82.50%** |
-| SOC2 | **90.00%** |
+| NSA | **90.83%** |
+| SOC2 | **96.00%** |
 
-The remaining findings reflect the official Dolibarr container's root-based
+> Security posture acceptable.
+
+Kubescape 4.0.9 scanned the rendered default manifests. The remaining findings reflect the official Dolibarr container's root-based
 bootstrap and writable application filesystem.
 
 ## Troubleshooting

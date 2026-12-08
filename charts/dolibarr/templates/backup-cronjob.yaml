@@ -22,6 +22,7 @@ spec:
             {{- include "dolibarr.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
           {{- if .Values.backup.s3.credentialsFromPodIdentity }}
           serviceAccountName: {{ include "dolibarr.backupServiceAccountName" . }}
@@ -81,6 +82,8 @@ spec:
                       name: {{ include "dolibarr.backupSecretName" . }}
                       key: {{ if .Values.backup.s3.existingSecret }}{{ .Values.backup.s3.existingSecretSecretKeyKey }}{{ else }}secret-key{{ end }}
                 {{- end }}
+                - name: MC_CONFIG_DIR
+                  value: /tmp/.mc
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts
@@ -88,6 +91,8 @@ spec:
                 - name: backup-data
                   mountPath: /backup
                   readOnly: true
+                - name: uploader-tmp
+                  mountPath: /tmp
               {{- with .Values.backup.resources }}
               resources:
                 {{- toYaml . | nindent 16 }}
@@ -102,5 +107,7 @@ spec:
                 name: {{ printf "%s-backup" (include "dolibarr.fullname" .) | trunc 63 | trimSuffix "-" }}
                 defaultMode: 0755
             - name: backup-data
+              emptyDir: {}
+            - name: uploader-tmp
               emptyDir: {}
 {{- end }}

@@ -97,7 +97,7 @@ Database mode detection (auto | external | mysql).
 {{- define "dolibarr.databaseMode" -}}
 {{- $mode := .Values.database.mode | default "auto" -}}
 {{- if hasKey .Values.mysql "primary" -}}
-{{- fail "mysql.primary.* is not supported by the HelmForge MySQL 2.x dependency used by this chart. Migrate MySQL values to mysql.standalone.* before upgrading." -}}
+{{- fail "mysql.primary.* is not supported by the bundled HelmForge MySQL dependency. Migrate MySQL values to mysql.standalone.* before upgrading." -}}
 {{- end -}}
 {{- if not (has $mode (list "auto" "external" "mysql")) -}}
 {{- fail (printf "database.mode must be one of: auto, external, mysql (got %s)" $mode) -}}
@@ -142,7 +142,7 @@ Database mode detection (auto | external | mysql).
 {{- if eq (include "dolibarr.databaseMode" .) "external" -}}
 {{- .Values.database.external.port | default 3306 | toString -}}
 {{- else -}}
-3306
+{{- (get (.Values.mysql.service | default dict) "port") | default 3306 | toString -}}
 {{- end -}}
 {{- end -}}
 
