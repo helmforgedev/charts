@@ -151,6 +151,18 @@ volume.
 
 ## Upgrade Notes
 
+### Upgrading to 0.36.2
+
+NoteDiscovery `0.36.2` adds Swedish and translates additional interface
+controls. Version `0.36.1` corrected upload validation. These releases do
+not change the Service, configuration, or persistence defaults. See the
+[0.36.1 release notes](https://github.com/gamosoft/NoteDiscovery/releases/tag/v0.36.1)
+and the [0.36.2 release notes](https://github.com/gamosoft/NoteDiscovery/releases/tag/v0.36.2).
+
+Kubernetes Service environment variables are now disabled by default in
+chart-owned pods. Use Service DNS for discovery, or set `enableServiceLinks`
+to `true` if a custom container still depends on those variables.
+
 ### Upgrading to 0.32.1
 
 NoteDiscovery `0.32.1` is an upstream release containing new features, bug fixes, and stability improvements.
@@ -202,6 +214,6 @@ egress rules after built-in DNS and HTTPS allowances.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **87.37%** |
+| MITRE + NSA + SOC2 | **87.37374%** |
 
 > Security posture acceptable.
