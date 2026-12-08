@@ -38,9 +38,23 @@ requirements prevent unsafe local-state scale-out.
 ## Image provenance
 
 The default image is
-`docker.io/docuseal/docuseal@sha256:b664cc84014f607f090140973f2e082cc551954d42f6f17e07fdd54dee6fdc08`,
-the official DocuSeal 3.4.0 image verified on 2026-11-23. The human-readable
+`docker.io/docuseal/docuseal@sha256:584721be5dc8ca58cbb91213d0e1f8e80ac661593fc3f33f0796d9f00f6425bd`,
+the official DocuSeal 3.4.2 image verified on 2026-12-08. The human-readable
 `image.tag` is informational; Kubernetes always receives the immutable digest.
+
+## Upgrade Notes
+
+DocuSeal 3.4.1 adds document content search and 3.4.2 changes how titles
+are displayed on older completed documents. Review the official
+[3.4.1](https://github.com/docusealco/docuseal/releases/tag/3.4.1) and
+[3.4.2](https://github.com/docusealco/docuseal/releases/tag/3.4.2) release notes.
+The bundled PostgreSQL chart moves from 2.2.2 to 3.0.0 and keeps the
+existing `18.7-trixie` image. Preserve the database PVC and credentials.
+An intentional PostgreSQL 19 upgrade requires a separate logical migration.
+
+DocuSeal chart pods discover Services over Kubernetes DNS. Set
+`enableServiceLinks: true` if legacy workloads use injected Service environment
+variables.
 
 ## Secrets
 
@@ -71,7 +85,7 @@ upload, signing, and email before upgrading.
 
 | Value | Default | Purpose |
 |---|---:|---|
-| `image.tag` | `3.4.0` | Human-readable upstream release |
+| `image.tag` | `3.4.2` | Human-readable upstream release |
 | `image.digest` | pinned | Immutable official image |
 | `commonAnnotations` | `{}` | Annotations applied to every chart-owned resource |
 | `replicaCount` | `1` | Application replicas |
@@ -126,9 +140,9 @@ Security Scan: docuseal
 | Framework | Score |
 |---|---:|
 | MITRE | **100.00%** |
-| NSA | **91.25%** |
+| NSA | **94.17%** |
 | SOC 2 | **94.29%** |
-| Aggregate resource score | **93.83%** |
+| Aggregate resource score | **95.60%** |
 
 Kubescape reported no critical or high-severity failures. The remaining medium
 and low findings are limited to the maintained PostgreSQL and Redis subcharts,
