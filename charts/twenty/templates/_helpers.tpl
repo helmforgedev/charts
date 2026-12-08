@@ -162,7 +162,7 @@ nginx.conf: |
 {{- if and .Values.redis.enabled (or (not .Values.redis.auth.enabled) (ne .Values.redis.architecture "standalone") .Values.cache.host .Values.cache.passwordSecret) -}}{{ fail "Bundled Redis requires authenticated standalone topology without external settings" }}{{- end -}}
 {{- if and (not .Values.redis.enabled) (not (and .Values.cache.host .Values.cache.passwordSecret)) -}}{{ fail "External Redis requires hostname and password Secret" }}{{- end -}}
 {{- if and .Values.redis.enabled .Values.redis.tls.enabled -}}{{ fail "Use external Redis mode for native TLS connections" }}{{- end -}}
-{{- if and .Values.redis.enabled (ne (int (get (get (.Values.redis.service | default dict) "ports" | default dict) "redis" | default 6379)) 6379) -}}{{ fail "Bundled Redis 2.0.1 requires port 6379 for its native probes; use external Redis for custom ports" }}{{- end -}}
+{{- if and .Values.redis.enabled (ne (int (get (get (.Values.redis.service | default dict) "ports" | default dict) "redis" | default 6379)) 6379) -}}{{ fail "The Twenty chart requires Service port 6379 for bundled Redis. Use external Redis for custom ports." }}{{- end -}}
 {{- if and .Values.cache.tls.caSecret (not .Values.cache.tls.enabled) -}}{{ fail "Redis CA requires TLS enabled" }}{{- end -}}
 {{- if and .Values.database.tls.caSecret (not .Values.database.tls.enabled) -}}{{ fail "PostgreSQL CA requires TLS enabled" }}{{- end -}}
 {{- if and .Values.smtp.enabled (not (and .Values.smtp.host .Values.smtp.from .Values.smtp.username .Values.smtp.existingSecret)) -}}{{ fail "SMTP requires hostname, sender address, username and password Secret" }}{{- end -}}
