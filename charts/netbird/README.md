@@ -4,7 +4,7 @@ Deploy [NetBird](https://github.com/netbirdio/netbird), a self-hosted WireGuard 
 
 This chart packages the current upstream combined architecture:
 
-- `netbirdio/netbird-server:0.81.5` for the management API, gRPC endpoint, signal, relay, metrics, health, and UDP STUN service
+- `netbirdio/netbird-server:0.85.0` for the management API, gRPC endpoint, signal, relay, metrics, health, and UDP STUN service
 - `netbirdio/dashboard:v2.90.10` for the web UI
 - a generated or externally supplied `config.yaml`
 - HelmForge PostgreSQL subchart as the default production store
@@ -199,6 +199,23 @@ repository security gate. Remaining findings are tracked as hardening trade-offs
 for optional NetworkPolicy enablement, upstream dashboard startup model, and
 operator-owned resource limit tuning across the database-backed topology.
 
+## Upgrade to 0.85.0
+
+Back up the database, persisted NetBird data, and configuration before upgrading.
+Review [0.84.0](https://github.com/netbirdio/netbird/releases/tag/v0.84.0),
+[0.84.1](https://github.com/netbirdio/netbird/releases/tag/v0.84.1), and
+[0.85.0](https://github.com/netbirdio/netbird/releases/tag/v0.85.0).
+Version 0.84 introduces opt-in Relay and Signal peer authentication and fixes
+reverse-proxy target handling. Version 0.85 introduces opt-in ML-KEM key
+exchange and changes some client defaults. Verify relay connectivity and
+reverse-proxy routes with representative clients before configuring the new
+opt-in features.
+
+The bundled PostgreSQL chart dependency is updated while the database server
+remains pinned to `18.7-trixie`. Keep the existing storage and credentials.
+Chart-owned pods use DNS discovery by default. Set `enableServiceLinks: true`
+only if custom containers depend on Kubernetes Service variables.
+
 ## Upgrade to 0.81.5
 
 NetBird `0.81.5` includes the `0.81.4` security update that distrusts
@@ -256,7 +273,7 @@ helm upgrade netbird helmforge/netbird \
 ```
 
 Using `--reuse-values` alone retains the previous default image tag. Remove any
-explicit `server.image.tag` override if you want the chart default `0.81.5`.
+explicit `server.image.tag` override if you want the chart default `0.85.0`.
 
 The combined server's port-9000 `/health` endpoint checks the advertised public
 relay address and standalone listener list. It can return 503 in a private
