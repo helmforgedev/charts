@@ -130,7 +130,7 @@ chromium:
 | Key | Default | Description |
 | --- | --- | --- |
 | `image.repository` | `ghcr.io/karakeep-app/karakeep` | Main Karakeep image |
-| `image.tag` | `"0.35.0"` | Main Karakeep image tag |
+| `image.tag` | `"0.36.0"` | Main Karakeep image tag |
 | `containerPorts.http` | `3000` | Karakeep process listener port |
 | `karakeep.nextAuthUrl` | `""` | Public URL of the Karakeep instance |
 | `karakeep.browserConnectOnDemand` | `true` | Connect to Chromium only when crawling needs it |
@@ -154,13 +154,13 @@ Image tags and digests form a pair. When overriding `image.tag`,
 to the digest published for that exact image tag; Kubernetes resolves the
 digest as the deployed image identity.
 
-## Security Scan
-
-Security Scan: Kubescape on rendered default manifests.
+## Security Scan: `karakeep`
 
 | Framework | Score |
-| --- | --- |
-| MITRE + NSA + SOC2 | 87.878784% |
+|---|---|
+| MITRE + NSA + SOC2 | **87.878784%** |
+
+> Security posture acceptable.
 
 Resource requests and limits remain unset because sizing depends on archive and
 search load. The chart otherwise enables non-root execution, seccomp, dropped
@@ -168,6 +168,16 @@ capabilities, disabled API token mounting, and an ingress NetworkPolicy by
 default.
 
 ## Upgrade Notes
+
+Karakeep [0.36.0](https://github.com/karakeep-app/karakeep/releases/tag/v0.36.0)
+updates crawler and parser behavior and adds security fixes. The chart pins the
+matching official browser build, `158.0.8127.88-r2`, which uses Chrome 158 on
+Linux amd64 and Debian Chromium on Linux arm64. This release limits text
+bookmarks to 100,000 characters and notes to 50,000 characters. Back up `/data`
+and verify search and browser captures after the upgrade.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment variables.
 
 Karakeep `0.34.1` updates Node.js to fix one Brotli memory-safety vulnerability
 and three TLS hostname-validation bypasses. This chart also completes the 0.34.0
