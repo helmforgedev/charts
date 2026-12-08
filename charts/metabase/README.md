@@ -98,7 +98,7 @@ Metabase image, so proxy-based environments can mirror both images:
 ```yaml
 image:
   repository: registry.example.com/proxy/metabase/metabase
-  tag: v0.65.6
+  tag: v0.65.8
 
 waitForDatabase:
   image:
@@ -170,7 +170,7 @@ externalSecrets:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/metabase/metabase` | Metabase container image repository |
-| `image.tag` | `v0.65.6` | Metabase container image tag |
+| `image.tag` | `v0.65.8` | Metabase container image tag |
 | `waitForDatabase.image.repository` | `docker.io/library/busybox` | Wait-for-db init container image repository |
 | `waitForDatabase.image.tag` | `1.37` | Wait-for-db init container image tag |
 | `waitForDatabase.image.pullPolicy` | `IfNotPresent` | Wait-for-db init container image pull policy |
@@ -223,6 +223,23 @@ externalSecrets:
 | `externalSecrets.data` | `[]` | Remote key mappings (must include encryption key entry) |
 
 ## Upgrade Notes
+
+### Upgrading to v0.65.8
+
+Metabase `v0.65.7` corrects overlapping schema synchronization across
+replicas that share an application database. `v0.65.8` fixes PostgreSQL
+query planning regressions and other application issues. Review the
+[65.7 and 65.8 changelog](https://www.metabase.com/changelog/65#metabase-658)
+and back up the Metabase application database before upgrading.
+
+The bundled PostgreSQL chart dependency is updated, and the default server
+image remains pinned to `18.7-trixie`. Existing database credentials and
+persistent volumes retain the same configuration. Keep an explicit server
+image override if your installation uses a different PostgreSQL major.
+
+Kubernetes Service environment variables are disabled by default in
+chart-owned pods. Prefer Service DNS or set `enableServiceLinks: true` for
+custom containers that still require those variables.
 
 ### Upgrading to v0.65.6
 
@@ -308,9 +325,13 @@ capabilities, bounded writable runtime volumes, and disabled ServiceAccount toke
 existing Kubernetes Secrets or External Secrets. NetworkPolicy remains opt-in because the chart cannot infer the
 analytical databases and external integrations each installation must reach.
 
-## Security Scan
+## Security Scan: `metabase`
 
-Security Scan: Kubescape local scan against `MITRE,NSA,SOC2` reports a 92.42% resource summary score.
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **93.93939%** |
+
+> Security posture acceptable.
 
 ## Examples
 

@@ -67,7 +67,9 @@ backup:
     existingSecret: metabase-s3
 ```
 
-Test restore procedures before relying on backups for production recovery.
+The backup job uploads an archive only after both the PostgreSQL dump and gzip
+compression succeed. Test restore procedures before relying on backups for
+production recovery.
 
 <!-- @AI-METADATA
 type: chart-doc
