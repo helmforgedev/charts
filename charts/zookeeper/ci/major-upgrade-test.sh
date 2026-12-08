@@ -33,6 +33,11 @@ zk() {
   kube exec "$1" -- zkCli.sh -server 127.0.0.1:2181 "${@:2}"
 }
 
+claims() {
+  kube get pvc --no-headers -o 'custom-columns=NAME:.metadata.name,UID:.metadata.uid' |
+    tr -d '\r' | sort
+}
+
 cleanup() {
   kube delete namespace "$namespace" --ignore-not-found --timeout=120s >/dev/null
 }
@@ -43,6 +48,12 @@ trap cleanup EXIT
 chart install "$release" oci://ghcr.io/helmforgedev/helm/zookeeper \
   --version "$previous_chart" --set-string "image.tag=$previous_app" --wait --timeout 5m
 
+previous_claims="$(claims)"
+[[ "$(printf '%s\n' "$previous_claims" | wc -l)" -eq 3 ]] || {
+  echo "The previous ZooKeeper quorum must have three persistent claims." >&2
+  exit 1
+}
+
 source_pod="$release-0"
 probe=/helmforge-migration-probe
 payload=helmforge-zookeeper-3.9-migration
@@ -52,6 +63,11 @@ zk "$source_pod" create "$probe" "$payload" | grep -F "Created $probe"
 
 chart upgrade "$release" "$chart_dir" --reset-then-reuse-values \
   --set-string "image.tag=$current_app" --wait --timeout 5m
+
+[[ "$(claims)" == "$previous_claims" ]] || {
+  echo "The ZooKeeper upgrade changed the existing persistent claims." >&2
+  exit 1
+}
 
 for ordinal in 0 1 2; do
   pod="$release-$ordinal"
