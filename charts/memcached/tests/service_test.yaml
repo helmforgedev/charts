@@ -45,6 +45,28 @@ tests:
             targetPort: memcache
             protocol: TCP
 
+  - it: exposes separate client and headless ports with the same named target
+    set:
+      service.port: 11213
+      memcached.port: 11212
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: memcache
+            port: 11212
+            targetPort: memcache
+            protocol: TCP
+        documentIndex: 0
+      - contains:
+          path: spec.ports
+          content:
+            name: memcache
+            port: 11213
+            targetPort: memcache
+            protocol: TCP
+        documentIndex: 1
+
   - it: renders metrics service when enabled
     set:
       metrics.enabled: true

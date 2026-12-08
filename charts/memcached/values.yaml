@@ -5,18 +5,22 @@ fullnameOverride: ""
 commonLabels: {}
 commonAnnotations: {}
 clusterDomain: cluster.local
+# -- Inject Kubernetes Service environment variables into chart-owned pods.
+enableServiceLinks: false
 
 architecture: standalone
 replicaCount: 1
 
 image:
   repository: docker.io/library/memcached
-  tag: 1.6.45
+  tag: 1.6.46
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
 
 memcached:
+  # -- TCP listener. Null preserves the legacy behavior of using service.port.
+  port: null
   memoryLimitMB: 64
   maxConnections: 1024
   threads: 4

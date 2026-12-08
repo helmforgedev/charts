@@ -183,11 +183,15 @@ app.kubernetes.io/part-of: "helmforge"
 {{- join "," $options -}}
 {{- end -}}
 
+{{- define "memcached.listenerPort" -}}
+{{- default .Values.service.port .Values.memcached.port -}}
+{{- end -}}
+
 {{- define "memcached.args" -}}
 - -m
 - {{ .Values.memcached.memoryLimitMB | quote }}
 - -p
-- {{ .Values.service.port | quote }}
+- {{ include "memcached.listenerPort" . | quote }}
 - -U
 - {{ .Values.memcached.udpPort | quote }}
 - -l

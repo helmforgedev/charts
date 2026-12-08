@@ -9,7 +9,7 @@ Client service:
   {{ include "memcached.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.service.port }}
 
 Headless service for pod-aware client hashing:
-  {{ include "memcached.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
+  {{ include "memcached.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ include "memcached.listenerPort" . }}
 
 3. Configuration
 
@@ -17,6 +17,7 @@ Architecture: {{ .Values.architecture }}
 Replicas: {{ .Values.replicaCount }}
 Memory limit: {{ .Values.memcached.memoryLimitMB }} MiB
 Max connections: {{ .Values.memcached.maxConnections }}
+TCP listener: {{ include "memcached.listenerPort" . }}
 
 {{- if .Values.auth.enabled }}
 Authentication: enabled ({{ .Values.auth.mode }})
