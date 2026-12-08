@@ -41,3 +41,14 @@ recovery, Raft snapshot concurrency, and several search paths. It also fixes
 possible Gridstore write tearing, unfinished-operation flush consistency, and
 payload-index crash recovery. Internal gRPC now accepts only read-write API
 keys; verify peer credentials before upgrading a distributed deployment.
+
+[Qdrant 1.20.3](https://github.com/qdrant/qdrant/releases/tag/v1.20.3) fixes
+WAL recovery, shard transfers, and snapshot consistency for distributed
+deployments. When Qdrant TLS is enabled, recovery from HTTPS snapshot URLs
+served with a private certificate now requires the issuing CA. Mount the
+CA certificate into the Qdrant container and set `tls.ca_cert` to its mounted
+file path in `config.localYaml`. See [Snapshots](snapshots.md#restore).
+
+Qdrant pods now discover Services through DNS by default. Set
+`enableServiceLinks: true` during upgrade if custom containers or scripts
+still depend on the Kubernetes Service environment variables.

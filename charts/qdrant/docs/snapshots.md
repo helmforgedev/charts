@@ -31,4 +31,15 @@ curl -H "api-key: $QDRANT_API_KEY" \
 
 Restores are destructive for the target collection. Use Qdrant's snapshot restore API and test recovery in a separate namespace before applying to production.
 
+With Qdrant TLS enabled, an HTTPS snapshot server using a private CA requires
+a trusted CA certificate. Mount the certificate with `extraVolumes` and
+`extraVolumeMounts`, then configure its path in `config.localYaml`:
+
+```yaml
+config:
+  localYaml: |
+    tls:
+      ca_cert: /qdrant/certs/snapshot-ca.crt
+```
+
 Distributed deployments need per-node snapshot planning. The chart does not automate cross-node snapshot orchestration.
