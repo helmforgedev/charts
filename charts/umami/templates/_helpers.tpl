@@ -72,7 +72,7 @@ app.kubernetes.io/component: umami
 {{/* Database port */}}
 {{- define "umami.dbPort" -}}
 {{- if .Values.postgresql.enabled -}}
-{{- "5432" -}}
+{{- .Values.postgresql.service.port | default 5432 -}}
 {{- else -}}
 {{- .Values.database.external.port | default "5432" -}}
 {{- end -}}
