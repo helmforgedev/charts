@@ -14,21 +14,18 @@ Enable scheduled backups of your Minecraft server data to S3-compatible object s
 
 ## How It Works
 
-```text
-CronJob triggers at schedule
-  │
-  ├─ Init: pre-backup
-  │  └─ RCON → save-all flush → save-off
-  │
-  ├─ Init: archive
-  │  └─ tar czf /data → minecraft-<timestamp>.tar.gz
-  │
-  ├─ Container: upload
-  │  └─ mc (MinIO Client) → S3 bucket
-  │
-  └─ Container: post-backup
-     └─ RCON → save-on
-```
+1. The archive init container flushes world data over RCON, suspends autosave,
+   and archives the read-only data volume. It inherits the Minecraft server UID
+   and GID so it can read private files such as `level.dat`. Explicit
+   `backup.podSecurityContext` identity settings take precedence over the
+   inherited values. Any `backup.securityContext` identity settings take
+   precedence over both. The backup Pod receives the server's filesystem group
+   as a supplemental group unless you set `backup.podSecurityContext.fsGroup`
+   or `backup.podSecurityContext.supplementalGroups`.
+2. The same container restores autosave after archiving, including when the
+   archive fails. A successful archive and RCON restoration allow the uploader
+   to start.
+3. The uploader writes the archive to the configured S3 bucket.
 
 ## Requirements
 
@@ -155,6 +152,8 @@ Restore is a manual operational task:
 
 ## Common Risks
 
-- **Save coordination failure** — if RCON cannot connect, the backup may capture an inconsistent world state
+- **Save coordination failure** — an RCON error fails the backup. If the
+  worker is forcibly stopped or cannot restore RCON connectivity, reconnect
+  to the server and run `save-on`.
 - **Storage limits** — large worlds generate large archives. Monitor bucket usage.
 - **PVC access mode** — the backup CronJob mounts the PVC as read-only. With `ReadWriteOnce`, the backup pod must schedule on the same node as the server pod.

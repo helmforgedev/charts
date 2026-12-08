@@ -167,6 +167,22 @@ Explicit release values always win.
 {{- toYaml (mergeOverwrite (deepCopy $defaults) (default (dict) .Values.securityContext)) -}}
 {{- end -}}
 
+{{- define "minecraft.backupArchiveSecurityContext" -}}
+{{- $server := include "minecraft.securityContext" . | fromYaml -}}
+{{- $identity := pick $server "runAsUser" "runAsGroup" "runAsNonRoot" -}}
+{{- $backupPodIdentity := pick (default (dict) .Values.backup.podSecurityContext) "runAsUser" "runAsGroup" "runAsNonRoot" -}}
+{{- toYaml (mergeOverwrite $identity $backupPodIdentity (default (dict) .Values.backup.securityContext)) -}}
+{{- end -}}
+
+{{- define "minecraft.backupPodSecurityContext" -}}
+{{- $server := include "minecraft.podSecurityContext" . | fromYaml -}}
+{{- $backup := deepCopy (default (dict) .Values.backup.podSecurityContext) -}}
+{{- if and (ne $server.fsGroup nil) (not (hasKey $backup "fsGroup")) (not (hasKey $backup "supplementalGroups")) -}}
+{{- $_ := set $backup "supplementalGroups" (list $server.fsGroup) -}}
+{{- end -}}
+{{- toYaml $backup -}}
+{{- end -}}
+
 {{- define "minecraft.metricsSecurityContext" -}}
 {{- $defaults := dict
   "runAsUser" 1000

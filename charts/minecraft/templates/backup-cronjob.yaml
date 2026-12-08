@@ -27,20 +27,23 @@ spec:
             {{- include "minecraft.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           securityContext:
-            {{- toYaml .Values.backup.podSecurityContext | nindent 12 }}
+            {{- include "minecraft.backupPodSecurityContext" . | nindent 12 }}
           restartPolicy: Never
           serviceAccountName: {{ include "minecraft.backupServiceAccountName" . }}
           automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken }}
           initContainers:
-            - name: pre-backup
+            - name: archive
               image: {{ .Values.backup.images.worker }}
-              command: ["/bin/sh", "/scripts/pre-backup.sh"]
+              command: ["/bin/sh", "/scripts/archive-backup.sh"]
               env:
+                - name: BACKUP_ARCHIVE_PREFIX
+                  value: {{ .Values.backup.archivePrefix | quote }}
                 - name: RCON_HOST
                   value: {{ include "minecraft.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
                 - name: RCON_PORT
@@ -51,23 +54,7 @@ spec:
                       name: {{ include "minecraft.secretName" . }}
                       key: {{ include "minecraft.secretKey" . }}
               securityContext:
-                {{- toYaml .Values.backup.securityContext | nindent 16 }}
-              {{- with .Values.backup.resources }}
-              resources:
-                {{- toYaml . | nindent 16 }}
-              {{- end }}
-              volumeMounts:
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
-            - name: archive
-              image: {{ .Values.backup.images.worker }}
-              command: ["/bin/sh", "/scripts/archive-backup.sh"]
-              env:
-                - name: BACKUP_ARCHIVE_PREFIX
-                  value: {{ .Values.backup.archivePrefix | quote }}
-              securityContext:
-                {{- toYaml .Values.backup.securityContext | nindent 16 }}
+                {{- include "minecraft.backupArchiveSecurityContext" . | nindent 16 }}
               {{- with .Values.backup.resources }}
               resources:
                 {{- toYaml . | nindent 16 }}
@@ -126,29 +113,6 @@ spec:
                   readOnly: true
                 - name: backup-workdir
                   mountPath: /backup/out
-            - name: post-backup
-              image: {{ .Values.backup.images.worker }}
-              command: ["/bin/sh", "/scripts/post-backup.sh"]
-              env:
-                - name: RCON_HOST
-                  value: {{ include "minecraft.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
-                - name: RCON_PORT
-                  value: {{ .Values.rcon.port | quote }}
-                - name: RCON_PASSWORD
-                  valueFrom:
-                    secretKeyRef:
-                      name: {{ include "minecraft.secretName" . }}
-                      key: {{ include "minecraft.secretKey" . }}
-              securityContext:
-                {{- toYaml .Values.backup.securityContext | nindent 16 }}
-              {{- with .Values.backup.resources }}
-              resources:
-                {{- toYaml . | nindent 16 }}
-              {{- end }}
-              volumeMounts:
-                - name: scripts
-                  mountPath: /scripts
-                  readOnly: true
           volumes:
             - name: scripts
               configMap:

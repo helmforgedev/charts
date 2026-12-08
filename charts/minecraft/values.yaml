@@ -19,6 +19,9 @@ commonLabels: {}
 # -- Annotations added to every resource created by this chart
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods.
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -27,7 +30,7 @@ image:
   # -- Container image repository
   repository: docker.io/itzg/minecraft-server
   # -- Container image tag
-  tag: "2026.11.1"
+  tag: "2026.12.0"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -416,7 +419,7 @@ backup:
 
   images:
     # -- Image used for RCON commands and tar archiving (must have sh, tar, and rcon-cli)
-    worker: docker.io/itzg/minecraft-server:2026.11.1
+    worker: docker.io/itzg/minecraft-server:2026.12.0
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
 
@@ -434,12 +437,12 @@ backup:
   # -- Resources for backup containers
   resources: {}
 
-  # -- Pod-level security context for backup jobs
+  # -- Pod-level backup security context. The server filesystem group is added as a supplemental group unless a backup fsGroup or supplementalGroups is configured.
   podSecurityContext:
     seccompProfile:
       type: RuntimeDefault
 
-  # -- Container-level security context for backup jobs
+  # -- Container-level backup security settings. Archive identity defaults to the server UID and GID and respects backup Pod and container overrides.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
