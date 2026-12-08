@@ -159,7 +159,7 @@ externalSecrets:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/n8nio/n8n` | n8n container image repository |
-| `image.tag` | `3.3.0` | n8n container image tag |
+| `image.tag` | `3.5.4` | n8n container image tag |
 | `commonAnnotations` | `{}` | Annotations added to every chart-owned resource |
 | `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into n8n Pods. The default uses DNS discovery. |
 | `containerPorts.http` | `5678` | Main n8n process HTTP listener |
@@ -225,6 +225,43 @@ externalSecrets:
   encryption key before starting n8n.
 
 ## Upgrade Notes
+
+### Upgrading to 3.5.4
+
+n8n 3.5.4 includes database migrations from the 3.4 and 3.5 release lines and
+enables the native expression evaluator and compile cache by default. Back up
+your SQLite data volume or PostgreSQL database, retain the n8n encryption key,
+and test workflows that use expressions or Code nodes before upgrading.
+
+Keep main, queue worker, and external task runner image tags aligned. An empty
+`taskRunners.image.tag` inherits `image.tag`. For an existing release, set
+`image.tag=3.5.4` when reusing values and update any separately pinned runner
+tag.
+
+In queue mode, drain existing jobs. Run a Helm upgrade using the currently
+installed chart version and set `queue.workers=0`. Wait for every old worker
+Pod to terminate. Keep `queue.workers=0` during the upgrade to the new chart
+while the main process migrates the database. Restore the worker count in a
+subsequent Helm upgrade after the new main process is ready.
+
+Bundled Redis uses standalone mode by default. When upgrading an existing
+plaintext Redis Cluster, include `redis.networkPolicy.enabled: true` in the
+upgrade to this chart and use an enforcing CNI. Redis chart 4.0.0 restricts the
+cluster bus to peers when that policy is enabled. When enabled with its default
+selectors, the Redis chart 3.2.2 policy allows same-namespace Pods to reach both
+the client port and cluster bus until the new policy is applied.
+
+For a Redis Cluster connection, set `QUEUE_BULL_REDIS_CLUSTER_NODES` in
+`n8n.extraEnv` to a comma-separated list of reachable `host:port` seed nodes.
+
+For server-authenticated Redis TLS where a password is the sole client credential,
+set `QUEUE_BULL_REDIS_TLS` to `"true"` in `n8n.extraEnv`. Ensure both the main
+and worker Pods trust the Redis CA and use names that match the Redis server
+certificate before switching the client listener to TLS. Review the
+[Redis chart upgrade notes](https://helmforge.dev/docs/charts/redis/) for both
+transport configurations.
+
+See the [official release notes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.5.4).
 
 ### Upgrading to 2.44.4
 

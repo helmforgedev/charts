@@ -6,7 +6,8 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const chartYamlPath = new URL('../Chart.yaml', import.meta.url);
-const chartAppVersion = readFileSync(chartYamlPath, 'utf8').match(/appVersion:\s*["']?([^"'\s]+)/)?.[1] || '3.3.0';
+const chartAppVersion = readFileSync(chartYamlPath, 'utf8').match(/appVersion:\s*["']?([^"'\s]+)/)?.[1];
+assert.ok(chartAppVersion, 'The tested chart must declare an appVersion');
 const [context, namespace, release, version = chartAppVersion, action = 'smoke'] = process.argv.slice(2);
 assert.ok(['smoke', 'create', 'verify'].includes(action));
 const statePath = process.env.HF_N8N_UPGRADE_STATE;
@@ -38,6 +39,7 @@ function assertRunnerContract(runnerPod) {
   const processContainer = runnerPod.spec.containers.find(container => ['n8n', 'worker'].includes(container.name));
   const runner = runnerPod.spec.containers.find(container => container.name === 'task-runners');
   assert.ok(processContainer && runner, `External task runner contract missing in ${runnerPod.metadata.name}`);
+  assert.ok(runner.image.endsWith(`:${version}`), `External task runner version does not match n8n in ${runnerPod.metadata.name}`);
   const brokerPort = processContainer.env.find(env => env.name === 'N8N_RUNNERS_BROKER_PORT')?.value;
   assert.match(brokerPort ?? '', /^\d+$/, 'Task broker port must be configured');
   assert.equal(runner.env.find(env => env.name === 'N8N_RUNNERS_TASK_BROKER_URI')?.value,
@@ -134,11 +136,20 @@ try {
     const workflow = {name: `Runtime ${language}`, nodes: [
       {id: 'webhook', name: 'Webhook', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 0], webhookId: route,
         parameters: {httpMethod: 'GET', path: route, responseMode: 'lastNode', options: {}}},
-      {id: 'code', name: 'Code', type: 'n8n-nodes-base.code', typeVersion: 2, position: [240, 0], parameters: {
-        language, mode: 'runOnceForAllItems', ...(language === 'javaScript'
-          ? {jsCode: 'return [{json: {answer: 6 * 7}}];'} : {pythonCode: 'return [{"json": {"answer": 6 * 7}}]'}),
+      {id: 'expression', name: 'Expression', type: 'n8n-nodes-base.set', typeVersion: 3.4, position: [240, 0], parameters: {
+        mode: 'manual', assignments: {assignments: [
+          {id: 'answer', name: 'answer', value: '={{ 6 * 7 }}', type: 'number'},
+        ]}, options: {},
       }},
-    ], connections: {Webhook: {main: [[{node: 'Code', type: 'main', index: 0}]]}}, settings: {executionOrder: 'v1'}};
+      {id: 'code', name: 'Code', type: 'n8n-nodes-base.code', typeVersion: 2, position: [480, 0], parameters: {
+        language, mode: 'runOnceForAllItems', ...(language === 'javaScript'
+          ? {jsCode: 'return [{json: {answer: $input.first().json.answer}}];'}
+          : {pythonCode: 'return [{"json": {"answer": _items[0]["json"]["answer"]}}]'}),
+      }},
+    ], connections: {
+      Webhook: {main: [[{node: 'Expression', type: 'main', index: 0}]]},
+      Expression: {main: [[{node: 'Code', type: 'main', index: 0}]]},
+    }, settings: {executionOrder: 'v1'}};
     const created = (await request('/rest/workflows', 'POST', workflow)).data;
     assert.ok(created.id && created.versionId);
     await request(`/rest/workflows/${created.id}/activate`, 'POST', {versionId: created.versionId});
@@ -148,7 +159,7 @@ try {
     routes.push(route);
   }
   if (action === 'create') writeFileSync(statePath, JSON.stringify({ownerPassword, credentialPassword, credential: {id: credential.id}, routes}), {mode: 0o600});
-  console.log(`PASS: n8n ${version}, readiness, owner authentication, persisted credential decryption${retained ? ', retained login and workflows after upgrade' : ''} and published ${python ? 'JavaScript/Python' : 'JavaScript'} workflow execution${queue ? ' through Redis queue workers' : ''}`);
+  console.log(`PASS: n8n ${version}, readiness, owner authentication, persisted credential decryption${retained ? ', retained login and workflows after upgrade' : ''} and published expressions with ${python ? 'JavaScript/Python' : 'JavaScript'} workflow execution${queue ? ' through Redis queue workers' : ''}`);
 } finally {
   if (child.exitCode === null) {
     if (process.platform === 'win32') {
