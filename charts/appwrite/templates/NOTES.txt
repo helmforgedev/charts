@@ -76,10 +76,18 @@ Appwrite is deployed.
   Secret, and every existing Secret referenced by the selected values. This
   includes database, Redis, SMTP, and backup S3 credentials when configured;
   preserve externally managed Secrets through their own recovery process.
-  Review the chart upgrade notes, pause traffic for schema changes, upgrade,
-  and then run the upstream migration:
+  Review the chart upgrade notes and pause traffic for schema changes.
+  With Helm 3.14 or newer, apply the new defaults and retain explicit overrides:
 
-    helm upgrade {{ .Release.Name }} oci://ghcr.io/helmforgedev/helm/appwrite -n {{ .Release.Namespace }} --reuse-values
+    helm upgrade {{ .Release.Name }} oci://ghcr.io/helmforgedev/helm/appwrite -n {{ .Release.Namespace }} --reset-then-reuse-values
+
+  With Helm 3.13 or earlier, export the overrides before upgrading:
+
+    helm get values {{ .Release.Name }} -n {{ .Release.Namespace }} -o yaml > appwrite-overrides.yaml
+    helm upgrade {{ .Release.Name }} oci://ghcr.io/helmforgedev/helm/appwrite -n {{ .Release.Namespace }} --reset-values -f appwrite-overrides.yaml
+
+  Then run the upstream migration:
+
     kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "appwrite.fullname" . }}-api -c api -- migrate
 
 {{- if .Values.backup.enabled }}

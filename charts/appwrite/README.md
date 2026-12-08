@@ -65,7 +65,7 @@ When ingress is enabled, requests are routed by path:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/appwrite/appwrite` | Appwrite server image |
-| `image.tag` | `2.7.4` | Image tag |
+| `image.tag` | `2.7.5` | Image tag |
 | `console.image.repository` | `docker.io/appwrite/new` | Console image |
 | `console.image.tag` | `1.2.181-self-hosted` | Console image tag |
 | `appwrite.locale` | `en` | Application locale |
@@ -101,6 +101,23 @@ See the [security guide](docs/security.md) for the trust boundary and a
 production checklist.
 
 ## Upgrade Notes
+
+### Appwrite 2.7.5
+
+The [2.7.5 patch](https://github.com/appwrite/appwrite/releases/tag/2.7.5)
+requires a key and limits mounted volumes for the upstream Compose
+orchestrator. This chart delegates executor and orchestrator services to
+the operator. Review the upstream guidance for those separately managed
+services and run Appwrite migration checks after upgrading.
+
+The HelmForge MariaDB subchart moves from 2.2.2 to 3.0.1. The chart pins
+`mariadb.image.tag` to 13.0.2 and retains the standalone default. Preserve
+database PVCs and credentials.
+Deployments using application-owned MariaDB replicas should review the
+[MariaDB replica bootstrap migration guide](https://github.com/helmforgedev/charts/blob/main/charts/mariadb/docs/replica-bootstrap.md).
+
+Chart pods use Kubernetes DNS. Set `enableServiceLinks: true` if legacy
+workloads rely on injected Service environment variables.
 
 ### Appwrite 2.7.4
 
@@ -167,8 +184,12 @@ Back up MariaDB, all shared PVCs and the application Secret before upgrading fro
 MariaDB explicitly; the upstream installer's new PostgreSQL default does not move
 existing data between engines.
 
-Use `helm upgrade <release> <chart-ref> --reset-then-reuse-values` (or explicitly set the new image tag),
-then run `kubectl exec -n <namespace> deploy/<api-deployment> -c api -- migrate`.
+With Helm 3.14 or newer, use
+`helm upgrade <release> <chart-ref> --reset-then-reuse-values` to apply the new
+chart defaults and retain explicit overrides. With Helm 3.13 or earlier, export
+the overrides with `helm get values <release> -o yaml > appwrite-overrides.yaml`
+and apply them using `helm upgrade <release> <chart-ref> --reset-values -f appwrite-overrides.yaml`.
+Then run `kubectl exec -n <namespace> deploy/<api-deployment> -c api -- migrate`.
 Verify the API, worker logs and existing projects before restoring traffic. To
 roll back to 2.2, stop new queue receives and drain or recover every in-flight
 reservation before removing the 2.3 workers. Then restore the database, volumes,
@@ -306,9 +327,9 @@ their Service endpoints before debugging application credentials.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **79.53%** |
+| MITRE + NSA + SOC2 | **87.85%** |
 
-Kubescape v4.0.14; default manifests including MariaDB and Redis.
+Kubescape v4.0.9; default manifests including MariaDB and Redis.
 
 <!-- @AI-METADATA
 type: chart-readme
