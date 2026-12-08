@@ -28,6 +28,7 @@ spec:
             {{- include "drupal.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
@@ -156,6 +157,8 @@ spec:
                       name: {{ include "drupal.backupSecretName" . }}
                       key: {{ .Values.backup.s3.existingSecretSecretKeyKey | default "secret-key" }}
                 {{- end }}
+                - name: MC_CONFIG_DIR
+                  value: /backup/out/.mc
               volumeMounts:
                 - name: backup-scripts
                   mountPath: /scripts

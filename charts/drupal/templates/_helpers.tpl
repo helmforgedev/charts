@@ -217,7 +217,7 @@ Database port string for docs and NOTES.
 {{- if eq $mode "external" -}}
 {{- .Values.database.external.port | default 3306 | toString -}}
 {{- else if eq $mode "mysql" -}}
-{{- print "3306" -}}
+{{- (get (.Values.mysql.service | default dict) "port") | default 3306 | toString -}}
 {{- else -}}
 {{- print "" -}}
 {{- end -}}

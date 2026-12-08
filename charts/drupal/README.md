@@ -8,7 +8,7 @@ Important runtime note:
 
 - This chart uses `docker.io/library/drupal`.
 - Drupal upstream does not currently publish its own upstream-maintained runtime container image.
-- HelmForge pins the Docker Official Apache image explicitly to `11.4.13-php8.5-apache-bookworm`, which is published by the Docker Official Drupal image repository.
+- HelmForge pins the Docker Official Apache image explicitly to `11.4.14-php8.5-apache-bookworm`, which is published by the Docker Official Drupal image repository.
 - The chart prepares runtime, persistence, ingress, backup automation, and database connectivity, then guides the final site installation through Drupal's web installer.
 
 ## Install
@@ -46,7 +46,7 @@ Then:
 
 ## Features
 
-- **Pinned production image** — uses `drupal:11.4.13-php8.5-apache-bookworm`, keeping the Drupal release, PHP runtime, and Debian base explicit
+- **Pinned production image** — uses `drupal:11.4.14-php8.5-apache-bookworm`, keeping the Drupal release, PHP runtime, and Debian base explicit
 - **Seeded `sites/` persistence** — preserves installer output and uploads without masking Drupal core files from the image
 - **Built-in backup automation** — archives `sites/` and backs up either MySQL or SQLite to S3-compatible storage
 - **Safe scaling model** — single replica by default, with fail-fast guardrails for multi-replica or HPA use
@@ -72,13 +72,26 @@ observability boundary, and known limitations.
 
 ## Upstream Version Notes
 
-Drupal `11.4.13` is a security and maintenance release. Review the
-[official release notes](https://www.drupal.org/project/drupal/releases/11.4.13).
+Drupal `11.4.14` is a security release and resolves a theme registry
+regression in the previous patch. Review the
+[official release notes](https://www.drupal.org/project/drupal/releases/11.4.14).
 
 Before upgrading production workloads, test the site in staging with the same
 PHP extensions, Composer dependency set, storage class, and database mode used
-in production. Review the Drupal 11.4.13 release notes before running database
-updates.
+in production. Follow upstream Drupal guidance for database updates and review
+any independently managed Symfony dependencies.
+
+The MySQL Helm chart moves from 2.4.2 to 3.0.0 while keeping engine image
+`26.10.0` and the default database port `3306`. Preserve the database PVC and
+credentials. Drupal's installer settings and backup use `mysql.service.port`.
+`mysql.containerPorts.mysql` controls the MySQL process listener. To keep a
+legacy non-default port for both, set both values to the previous port. If you
+enable database egress policy, set `networkPolicy.egress.databasePort` to the
+process listener port. See the
+[MySQL chart upgrade notes](https://github.com/helmforgedev/charts/tree/main/charts/mysql#upgrade-from-2x-and-inspect-slow-queries).
+
+Drupal chart pods use Kubernetes DNS. Set `enableServiceLinks: true` if a
+legacy workload requires injected Service environment variables.
 
 ## Production Example
 
@@ -166,7 +179,7 @@ mysql:
 |-----|---------|-------------|
 | `replicaCount` | `1` | Number of Drupal replicas. |
 | `image.repository` | `docker.io/library/drupal` | Drupal image repository. |
-| `image.tag` | `11.4.13-php8.5-apache-bookworm` | Drupal image tag. |
+| `image.tag` | `11.4.14-php8.5-apache-bookworm` | Drupal image tag. |
 | `image.configureApachePort` | `null` | Auto-configure Apache for a non-default port on the official image; custom compatible images must opt in. |
 | `containerPorts.http` | `80` | Actual Apache listener and Pod container port. |
 | `service.port` | `80` | Service-facing port; its named target resolves to `containerPorts.http`. |
@@ -247,8 +260,16 @@ to match the ingress controller and database placement in your cluster.
 
 - The chart does not auto-run the Drupal installer.
 - Backup automation requires S3-compatible storage credentials and `persistence.enabled=true`.
+- The default MySQL backup uses a transactional dump and skips tablespace
+  metadata and server GTID state. Keep `--no-tablespaces` and
+  `--set-gtid-purged=OFF` in customized `backup.database.mysqldumpArgs`
+  when the backup account has database-scoped privileges.
 - Multi-replica Drupal requires `ReadWriteMany` storage and a MySQL-compatible database; the chart blocks unsafe combinations.
 - SQLite is supported for single-replica installs, including automated backups, but it is still not the preferred production path for most Drupal sites.
+- Fresh volumes receive a writable `sites/default/files` directory owned by
+  Apache UID and GID 33. On an existing volume, ensure that the same web user
+  can write to the directory that contains `drupal.sqlitePath`. The chart
+  preserves the ownership and mode of existing directories.
 
 ## Troubleshooting
 
@@ -283,6 +304,8 @@ networkpolicy <release>-drupal`.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **83.33%** |
+| MITRE + NSA + SOC2 | **87.878784%** |
 
-Rendered-manifest scan using Kubescape 4.0.13. Review application and database security settings, filesystem permissions and network isolation for the production deployment.
+> Security posture acceptable.
+
+Rendered-manifest scan using Kubescape 4.0.9. Review application and database security settings, filesystem permissions and network isolation for the production deployment.

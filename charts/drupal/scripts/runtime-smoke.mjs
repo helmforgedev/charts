@@ -17,12 +17,20 @@ assert.ok(pod, 'Ready Drupal pod required');
 const drupalContainer = pod.spec.containers.find(container => container.name === 'drupal');
 const httpPort = drupalContainer.ports?.find(port => port.name === 'http')?.containerPort;
 assert.ok(Number.isInteger(httpPort), 'Named Drupal HTTP container port required');
+const services = JSON.parse(kubectl([
+  'get', 'services', '-l', `app.kubernetes.io/instance=${release},app.kubernetes.io/component=drupal`, '-o', 'json',
+])).items;
+assert.equal(services.length, 1, 'Expected exactly one Drupal application Service');
+const [service] = services;
+const servicePort = service.spec.ports.find(port => port.name === 'http');
+assert.equal(servicePort?.targetPort, 'http', 'Drupal Service must target the named Apache listener');
 const php = code => kubectl(['exec', pod.metadata.name, '-c', 'drupal', '--', 'php', '-r', code]);
 const runtime = JSON.parse(php('require "/var/www/html/core/lib/Drupal.php"; echo json_encode(["drupal" => Drupal::VERSION, "php" => PHP_VERSION, "drivers" => PDO::getAvailableDrivers()]);'));
-assert.equal(runtime.drupal, '11.4.13');
+assert.equal(runtime.drupal, '11.4.14');
 assert.match(runtime.php, /^8\.5\./);
 assert.ok(runtime.drivers.includes('mysql'), 'MySQL PDO driver required');
 assert.ok(runtime.drivers.includes('sqlite'), 'SQLite PDO driver required');
-const installer = php(`echo file_get_contents("http://127.0.0.1:${httpPort}/core/install.php");`);
+const installerUrl = `http://${service.metadata.name}:${servicePort.port}/core/install.php`;
+const installer = php(`ini_set("default_socket_timeout", "10"); echo file_get_contents("${installerUrl}");`);
 assert.match(installer, /Choose language|Select a language/);
-console.log('Drupal 11.4.13 / PHP 8.5: MySQL and SQLite PDO drivers available; Apache served the fresh-site installer.');
+console.log(`Drupal 11.4.14 / PHP 8.5: PDO drivers available; installer served through ${service.metadata.name}:${servicePort.port} to Apache ${httpPort}.`);

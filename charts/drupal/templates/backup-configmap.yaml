@@ -28,12 +28,22 @@ data:
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
     archive="/backup/out/{{ .Values.backup.archivePrefix }}-mysql-${timestamp}.sql.gz"
     mkdir -p /backup/out
+    stream="${archive%.gz}.fifo"
+    mkfifo "$stream"
+    trap 'rm -f "$stream"' EXIT
     export MYSQL_PWD="${DB_PASSWORD}"
+    gzip -c < "$stream" > "$archive" &
+    gzip_pid=$!
+    dump_failed=false
     mysqldump ${MYSQL_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --user="${DB_USERNAME}" \
-      "${DB_NAME}" | gzip -c > "${archive}"
+      "${DB_NAME}" > "$stream" || dump_failed=true
+    if ! wait "$gzip_pid" || [ "$dump_failed" = true ]; then
+      rm -f "$archive"
+      exit 1
+    fi
     printf "%s" "${archive}" > /backup/out/database-backup-file
     echo "MySQL archive created: ${archive}"
   sqlite-backup.py: |
