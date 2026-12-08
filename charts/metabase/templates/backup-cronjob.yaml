@@ -22,6 +22,7 @@ spec:
             app.kubernetes.io/name: {{ printf "%s-backup" (include "metabase.name" .) | trunc 63 | trimSuffix "-" }}
             app.kubernetes.io/instance: {{ .Release.Name }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
           serviceAccountName: {{ include "metabase.backupServiceAccountName" . }}
           automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken }}
