@@ -69,16 +69,27 @@ If an existing Secret or
 explicit password is omitted, the chart generates and retains an initial
 credential. It does not reset an existing account when the credential changes.
 
-## Upgrade to 1.23.0
+## Upgrade to 1.24.0
 
-This release includes security fixes from an upstream audit, hardened container
-images without curl/git/npm, OTP challenge support on OIDC logins, enhanced
-integration URL and redirect security, and automatic trip detection. Back up
-PostGIS and persistent files, and preserve encryption secrets before upgrading.
-See the
-[official release notes](https://github.com/Freika/dawarich/releases/tag/1.23.0).
-HelmForge PostgreSQL `2.2.0` and Redis `3.2.1` retain the documented image,
-storage, authentication, and TLS contracts.
+Dawarich 1.24.0 runs background jobs to re-evaluate imported points that
+lack speed data and link localized country names. Expect additional
+PostgreSQL and Sidekiq work after deployment, especially on large datasets.
+Back up PostgreSQL and preserve the application identity Secret before
+upgrading. Follow the upstream scheduling instructions for deferring the
+backfill when needed. Review the
+[official release notes](https://github.com/Freika/dawarich/releases/tag/1.24.0).
+
+The PostgreSQL subchart moves from 2.2.0 to 3.0.0 and retains the
+existing digest-pinned PostGIS 18 image. Redis moves from 3.2.1 to 3.2.2.
+Preserve database and Redis Secrets, volume claims, and PostGIS settings.
+For a custom bundled Redis port, set `redis.service.ports.redis` for the
+application connection and `redis.containerPorts.redis` for the Redis process.
+The chart's NetworkPolicy rules follow the process listener.
+A separate PostgreSQL major upgrade requires a logical migration.
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` only for legacy workloads that require injected
+Service environment variables.
 
 ## Examples
 
@@ -245,12 +256,12 @@ Pods had no unexpected restarts or crash terminations in the accepted scenarios.
 
 | Framework | Score |
 | --- | --- |
-| Overall | **98.53%** |
+| Overall | **99.13%** |
 | MITRE | **98.32%** |
-| NSA | **97.57%** |
+| NSA | **98.57%** |
 | SOC2 | **94.29%** |
 
-Kubescape 4.0.14, default rendered manifests, 2026-09-15. C-0012 flags the literal
+Kubescape 4.0.9, default rendered manifests, 2026-12-08. C-0012 flags the literal
 `ALLOW_EMAIL_PASSWORD_REGISTRATION=false` policy setting and TLS admission code
 that reads credential environment variables; neither contains a credential value.
 No controls were suppressed.
@@ -274,6 +285,6 @@ manifests; it does not replace image vulnerability management or application rev
 
 ## Sources
 
-- [Dawarich 1.23.0](https://github.com/Freika/dawarich/tree/1.23.0)
+- [Dawarich 1.24.0](https://github.com/Freika/dawarich/tree/1.24.0)
 - [Official PostGIS image](https://github.com/postgis/docker-postgis)
 - [Official unprivileged NGINX image](https://github.com/nginx/docker-nginx-unprivileged)

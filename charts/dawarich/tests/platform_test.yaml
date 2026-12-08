@@ -69,6 +69,7 @@ tests:
     set:
       postgresql.service.port: 5544
       redis.service.ports.redis: 6380
+      redis.containerPorts.redis: 6381
     asserts:
       - equal:
           path: spec.egress[0].ports[0].port
@@ -76,8 +77,12 @@ tests:
         documentIndex: 0
       - equal:
           path: spec.egress[1].ports[0].port
-          value: 6380
+          value: 6381
         documentIndex: 0
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 6381
+        documentIndex: 1
       - equal:
           path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/name"]
           value: dawarich
