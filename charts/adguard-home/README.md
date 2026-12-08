@@ -35,6 +35,17 @@ To skip the wizard and deploy a pre-configured instance, provide `config.adGuard
 
 ## Upstream Version Notes
 
+AdGuard Home `1.0.2` fixes DNS request stability and HTTPS upstream connection
+handling. The previous patch, `1.0.1`, fixes web interface, reverse proxy,
+query log and DNS rewrite behavior. The chart retains its setup, web, and DNS
+listeners and the same configuration and work volume mounts. See the
+[v1.0.1 release notes](https://github.com/AdguardTeam/AdGuardHome/releases/tag/v1.0.1)
+and the [v1.0.2 release notes](https://github.com/AdguardTeam/AdGuardHome/releases/tag/v1.0.2).
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` only for workloads that need injected Service
+environment variables.
+
 AdGuard Home `1.0.0` introduces a completely modernized and responsive web interface,
 lighter memory footprint, and updated default upstream resolvers (Cloudflare DNS instead
 of Quad9 for new installs). The configuration schema remains backward-compatible with
@@ -188,7 +199,7 @@ backup:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/adguard/adguardhome` | Container image |
-| `image.tag` | `v1.0.0` | Image tag |
+| `image.tag` | `v1.0.2` | Image tag |
 | `image.pullPolicy` | `IfNotPresent` | Pull policy |
 
 ### General Configuration
@@ -496,7 +507,7 @@ This chart intentionally does not support:
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **72.72727%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
 > Security posture acceptable.
 
