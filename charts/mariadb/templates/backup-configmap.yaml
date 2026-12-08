@@ -15,11 +15,35 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-mariadb-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export MYSQL_PWD="${MARIADB_ROOT_PASSWORD}"
+    attempt=1
+    until mariadb ${MARIADB_CLI_TLS_ARGS:-} \
+      --connect-timeout=3 \
+      --host="${DB_HOST}" \
+      --port="${DB_PORT}" \
+      --user=root \
+      --execute='SELECT 1' >/dev/null; do
+      if [ "$attempt" -ge 10 ]; then
+        printf '%s\n' 'MariaDB backup could not establish a database connection' >&2
+        exit 1
+      fi
+      attempt=$((attempt + 1))
+      sleep 2
+    done
+    stream="${archive%.gz}.fifo"
+    mkfifo "$stream"
+    trap 'rm -f "$stream"' EXIT
+    gzip -c < "$stream" > "$archive" &
+    gzip_pid=$!
+    dump_failed=false
     mariadb-dump ${MARIADB_DUMP_EXTRA_ARGS:-} ${MARIADB_CLI_TLS_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --user=root \
-      --all-databases | gzip -c > "${archive}"
+      --all-databases > "$stream" || dump_failed=true
+    if ! wait "$gzip_pid" || [ "$dump_failed" = true ]; then
+      rm -f "$archive"
+      exit 1
+    fi
     printf "%s" "${archive}" > /backup/out/backup-file
   upload-backup.sh: |
     #!/bin/sh

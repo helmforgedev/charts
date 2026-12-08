@@ -11,7 +11,7 @@ spec:
   publishNotReadyAddresses: true
   ports:
     - name: mariadb
-      port: {{ .Values.service.port }}
+      port: {{ include "mariadb.listenerPort" . }}
       targetPort: mariadb
   selector:
     {{- include "mariadb.componentLabels" (dict "root" . "role" (ternary "source" "standalone" (eq .Values.architecture "replication"))) | nindent 4 }}
@@ -29,7 +29,7 @@ spec:
   publishNotReadyAddresses: true
   ports:
     - name: mariadb
-      port: {{ .Values.service.port }}
+      port: {{ include "mariadb.listenerPort" . }}
       targetPort: mariadb
   selector:
     {{- include "mariadb.componentLabels" (dict "root" . "role" "replica") | nindent 4 }}
