@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+
+context="${HELMFORGE_KUBE_CONTEXT:-k3d-helmforge-tests-wsl}"
+previous_chart="${HELMFORGE_PREVIOUS_CHART_VERSION:-1.2.2}"
+previous_app="${HELMFORGE_PREVIOUS_APP_VERSION:-3.9.7}"
+current_app="${HELMFORGE_CURRENT_APP_VERSION:-3.10.0}"
+chart_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+namespace="zookeeper-major-${RANDOM}-${RANDOM}"
+release=zookeeper-migration
+
+if command -v kubectl.exe >/dev/null && command -v helm.exe >/dev/null; then
+  kubectl_bin=kubectl.exe
+  helm_bin=helm.exe
+else
+  kubectl_bin=kubectl
+  helm_bin=helm
+fi
+
+[[ "$context" == k3d-* ]] || { echo "A k3d lab context is required." >&2; exit 1; }
+"$kubectl_bin" config get-contexts "$context" >/dev/null
+
+kube() {
+  "$kubectl_bin" --context "$context" --namespace "$namespace" "$@"
+}
+
+chart() {
+  "$helm_bin" --kube-context "$context" --namespace "$namespace" "$@"
+}
+
+zk() {
+  kube exec "$1" -- zkCli.sh -server 127.0.0.1:2181 "${@:2}"
+}
+
+cleanup() {
+  kube delete namespace "$namespace" --ignore-not-found --timeout=120s >/dev/null
+}
+
+kube create namespace "$namespace" >/dev/null
+trap cleanup EXIT
+
+chart install "$release" oci://ghcr.io/helmforgedev/helm/zookeeper \
+  --version "$previous_chart" --set-string "image.tag=$previous_app" --wait --timeout 5m
+
+source_pod="$release-0"
+probe=/helmforge-migration-probe
+payload=helmforge-zookeeper-3.9-migration
+zk "$source_pod" create "$probe" "$payload" | grep -F "Created $probe"
+
+chart upgrade "$release" "$chart_dir" --reuse-values \
+  --set-string "image.tag=$current_app" --wait --timeout 5m
+
+for ordinal in 0 1 2; do
+  pod="$release-$ordinal"
+  image="$(kube get pod "$pod" -o 'jsonpath={.spec.containers[0].image}')"
+  [[ "$image" == *":$current_app" ]] || { echo "$pod runs $image" >&2; exit 1; }
+  zk "$pod" get "$probe" | tr -d '\r' | grep -Fx "$payload"
+done
+
+echo "ZooKeeper $previous_app to $current_app preserved seeded data on all three peers."
