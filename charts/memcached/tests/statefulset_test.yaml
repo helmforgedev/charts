@@ -20,7 +20,7 @@ tests:
           value: false
       - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/library/memcached:1.6.45
+          value: docker.io/library/memcached:1.6.46
       - contains:
           path: spec.template.spec.containers[0].args
           content: -m
@@ -31,6 +31,35 @@ tests:
           path: spec.template.spec.containers[0].livenessProbe
       - exists:
           path: spec.template.spec.containers[0].readinessProbe
+
+  - it: follows the overridden Service port when no listener is specified
+    template: statefulset.yaml
+    set:
+      service.port: 11213
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 11213
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "11213"
+
+  - it: sets the process listener independently of the client Service
+    template: statefulset.yaml
+    set:
+      service.port: 11213
+      memcached.port: 11212
+      metrics.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 11212
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "11212"
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --memcached.address=localhost:11212
 
   - it: supports distributed replicas
     template: statefulset.yaml

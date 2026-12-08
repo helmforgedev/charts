@@ -30,6 +30,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -125,7 +126,7 @@ spec:
             {{- include "memcached.args" . | nindent 12 }}
           ports:
             - name: memcache
-              containerPort: {{ .Values.service.port }}
+              containerPort: {{ include "memcached.listenerPort" . }}
               protocol: TCP
           {{- if not .Values.tls.enabled }}
           livenessProbe:
@@ -189,7 +190,7 @@ spec:
           image: "{{ .Values.metrics.image.repository }}:{{ .Values.metrics.image.tag }}"
           imagePullPolicy: {{ .Values.metrics.image.pullPolicy }}
           args:
-            - --memcached.address=localhost:{{ .Values.service.port }}
+            - --memcached.address=localhost:{{ include "memcached.listenerPort" . }}
             - --web.listen-address=:{{ .Values.metrics.port }}
             {{- if .Values.metrics.memcachedTLS.enabled }}
             - --memcached.tls.enable

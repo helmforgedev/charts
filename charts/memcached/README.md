@@ -338,8 +338,11 @@ networkPolicy:
 | `architecture` | `standalone` | `standalone` or `distributed`. |
 | `replicaCount` | `1` | Number of Memcached pods. Must be `1` for standalone. |
 | `commonAnnotations` | `{}` | Annotations added to every rendered resource; resource-specific annotations take precedence. |
+| `enableServiceLinks` | `false` | Enables legacy Kubernetes Service environment variables for chart-owned pods. |
 | `image.repository` | `docker.io/library/memcached` | Official Memcached image. |
-| `image.tag` | `1.6.45` | Pinned image tag. |
+| `image.tag` | `1.6.46` | Pinned image tag. |
+| `memcached.port` | `null` | TCP listener, inherited from `service.port` when unset. |
+| `service.port` | `11211` | Client Service port. Set `memcached.port` separately to use a different listener and headless Service port. |
 | `memcached.memoryLimitMB` | `64` | Memcached item memory limit passed to `-m`. |
 | `memcached.maxConnections` | `1024` | Maximum simultaneous connections. |
 | `memcached.threads` | `4` | Worker threads. |
@@ -364,25 +367,32 @@ networkPolicy:
 | `externalSecrets.enabled` | `false` | Renders External Secrets Operator v1 resource. |
 | `serviceAccount.automountServiceAccountToken` | `false` | Keeps Kubernetes API token disabled by default. |
 
-## Security Scan
-
-### Security Scan: `memcached`
+## Security Scan: `memcached`
 
 | Framework | Score |
 |-----------|-------|
-| MITRE + NSA | **80%** |
+| MITRE + NSA + SOC2 | **81.818184%** |
 
-Security posture: acceptable. Kubescape reported full MITRE coverage and
-expected NSA hardening gaps for development defaults such as unset resource
-limits and optional runtime controls. Production values should enable resource
+> Security posture acceptable.
+
+Kubescape reported full MITRE coverage and expected hardening gaps for
+development defaults such as unset resource limits and optional runtime
+controls. Production values should enable resource
 requests/limits, NetworkPolicy, authentication or TLS where required, and
 anti-affinity or topology spread constraints.
 
 ## Operations
 
-Memcached `1.6.45` is the pinned upstream release. Upgrading is
+Memcached `1.6.46` is the pinned upstream release. Upgrading is
 strongly advised when Memcached is reachable by untrusted clients; validate
-connectivity with a `version` or `stats` command after rollout.
+connectivity with a `version` or `stats` command after rollout. Review the
+[upstream release notes](https://github.com/memcached/memcached/wiki/ReleaseNotes1646)
+for authentication, protocol, and TLS changes.
+
+Existing `service.port` overrides continue to set both ports when
+`memcached.port` is unset. To separate them, set `service.port` to the client
+Service port and `memcached.port` to the process and headless Service port.
+Clients that use the headless Service should connect to the listener port.
 
 Scale distributed mode:
 
