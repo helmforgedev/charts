@@ -1,4 +1,5 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{- $redisListenerPort := get (.Values.redis.containerPorts | default dict) "redis" | default 6379 }}
 {{- if .Values.networkPolicy.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -34,7 +35,7 @@ spec:
     - to:
         - podSelector:
             matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/name: redis}
-      ports: [{protocol: TCP, port: {{ get (get (.Values.redis.service | default dict) "ports" | default dict) "redis" | default 6379 }}}]
+      ports: [{protocol: TCP, port: {{ $redisListenerPort }}}]
     - to: {{ toYaml .Values.networkPolicy.dnsEgress | nindent 8 }}
       ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
     {{- with .Values.networkPolicy.extraEgress }}{{ toYaml . | nindent 4 }}{{- end }}
@@ -63,6 +64,6 @@ spec:
             matchLabels: {{ include "dawarich.selectorLabels" . | nindent 14 }}
       ports:
         - protocol: TCP
-          port: {{ get (get (.Values.redis.service | default dict) "ports" | default dict) "redis" | default 6379 }}
+          port: {{ $redisListenerPort }}
   egress: []
 {{- end }}
