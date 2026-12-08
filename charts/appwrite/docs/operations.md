@@ -44,7 +44,9 @@ migration must be reversed.
 ## Backup and restore boundary
 
 The optional CronJob runs `mariadb-dump` and uploads the archive to an
-S3-compatible bucket. It does not capture Appwrite uploads, functions, builds,
+S3-compatible bucket after the dump and compression both finish successfully.
+An image with the legacy `mysqldump` command also works. The CronJob does not
+capture Appwrite uploads, functions, builds,
 sites, certificates, or external ClickHouse. Use CSI snapshots or a volume-aware
 backup tool for those PVCs. Schedule and test a complete restore that combines
 all artifacts from one recovery point.
