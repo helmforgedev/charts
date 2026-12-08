@@ -16,8 +16,8 @@ helm install matomo oci://ghcr.io/helmforgedev/helm/matomo
 
 ## Features
 
-- Official Matomo Apache image pinned to `5.14.3-apache`.
-- Bundled HelmForge MySQL `2.4.2` subchart for simple deployments.
+- Official Matomo Apache image pinned to `6.0.0-apache`.
+- Bundled HelmForge MySQL `3.0.0` subchart for simple deployments.
 - External MySQL/MariaDB mode for production.
 - CronJob-based `core:archive` execution.
 - Persistent Matomo application volume.
@@ -26,16 +26,24 @@ helm install matomo oci://ghcr.io/helmforgedev/helm/matomo
 - NetworkPolicy, ServiceMonitor, dual-stack Service fields.
 - External Secrets integration for database passwords.
 
-Matomo 5.14.3 is the current stable production release. Review the
-[5.14.3](https://matomo.org/changelog/matomo-5-14-3/) changelog, and back up
-the database and persistent application volume before production rollout so
-the native updater can be rolled back together with its data. The release
-contains no major database upgrade.
+## Upgrade to Matomo 6.0.0
 
-Matomo 5.14.2 also carries an upstream security notice for two critical PHP
-vulnerabilities. The pinned image contains PHP 8.4.27, which includes the
-upstream fixes. Deploy the new tag instead of relying on a mutable rebuild of
-an older Matomo tag that a Kubernetes node may already have cached.
+[Matomo 6.0.0](https://matomo.org/changelog/matomo-6-0-0/) requires PHP 8.1 or
+newer, MySQL 8.0 or MariaDB 10.6. Upgrade an external database first if it
+does not meet the requirements. The bundled database retains its MySQL
+26.10.0 server image.
+
+Back up the database and application volume before deploying the new image.
+The native updater changes the `log_visit` table and creates the
+`log_page_view_time` table. Schedule maintenance for larger installations
+and verify that tracking, report archiving, and plugins still work.
+If the deployment uses `proxy_host_headers`, add both the public proxy
+hostname and the directly used hostname to Matomo's `trusted_hosts` before
+the update. To roll back, restore the corresponding pre-upgrade database
+and application volume.
+
+Chart-owned pods use DNS discovery by default. If a custom sidecar depends on
+Kubernetes Service variables, set `enableServiceLinks: true`.
 
 ## Quick Start
 
@@ -141,7 +149,7 @@ port. See `ci/fpm-sidecar-values.yaml` for the maintained nginx example.
 | --- | --- | --- |
 | `replicaCount` | Matomo web replicas | `1` |
 | `image.repository` | Official Matomo image repository | `docker.io/library/matomo` |
-| `image.tag` | Official Matomo image tag | `5.14.3-apache` |
+| `image.tag` | Official Matomo image tag | `6.0.0-apache` |
 | `webServer.mode` | HTTP runtime owner: `apache` or `external` | `apache` |
 | `database.mode` | `auto`, `external`, or `mysql` | `auto` |
 | `database.waitForConnection.securityContext` | Container security context for the `wait-for-db` init container | Non-root drop ALL |
@@ -195,15 +203,15 @@ Operational procedures are documented in the [production](docs/production.md),
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **84.783554%** |
+| MITRE + NSA + SOC2 | **86.298706%** |
 
 Security posture acceptable.
 
 Local details:
 
-- Tool: Kubescape v4.0.9
+- Tool: Kubescape v4.0.13
 - Command: `kubescape scan framework mitre,nsa,soc2 .tmp/matomo-render.yaml`
-- Result: 0 critical failed resources, resource summary score 84.783554%.
+- Result: 0 critical failed resources, resource summary score 86.298706%.
 
 ## Research Notes
 

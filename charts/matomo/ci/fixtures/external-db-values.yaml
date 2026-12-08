@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: fixture-mysql
+type: Opaque
+stringData:
+  root-password: fixture-only-root-password
+  password: test-password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fixture-mysql
+spec:
+  selector:
+    app: fixture-mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-mysql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fixture-mysql
+  template:
+    metadata:
+      labels:
+        app: fixture-mysql
+        helmforge.dev/runtime-fixture: 'true'
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mysql
+          image: docker.io/library/mysql:26.10.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fixture-mysql
+                  key: root-password
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fixture-mysql
+                  key: password
+            - name: MYSQL_DATABASE
+              value: matomo
+            - name: MYSQL_USER
+              value: matomo
+          ports:
+            - name: mysql
+              containerPort: 3306
+          readinessProbe:
+            tcpSocket:
+              port: mysql
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          emptyDir: {}

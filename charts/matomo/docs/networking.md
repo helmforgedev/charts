@@ -34,6 +34,14 @@ FPM images do not contain an HTTP listener. Set `webServer.mode=external` and
 provide a web-server sidecar that listens on `containerPorts.http`; see
 `ci/fpm-sidecar-values.yaml` for the maintained nginx example.
 
+## Health checks
+
+The default startup and readiness probes use `/index.php?module=Login` so a
+new deployment can serve the setup wizard before tracking is enabled. The
+liveness probe checks `/matomo.js` so upstream maintenance mode can make the
+application unready without restarting a healthy web server. Each probe path
+can be overridden independently.
+
 <!-- @AI-METADATA
 type: chart-docs
 title: Matomo Networking Guide
