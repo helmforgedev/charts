@@ -55,7 +55,7 @@ Only use it on a trusted node and protect the administrative frontend.
 ## Features
 
 - Official, pinned multi-architecture Matterbridge image
-- Stable chart with upstream Matterbridge `3.11.4`
+- Stable chart with upstream Matterbridge `3.11.6`
 - StatefulSet singleton with explicit validation against unsafe scaling
 - One retained PVC for plugins, fabrics, certificates and configuration
 - Non-root UID/GID 1000, read-only root filesystem and all capabilities dropped
@@ -301,6 +301,17 @@ Do not publish commissioning codes from logs. They grant access to an
 uncommissioned Matter bridge.
 
 ## Upgrades
+
+Matterbridge 3.11.5 updates mDNS and CoAP discovery. Users invoking the
+diagnostic CLI commands directly must update their options and replace
+`mb_mdns --advertise` with `mb-mdns-advertise`. Matterbridge 3.11.6 filters
+notifications that are ignored by the effective device command settings.
+Verify custom plugins that depend on `subscribeCommand` before rollout.
+See the [3.11.5 release notes](https://github.com/Luligu/matterbridge/releases/tag/3.11.5)
+and the [3.11.6 release notes](https://github.com/Luligu/matterbridge/releases/tag/3.11.6).
+
+Chart-owned pods use DNS discovery by default. Set `enableServiceLinks: true`
+if a custom container still requires Kubernetes Service variables.
 
 Matterbridge 3.10.14 adds the production camera and webcam plugin generation,
 requires Node.js 22.13 or newer, and updates the WebRTC and runtime dependency
