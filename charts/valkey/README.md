@@ -322,6 +322,7 @@ and confirm replication status after the rollout.
 Set `containerPorts.valkey`, `containerPorts.sentinel`, or
 `containerPorts.metrics` to change a process listener independently from its
 Service port. An unset or zero listener retains the previous port mapping.
+The headless Service publishes actual listener ports for direct Pod connections.
 In Cluster mode, `containerPorts.bus` overrides the internal bus listener.
 With no custom bus port, the bus follows the Valkey listener plus 10000.
 Set `enableServiceLinks: true` only for workloads that need legacy Service

@@ -20,11 +20,11 @@ spec:
   {{- end }}
   ports:
     - name: valkey
-      port: {{ .Values.service.ports.valkey }}
+      port: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
       targetPort: valkey
     {{- if .Values.metrics.enabled }}
     - name: metrics
-      port: {{ .Values.service.ports.metrics }}
+      port: {{ include "valkey.listenerPort" (dict "root" . "name" "metrics") }}
       targetPort: metrics
     {{- end }}
   selector:
