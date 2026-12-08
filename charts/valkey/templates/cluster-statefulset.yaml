@@ -48,9 +48,9 @@ spec:
             - $(POD_NAME).{{ include "valkey.headlessServiceFqdn" . }}
           ports:
             - name: valkey
-              containerPort: {{ .Values.service.ports.valkey }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
             - name: bus
-              containerPort: {{ .Values.service.ports.bus }}
+              containerPort: {{ include "valkey.clusterBusPort" . }}
           env:
             - name: POD_NAME
               valueFrom:
@@ -115,7 +115,7 @@ spec:
             {{- include "valkey.exporterEnv" . | nindent 12 }}
           ports:
             - name: metrics
-              containerPort: {{ .Values.service.ports.metrics }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "metrics") }}
           {{- include "valkey.metricsVolumeMounts" . | nindent 10 }}
           {{- with .Values.metrics.resources }}
           resources:

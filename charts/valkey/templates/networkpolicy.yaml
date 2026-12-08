@@ -23,14 +23,14 @@ spec:
         {{- end }}
       ports:
         - protocol: TCP
-          port: {{ .Values.service.ports.valkey }}
+          port: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
         {{- if eq .Values.architecture "cluster" }}
         - protocol: TCP
-          port: {{ .Values.service.ports.bus }}
+          port: {{ include "valkey.clusterBusPort" . }}
         {{- end }}
         {{- if eq .Values.architecture "sentinel" }}
         - protocol: TCP
-          port: {{ .Values.service.ports.sentinel }}
+          port: {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}
         {{- end }}
     {{- if and .Values.metrics.enabled .Values.networkPolicy.metrics.enabled }}
     - from:
@@ -42,6 +42,6 @@ spec:
         {{- end }}
       ports:
         - protocol: TCP
-          port: {{ .Values.service.ports.metrics }}
+          port: {{ include "valkey.listenerPort" (dict "root" . "name" "metrics") }}
     {{- end }}
 {{- end }}

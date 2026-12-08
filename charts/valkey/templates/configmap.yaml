@@ -49,12 +49,12 @@ data:
     {{- if .Values.tls.enabled }}
     {{- include "valkey.sentinelTlsConfig" . | nindent 4 }}
     {{- else }}
-    port {{ .Values.service.ports.sentinel }}
+    port {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}
     {{- end }}
     dir /tmp
     sentinel resolve-hostnames yes
     sentinel announce-hostnames yes
-    sentinel monitor {{ .Values.sentinel.masterSet }} {{ include "valkey.nodePodFqdn" . }} {{ .Values.service.ports.valkey }} {{ .Values.sentinel.quorum }}
+    sentinel monitor {{ .Values.sentinel.masterSet }} {{ include "valkey.nodePodFqdn" . }} {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} {{ .Values.sentinel.quorum }}
     sentinel down-after-milliseconds {{ .Values.sentinel.masterSet }} {{ .Values.sentinel.downAfterMilliseconds }}
     sentinel failover-timeout {{ .Values.sentinel.masterSet }} {{ .Values.sentinel.failoverTimeout }}
     sentinel parallel-syncs {{ .Values.sentinel.masterSet }} {{ .Values.sentinel.parallelSyncs }}
@@ -70,7 +70,7 @@ data:
     set -eu
 
     MODE="${1:-run}"
-    VALKEY_PORT={{ .Values.service.ports.valkey }}
+    VALKEY_PORT={{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
     SENTINEL_HOST="{{ include "valkey.sentinelServiceFqdn" . }}"
     SENTINEL_PORT={{ .Values.service.ports.sentinel }}
     MASTER_SET="{{ .Values.sentinel.masterSet }}"
@@ -253,7 +253,7 @@ data:
     # Total budget must stay below terminationGracePeriodSeconds. Never fails.
     set -u
 
-    VALKEY_PORT={{ .Values.service.ports.valkey }}
+    VALKEY_PORT={{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
     SENTINEL_HOST="{{ include "valkey.sentinelServiceFqdn" . }}"
     SENTINEL_PORT={{ .Values.service.ports.sentinel }}
     MASTER_SET="{{ .Values.sentinel.masterSet }}"
@@ -299,8 +299,8 @@ data:
     #!/bin/sh
     set -eu
 
-    VALKEY_PORT={{ .Values.service.ports.valkey }}
-    SENTINEL_PORT={{ .Values.service.ports.sentinel }}
+    VALKEY_PORT={{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
+    SENTINEL_PORT={{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}
     MASTER_SET="{{ .Values.sentinel.masterSet }}"
     SEED_MASTER="{{ include "valkey.nodePodFqdn" . }}"
     PEERS="{{ include "valkey.nodePeerFqdns" . }}"
@@ -429,6 +429,7 @@ data:
   valkey-cluster.conf: |
     {{- include "valkey.commonConfig" . | nindent 4 }}
     cluster-enabled yes
+    cluster-port {{ include "valkey.clusterBusPort" . }}
     cluster-config-file nodes.conf
     cluster-node-timeout 5000
     {{- if .Values.tls.enabled }}

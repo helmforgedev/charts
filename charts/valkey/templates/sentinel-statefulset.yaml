@@ -40,7 +40,7 @@ spec:
           command: ["sh", "/scripts/sentinel-entrypoint.sh"]
           ports:
             - name: sentinel
-              containerPort: {{ .Values.service.ports.sentinel }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}
           env:
             {{- if .Values.auth.enabled }}
             - name: VALKEY_PASSWORD

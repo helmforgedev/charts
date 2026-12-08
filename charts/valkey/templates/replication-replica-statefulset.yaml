@@ -37,8 +37,8 @@ spec:
           command: ["sh", "-ec"]
           args:
             - |
-              until valkey-cli {{ include "valkey.cliTlsArgs" . }} -h {{ include "valkey.primaryPodFqdn" . | quote }} -p {{ .Values.service.ports.valkey }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} ping >/dev/null 2>&1; do
-                echo "waiting for primary {{ include "valkey.primaryPodFqdn" . }}:{{ .Values.service.ports.valkey }}"
+              until valkey-cli {{ include "valkey.cliTlsArgs" . }} -h {{ include "valkey.primaryPodFqdn" . | quote }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} {{- if .Values.auth.enabled }} -a "$VALKEY_PASSWORD" --no-auth-warning {{- end }} ping >/dev/null 2>&1; do
+                echo "waiting for primary {{ include "valkey.primaryPodFqdn" . }}:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}"
                 sleep 5
               done
           {{- if .Values.auth.enabled }}
@@ -67,14 +67,14 @@ spec:
           args:
             - |
               set -- /etc/valkey/valkey.conf
-              set -- "$@" --replicaof {{ include "valkey.primaryPodFqdn" . | quote }} {{ .Values.service.ports.valkey }}
+              set -- "$@" --replicaof {{ include "valkey.primaryPodFqdn" . | quote }} {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
               {{- if .Values.auth.enabled }}
               set -- "$@" --masterauth "$VALKEY_PASSWORD" --requirepass "$VALKEY_PASSWORD"
               {{- end }}
               exec valkey-server "$@"
           ports:
             - name: valkey
-              containerPort: {{ .Values.service.ports.valkey }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
           env:
             {{- if .Values.auth.enabled }}
             - name: VALKEY_PASSWORD
@@ -135,7 +135,7 @@ spec:
             {{- include "valkey.exporterEnv" . | nindent 12 }}
           ports:
             - name: metrics
-              containerPort: {{ .Values.service.ports.metrics }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "metrics") }}
           {{- include "valkey.metricsVolumeMounts" . | nindent 10 }}
           {{- with .Values.metrics.resources }}
           resources:

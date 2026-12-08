@@ -73,7 +73,7 @@ spec:
           {{- end }}
           ports:
             - name: valkey
-              containerPort: {{ .Values.service.ports.valkey }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
           env:
             {{- if .Values.auth.enabled }}
             - name: VALKEY_PASSWORD
@@ -142,7 +142,7 @@ spec:
             {{- include "valkey.exporterEnv" . | nindent 12 }}
           ports:
             - name: metrics
-              containerPort: {{ .Values.service.ports.metrics }}
+              containerPort: {{ include "valkey.listenerPort" (dict "root" . "name" "metrics") }}
           {{- include "valkey.metricsVolumeMounts" . | nindent 10 }}
           {{- with .Values.metrics.resources }}
           resources:

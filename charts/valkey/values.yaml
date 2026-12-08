@@ -25,6 +25,9 @@ commonLabels: {}
 # -- Extra annotations applied to every resource's metadata (not pod templates)
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into chart-owned pods for legacy consumers.
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -33,7 +36,7 @@ image:
   # -- Container image repository
   repository: docker.io/valkey/valkey
   # -- Container image tag
-  tag: "9.2.0"
+  tag: "9.2.1"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -267,6 +270,17 @@ config:
 # Networking
 # =============================================================================
 
+# -- Listener overrides. A zero value preserves the legacy mapping to service.ports.
+containerPorts:
+  # -- Valkey server listener port.
+  valkey: 0
+  # -- Valkey Cluster bus listener. With no explicit override, the default bus follows the Valkey listener plus 10000.
+  bus: 0
+  # -- Sentinel listener port.
+  sentinel: 0
+  # -- Metrics exporter listener port.
+  metrics: 0
+
 service:
   # -- Client Service type used by standalone and cluster modes
   type: ClusterIP
@@ -397,7 +411,7 @@ tests:
     # -- Helm test image repository
     repository: docker.io/valkey/valkey
     # -- Helm test image tag
-    tag: "9.2.0"
+    tag: "9.2.1"
     # -- Helm test image pull policy
     pullPolicy: IfNotPresent
 

@@ -305,7 +305,7 @@ TLS block for valkey.conf.
 {{- define "valkey.tlsConfig" -}}
 {{- if .Values.tls.enabled }}
 port 0
-tls-port {{ .Values.service.ports.valkey }}
+tls-port {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 tls-cert-file /tls/{{ .Values.tls.certFilename }}
 tls-key-file /tls/{{ .Values.tls.keyFilename }}
 tls-ca-cert-file /tls/{{ .Values.tls.caFilename }}
@@ -319,7 +319,7 @@ TLS block for sentinel.conf.
 {{- define "valkey.sentinelTlsConfig" -}}
 {{- if .Values.tls.enabled }}
 port 0
-tls-port {{ .Values.service.ports.sentinel }}
+tls-port {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }}
 tls-cert-file /tls/{{ .Values.tls.certFilename }}
 tls-key-file /tls/{{ .Values.tls.keyFilename }}
 tls-ca-cert-file /tls/{{ .Values.tls.caFilename }}
@@ -351,7 +351,7 @@ Common valkey.conf baseline.
 bind 0.0.0.0
 protected-mode no
 {{- if not .Values.tls.enabled }}
-port {{ .Values.service.ports.valkey }}
+port {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 {{- end }}
 dir /data
 appendonly yes
@@ -366,9 +366,9 @@ Probe command.
 */}}
 {{- define "valkey.probeCommand" -}}
 {{- if .Values.auth.enabled -}}
-valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ .Values.service.ports.valkey }} -a "$VALKEY_PASSWORD" --no-auth-warning ping
+valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} -a "$VALKEY_PASSWORD" --no-auth-warning ping
 {{- else -}}
-valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ .Values.service.ports.valkey }} ping
+valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} ping
 {{- end -}}
 {{- end -}}
 
@@ -377,7 +377,7 @@ Exporter environment.
 */}}
 {{- define "valkey.exporterEnv" -}}
 - name: REDIS_ADDR
-  value: {{ ternary "rediss" "redis" .Values.tls.enabled }}://127.0.0.1:{{ .Values.service.ports.valkey }}
+  value: {{ ternary "rediss" "redis" .Values.tls.enabled }}://127.0.0.1:{{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }}
 {{- if .Values.tls.enabled }}
 - name: REDIS_EXPORTER_TLS_CA_CERT_FILE
   value: /tls/{{ .Values.tls.caFilename }}
@@ -457,6 +457,7 @@ Volume claim template.
 Common pod spec fragments.
 */}}
 {{- define "valkey.podSpecCommon" -}}
+enableServiceLinks: {{ .Values.enableServiceLinks }}
 serviceAccountName: {{ include "valkey.serviceAccountName" . }}
 automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
 {{- with .Values.imagePullSecrets }}
@@ -512,13 +513,28 @@ Probe commands for sentinel-mode pods. Auth flows through the VALKEYCLI_AUTH
 environment variable set on the container, never through argv.
 */}}
 {{- define "valkey.nodeProbeCommand" -}}
-valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ .Values.service.ports.valkey }} ping
+valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "valkey") }} ping
 {{- end -}}
 
 {{- define "valkey.sentinelProbeCommand" -}}
-valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ .Values.service.ports.sentinel }} ping
+valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }} ping
 {{- end -}}
 
 {{- define "valkey.sentinelReadyCommand" -}}
-valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ .Values.service.ports.sentinel }} sentinel get-master-addr-by-name {{ .Values.sentinel.masterSet }} | grep -q .
+valkey-cli {{ include "valkey.probeTlsArgs" . }} -p {{ include "valkey.listenerPort" (dict "root" . "name" "sentinel") }} sentinel get-master-addr-by-name {{ .Values.sentinel.masterSet }} | grep -q .
+{{- end -}}
+
+{{- define "valkey.listenerPort" -}}
+{{- default (get .root.Values.service.ports .name) (get .root.Values.containerPorts .name) -}}
+{{- end -}}
+
+{{- define "valkey.clusterBusPort" -}}
+{{- $legacyBus := int .Values.service.ports.bus -}}
+{{- if .Values.containerPorts.bus -}}
+{{- .Values.containerPorts.bus -}}
+{{- else if ne $legacyBus 16379 -}}
+{{- $legacyBus -}}
+{{- else -}}
+{{- add 10000 (int (include "valkey.listenerPort" (dict "root" . "name" "valkey"))) -}}
+{{- end -}}
 {{- end -}}
