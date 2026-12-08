@@ -3,7 +3,7 @@
 Jenkins is an open source automation server for continuous integration and delivery.
 
 This HelmForge chart deploys the official `jenkins/jenkins` controller image
-at the pinned `2.580.2-lts-jdk21` release with production-oriented Kubernetes
+at the pinned `2.580.3-lts-jdk21` release with production-oriented Kubernetes
 defaults. It includes a StatefulSet
 controller, persistent Jenkins home, secure initial admin bootstrap, optional
 Jenkins Configuration as Code, optional plugin installation with
@@ -11,12 +11,16 @@ Jenkins Configuration as Code, optional plugin installation with
 support, Gateway API, Ingress, NetworkPolicy, ExternalSecret, ServiceMonitor,
 PodDisruptionBudget, and Helm tests.
 
-Jenkins 2.580.2 is the latest LTS line after 2.580.1 and retains the core fixes in
-the [September 2 security advisory](https://www.jenkins.io/security/advisory/2026-09-02/).
+Jenkins [2.580.3](https://www.jenkins.io/changelog/2.580.3/) updates
+Spring Framework, Spring Security, Guava, ASM, and the frontend build runtime.
 The chart retains the LTS/JDK 21 distribution and existing plugin configuration.
 Before upgrading, back up `JENKINS_HOME`, update installed plugins, and review the
 [2.580.x upgrade guide](https://www.jenkins.io/doc/upgrade-guide/2.580/), especially
 for offline controllers that may need detached plugins installed explicitly.
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
+only when an integration requires legacy Kubernetes Service environment
+variables.
 
 NetworkPolicy supports `networkPolicy.egress.extraEgress` for appending custom egress
 rules without replacing the chart-generated DNS, cluster, internet, and
@@ -66,7 +70,7 @@ values file.
 | Parameter | Default | Description |
 |---|---|---|
 | `image.repository` | `docker.io/jenkins/jenkins` | Official controller image repository. |
-| `image.tag` | `2.580.2-lts-jdk21` | Pinned Jenkins LTS and JDK 21 image tag. |
+| `image.tag` | `2.580.3-lts-jdk21` | Pinned Jenkins LTS and JDK 21 image tag. |
 | `controller.httpPort` | `8080` | Real Jenkins HTTP listener port. |
 | `controller.agentPort` | `50000` | Real inbound agent listener port. |
 | `service.httpPort` | `8080` | Cluster Service HTTP port. |
@@ -205,9 +209,9 @@ Artifact Hub lint, markdown lint, security scans, and k3d runtime validation.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **91.41%** |
+| MITRE + NSA + SOC2 | **91.41415%** |
 
-> Security posture acceptable with controller security contexts, non-root execution, optional NetworkPolicy, and operator-controlled plugin/JCasC inputs.
+> Security posture acceptable.
 
 ## Documentation
 
