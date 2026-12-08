@@ -244,7 +244,8 @@ for a private CA, install its root into the container trust store before deploym
 checks both usage and execution schemas, so configure both connections before
 running it in the API pod. Verify schema readiness before enabling traffic. Plan retention of historical
 usage data separately from new usage schema setup. Back up external ClickHouse
-independently; the chart S3 backup covers the core MariaDB and shared-volume data.
+and shared volumes independently. The chart's S3 backup uploads the MariaDB
+archive after the dump and compression both complete successfully.
 
 ## External Database
 
