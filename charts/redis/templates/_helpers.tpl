@@ -452,6 +452,7 @@ Volume claim template.
 Common pod spec fragments.
 */}}
 {{- define "redis.podSpecCommon" -}}
+enableServiceLinks: {{ .Values.enableServiceLinks }}
 {{- with .Values.imagePullSecrets }}
 imagePullSecrets:
   {{- toYaml . | nindent 2 }}

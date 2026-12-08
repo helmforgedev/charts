@@ -295,7 +295,8 @@ Use the generic extension values when platform-specific integration is needed:
 | `architecture` | Redis topology: `standalone`, `replication`, `sentinel`, or `cluster` | `standalone` |
 | `clusterDomain` | Kubernetes cluster DNS domain used for internal service FQDNs | `cluster.local` |
 | `image.repository` | Redis image repository | `docker.io/library/redis` |
-| `image.tag` | Redis image tag | `8.10.3` |
+| `image.tag` | Redis image tag | `8.12.1` |
+| `enableServiceLinks` | Inject legacy Service environment variables | `false` |
 | `auth.enabled` | Enable password authentication | `true` |
 | `auth.password` | Inline Redis password | `""` |
 | `auth.existingSecret` | Existing Secret containing the Redis password | `""` |
@@ -379,6 +380,17 @@ See `examples/`:
 - If your cluster domain is not `cluster.local`, set `clusterDomain` before installing stateful topologies.
 - For production, verify storage, credentials, scheduling, network policy, monitoring, backup strategy, and client compatibility before exposing Redis to applications.
 
+[Redis 8.12.0](https://github.com/redis/redis/releases/tag/8.12.0) adds new
+data structures and encodings and updates Cluster migration reporting.
+[Redis 8.12.1](https://github.com/redis/redis/releases/tag/8.12.1)
+fixes TLS connection handling under concurrency. Back up persistent data
+before upgrading. Confirm TLS connectivity and replication or Cluster
+health after the rollout where those features are enabled. Keep the
+pre-upgrade backup for rollback before enabling new 8.12 data features.
+
+Set `enableServiceLinks: true` if custom containers or scripts rely on
+legacy Kubernetes Service environment variables.
+
 Redis 8.10.3 is an upstream security release that closes an ACL transaction
 authorization gap and crash paths in TimeSeries RDB loading, RedisSearch KNN
 queries and deeply nested Vector Set JSON. Cluster nodes also warn when the
@@ -396,7 +408,7 @@ Back up data and complete a controlled rollout promptly.
 
 | Framework | Score |
 |---|---|
-| MITRE + NSA + SOC2 | **80.30303%** |
+| MITRE + NSA + SOC2 | **86.36364%** |
 
 > ✅ Security posture acceptable.
 
