@@ -46,6 +46,8 @@ chart install "$release" oci://ghcr.io/helmforgedev/helm/zookeeper \
 source_pod="$release-0"
 probe=/helmforge-migration-probe
 payload=helmforge-zookeeper-3.9-migration
+kube exec "$source_pod" -- bash -ec 'printf srvr | nc -w 5 127.0.0.1 2181' |
+  grep -F "Zookeeper version: $previous_app"
 zk "$source_pod" create "$probe" "$payload" | grep -F "Created $probe"
 
 chart upgrade "$release" "$chart_dir" --reuse-values \
@@ -55,6 +57,8 @@ for ordinal in 0 1 2; do
   pod="$release-$ordinal"
   image="$(kube get pod "$pod" -o 'jsonpath={.spec.containers[0].image}')"
   [[ "$image" == *":$current_app" ]] || { echo "$pod runs $image" >&2; exit 1; }
+  kube exec "$pod" -- bash -ec 'printf srvr | nc -w 5 127.0.0.1 2181' |
+    grep -F "Zookeeper version: $current_app"
   zk "$pod" get "$probe" | tr -d '\r' | grep -Fx "$payload"
 done
 
