@@ -60,7 +60,7 @@ With `sharedStore.enabled: true`, Bulwark keeps all state in an external Redis-p
 
 ## Image and security
 
-The chart uses `ghcr.io/bulwarkmail/webmail:1.21.3-always`. The `-always` tag is the deterministic upstream index for 1.21.3. The image supports linux/amd64 and linux/arm64.
+The chart uses `ghcr.io/bulwarkmail/webmail:1.22.2-always`. The `-always` tag is the deterministic upstream index for 1.22.2. The image supports linux/amd64 and linux/arm64.
 
 Defaults match the upstream image user:
 
@@ -70,6 +70,22 @@ Defaults match the upstream image user:
 - privilege escalation disabled;
 - RuntimeDefault seccomp;
 - ServiceAccount token not mounted.
+
+## Upgrade Notes
+
+Bulwark 1.22.0 adds shared mailbox workflows and an internal JMAP URL.
+Version 1.22.1 strengthens OAuth-only sign-in and settings session
+revocation. Version 1.22.2 improves SSO for mobile web apps and account
+reauthentication. Review the
+[1.22.0](https://github.com/bulwarkmail/webmail/releases/tag/1.22.0),
+[1.22.1](https://github.com/bulwarkmail/webmail/releases/tag/1.22.1), and
+[1.22.2](https://github.com/bulwarkmail/webmail/releases/tag/1.22.2) release
+notes. The image continues to use port 3000 and `/app/data`; preserve your
+existing PVC or shared-store connection and session Secret when upgrading.
+
+Chart pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` only for workloads that need injected Service
+environment variables.
 
 ## Configuration modes
 
@@ -248,16 +264,25 @@ This chart intentionally does not:
 - create certificate, Gateway, ingress-controller, or External Secrets CRDs;
 - configure DNS, SMTP, IMAP, or mail delivery.
 
-## Security Scan: `bulwark-mail`
+## Security Scan
+
+### Security Scan: `bulwark-mail`
+
+| Framework | Score |
+|---|---|
+| MITRE + NSA + SOC2 | **93.93939%** |
+
+> Security posture acceptable.
+
+Local framework results:
 
 | Framework | Score |
 | --- | ---: |
 | MITRE | **100.00%** |
 | NSA | **95.00%** |
 | SOC 2 | **80.00%** |
-| Aggregate resource score | **93.94%** |
 
-Kubescape v4.0.14 reported no critical or high-severity control failures. The
+Kubescape 4.0.9 reported no critical or high-severity control failures. The
 two medium findings concern unrestricted ingress and egress when the optional
 NetworkPolicy is disabled by default.
 
