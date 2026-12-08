@@ -167,6 +167,7 @@ For production:
 | `dreeve.appSecret` | `""` | Admin-session signing secret; generated and preserved when empty |
 | `dreeve.adminPasswordHash` | `""` | Bcrypt admin password hash |
 | `dreeve.existingSecret` | `""` | Existing Secret for Dreeve runtime secrets |
+| `strava.port` | `8080` | Caddy HTTP listener. Port `2019` is reserved for Caddy admin metrics |
 | `strava.clientId` | `mock-client-id` | Validation-only Strava client ID default |
 | `strava.clientSecret` | `mock-client-secret` | Validation-only Strava client secret default |
 | `strava.refreshToken` | `mock-refresh-token` | Validation-only Strava refresh token default |

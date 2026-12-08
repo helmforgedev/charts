@@ -198,6 +198,9 @@ annotations:
 Validation helper
 */}}
 {{- define "strava-statistics.validate" -}}
+{{- if eq (int .Values.strava.port) 2019 -}}
+  {{- fail "strava-statistics: strava.port 2019 is reserved for the Caddy admin listener" -}}
+{{- end -}}
 {{- if and (eq .Values.dreeve.importMode "stravaApi") (not .Values.strava.existingSecret) -}}
   {{- if or (not .Values.strava.clientId) (not .Values.strava.clientSecret) (not .Values.strava.refreshToken) -}}
     {{- fail "strava-statistics: strava.existingSecret must be set or strava.clientId, strava.clientSecret, and strava.refreshToken must be provided" -}}
