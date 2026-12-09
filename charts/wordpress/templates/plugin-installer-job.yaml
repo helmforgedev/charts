@@ -301,7 +301,7 @@ spec:
               {{- $skipIfInstalled := true -}}
               {{- if hasKey . "skipIfInstalled" -}}{{- $skipIfInstalled = .skipIfInstalled -}}{{- end -}}
               install_plugin {{ default "" .slug | quote }} {{ $activate | quote }} {{ $skipIfInstalled | quote }}
-              {{- end }}
+              {{ end }}
               {{ range $i, $plugin := .Values.plugins.custom }}
               {{- $activate := true -}}
               {{- if hasKey $plugin "activate" -}}{{- $activate = $plugin.activate -}}{{- end -}}
@@ -310,7 +310,7 @@ spec:
               {{- $tokenEnvironment := "" -}}
               {{- if $plugin.authentication -}}{{- $tokenEnvironment = printf "HELMFORGE_PLUGIN_TOKEN_%d" $i -}}{{- end -}}
               install_custom_plugin {{ $plugin.name | quote }} "$HELMFORGE_PLUGIN_URL_{{ $i }}" {{ $plugin.sha256 | quote }} {{ $activate | quote }} {{ $skipIfInstalled | quote }} {{ $tokenEnvironment | quote }}
-              {{- end }}
+              {{ end }}
               {{- if and .Values.objectCache.enabled .Values.objectCache.installPlugin }}
               {{- if eq (include "wordpress.objectCacheRedisEnabled" .) "true" }}
               install_plugin "redis-cache" "true" "true"
