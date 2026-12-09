@@ -97,14 +97,23 @@ Run static validation first:
 ./test.sh <chart-name>
 ```
 
-Run runtime validation with the default values, then run it for each affected
-scenario.
+Confirm the current context is your local k3d cluster, then install the default
+scenario. Keep its namespace available for manual checks.
 
 ```bash
 kubectl config current-context
-./test.sh <chart-name> --runtime
-./test.sh <chart-name> --runtime --values charts/<chart-name>/ci/<scenario>.yaml
+./test.sh <chart-name> --runtime --keep-namespace
 ```
+
+Run the [functional smoke tests](#functional-smoke-tests) and any relevant
+[manual checks](#manual-runtime-checks), then follow the [cleanup steps](#cleanup).
+Wait until the namespace is gone before installing an affected scenario.
+
+```bash
+./test.sh <chart-name> --runtime --keep-namespace --values charts/<chart-name>/ci/<scenario>.yaml
+```
+
+Repeat the checks and cleanup for each affected scenario.
 
 The helper installs with:
 
@@ -190,8 +199,10 @@ If you used `--keep-namespace` or manual commands, clean up explicitly:
 
 ```bash
 helm uninstall hf-test -n hf-test-<chart-name>
-kubectl delete namespace hf-test-<chart-name>
+kubectl delete namespace hf-test-<chart-name> --wait=true --timeout=120s
 ```
+
+If namespace deletion times out, investigate before running the next scenario.
 
 Verify no leftover namespaces:
 

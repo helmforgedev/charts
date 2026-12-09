@@ -198,12 +198,9 @@ Documentation-only changes are intentionally excluded from chart rendering jobs 
 ## Runtime Evidence
 
 For every chart change, collect runtime evidence from the local k3d cluster for
-the default install and each affected scenario.
-
-```bash
-kubectl config current-context
-./test.sh <chart-name> --runtime -f charts/<chart-name>/ci/<scenario>.yaml
-```
+the default install and each affected scenario. Follow the
+[k3d workflow](local-testing-k3d.md#standard-workflow) to keep the release
+available for smoke tests and wait for cleanup between scenarios.
 
 The install must use `--wait --timeout 120s`.
 Do not wait for long-running failed installs without checking resource status.

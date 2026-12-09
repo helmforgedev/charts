@@ -105,17 +105,18 @@ rerun with each affected values file. Run affected examples and feature paths as
 well.
 
 ```bash
-./test.sh <chart-name> --runtime
-./test.sh <chart-name> --runtime --values charts/<chart-name>/ci/<scenario>.yaml
+./test.sh <chart-name> --runtime --keep-namespace
 ```
 
-The helper checks workloads, recent events, and pod logs and cleans up the
-namespace by default. Verify the behavior the change affects. For example,
-exercise the Service or application endpoint, verify restart behavior when
-startup or persistence changes, and test against local MinIO when backup
-behavior changes. Record the commands, scenarios, and outcomes in the PR.
+Use `--keep-namespace` to exercise the Service or application endpoint after
+the helper returns. Verify restart behavior when startup or persistence changes
+and test against local MinIO when backup behavior changes. Run the
+[cleanup steps](docs/local-testing-k3d.md#cleanup) after each scenario and wait
+for namespace deletion before starting the next one. Record the commands,
+scenarios, and outcomes in the PR.
 
-See [Local Testing with k3d](docs/local-testing-k3d.md) for setup and evidence.
+See [Local Testing with k3d](docs/local-testing-k3d.md#standard-workflow) for the
+complete sequence.
 HelmForge maintainers also run the complete `make validate-chart CHART=<chart>`
 gate from their operations workspace.
 
