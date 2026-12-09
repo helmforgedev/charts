@@ -81,3 +81,19 @@ tests:
           value: dedicated
       - exists:
           path: spec.jobTemplate.spec.template.spec.affinity.nodeAffinity
+  - it: report extraVolumes and extraVolumeMounts in archiver
+    set:
+      extraVolumes:
+        - name: mysql-ssl-volume
+          secret:
+            secretName: mysql-ssl-secret
+      extraVolumeMounts:
+        - name: mysql-ssl-volume
+          readOnly: true
+          mountPath: /etc/mysql-ssl
+    asserts:
+      - exists:
+          path: spec.jobTemplate.spec.template.spec.volumes[0].secret.secretName
+      - exists:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /etc/mysql-ssl
