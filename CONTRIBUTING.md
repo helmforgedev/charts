@@ -8,7 +8,9 @@ This repository has stricter rules than a typical Helm charts repo because chart
 
 - Write all repository documentation in English.
 - Use `main` as the only PR target.
-- Create or link a GitHub issue for every PR.
+- Link an existing GitHub issue for new charts and major features. For other
+  changes, link an issue if one exists. Use `Resolves #NNN` when the PR completes
+  the issue or `Related to #NNN` when it contributes part of the work.
 - Never edit `version` in `Chart.yaml` manually.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commits and PR titles.
 - For chart changes, use the exact chart directory name as the scope.
@@ -16,19 +18,19 @@ This repository has stricter rules than a typical Helm charts repo because chart
 
 ## Branch And PR Flow
 
-Always follow this sequence:
+If you do not have write access, [fork the repository](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo)
+and clone your fork. Set `upstream` to `https://github.com/helmforgedev/charts.git`
+and keep `origin` pointed at your fork. If you clone the HelmForge repository
+directly, use `origin` as the upstream remote.
 
-1. `git checkout main`
-2. `git pull --ff-only origin main`
-3. Create a new branch from the updated `main`.
-4. Make the change.
-5. Validate locally.
-6. Commit with a Conventional Commit.
-7. Push the branch.
-8. Open a PR to `main` and link the required issue.
-9. Wait for CI to finish.
-10. Resolve or reply to every review comment.
-11. Rerun local validation after every correction that changes chart behavior.
+1. Fetch the upstream remote and create a topic branch from its current `main`.
+2. Make the change, validate locally, and commit with a Conventional Commit.
+3. Push the topic branch to your fork or to the HelmForge repository if you have
+   write access.
+4. Open a PR against `helmforgedev/charts:main`. Link the issue when required and
+   include the test commands, affected scenarios, and results.
+5. Wait for CI to finish and respond to review feedback. Rerun the relevant
+   checks after changes.
 
 Rules:
 
@@ -56,18 +58,19 @@ When adding a new chart:
 4. Create `Chart.yaml`, `values.yaml`, `values.schema.json`, `templates/`, `tests/`, `ci/`, `examples/`, `docs/`, `README.md`, and `DESIGN.md`.
 5. Add official chart icons using the repository icon standard.
 6. Update the root [README.md](README.md) when the catalog overview changes.
-7. Update the `site/` repository in the same workstream when public docs, listings, icons, or maturity change.
+7. Identify the affected public docs, listings, icons, and maturity metadata.
+   See [Site Sync](#site-sync) for who updates them.
 8. Validate locally on `k3d` before pushing the PR.
 
 ## Modifying An Existing Chart
 
 When changing an existing chart:
 
-- Run the current local validation helper: `./test.sh <chart-name>`.
+- Follow [Required Local Validation](#required-local-validation).
 - Update tests when template behavior changes.
 - Update `values.schema.json` when values change.
 - Update chart docs when behavior or defaults change.
-- Update the `site/` repository when the change affects public docs, chart listing, icon, or maturity.
+- Describe public documentation or catalog changes in the PR. See [Site Sync](#site-sync).
 - Keep `README.md`, `DESIGN.md`, `docs/`, `examples/`, `ci/`, `tests/`, and `templates/NOTES.txt` aligned with the established chart standard.
 - Prefer HelmForge subcharts for databases, caches, queues, and coordination services when the catalog already provides that dependency.
 - Use the latest compatible HelmForge dependency versions in `Chart.yaml`.
@@ -80,7 +83,7 @@ Before any local runtime validation:
 - Confirm the active context is the intended local `k3d-helmforge-tests-wsl` cluster or another clearly local `k3d-` context.
 - Never install, upgrade, or uninstall against a non-local or unclear context.
 
-Required command for chart work:
+Run the static checks first.
 
 ```bash
 ./test.sh <chart-name>
@@ -97,23 +100,25 @@ The helper runs the current local equivalent of the PR gates:
 - `ah lint -p`
 - `kubescape scan framework "MITRE,NSA,SOC2"`
 
-Optional runtime validation:
+Every chart change requires local k3d validation. Run the default install and
+rerun with each affected values file. Run affected examples and feature paths as
+well.
 
 ```bash
-kubectl config current-context
-./test.sh <chart-name> --runtime -f charts/<chart-name>/ci/<scenario>.yaml
+./test.sh <chart-name> --runtime --keep-namespace
 ```
 
-Runtime validation installs with `helm upgrade --install --wait --timeout 120s`, checks Kubernetes resources, recent events, and pod logs, then removes the namespace unless `--keep-namespace` is used.
+Use `--keep-namespace` to exercise the Service or application endpoint after
+the helper returns. Verify restart behavior when startup or persistence changes
+and test against local MinIO when backup behavior changes. Run the
+[cleanup steps](docs/local-testing-k3d.md#cleanup) after each scenario and wait
+for namespace deletion before starting the next one. Record the commands,
+scenarios, and outcomes in the PR.
 
-For every new chart and every release update:
-
-- Local `k3d` validation is mandatory before pushing the PR.
-- Validate the default install.
-- Validate at least one main non-default supported scenario.
-- Restart relevant Deployments or StatefulSets when the change affects startup behavior, persistence, probes, or application configuration.
-- Verify logs and namespace events do not contain warnings, startup failures, permission errors, probe failures, crash loops, or image pull failures.
-- If the chart includes backup behavior, validate it end-to-end against local MinIO.
+See [Local Testing with k3d](docs/local-testing-k3d.md#standard-workflow) for the
+complete sequence.
+HelmForge maintainers also run the complete `make validate-chart CHART=<chart>`
+gate from their operations workspace.
 
 ## Chart Standards
 
@@ -130,9 +135,12 @@ Every chart must:
 
 ## Site Sync
 
-If you add a new chart, you must also update the `site/` repository.
+Changes to public chart metadata or user-visible behavior may require updates
+to the HelmForge site. Include the affected pages or examples in the chart PR
+and update chart documentation in the same PR. HelmForge maintainers handle
+companion site changes for external contributions.
 
-If you change public chart metadata or user-visible behavior, update the `site/` repository when the website should reflect that change, including:
+Common site updates affect these areas.
 
 - New chart pages
 - Chart cards or listings
@@ -161,7 +169,7 @@ Before considering a PR complete:
 - All CI, code quality, security, and governance checks must be green.
 - Every review comment must be fixed or answered.
 - Every requested change must be resolved in the PR conversation.
-- The linked issue must be referenced in the PR body.
+- New charts and major features must reference the linked issue in the PR body.
 - Local validation evidence must be listed in the PR body or a follow-up comment.
 - Runtime namespaces created during validation must be removed from the local cluster.
 
@@ -190,13 +198,12 @@ relations:
   - README.md
   - docs/local-testing-k3d.md
   - docs/testing-strategy.md
-  - .claude/AGENTS.md
   - SECURITY.md
   - CODE_OF_CONDUCT.md
   - GOVERNANCE.md
   - MAINTAINERS.md
   - ADOPTERS.md
 path: CONTRIBUTING.md
-version: 1.3
-date: 2026-06-02
+version: 1.4
+date: 2026-12-08
 -->

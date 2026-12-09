@@ -20,7 +20,7 @@ For runtime testing details, see [Local Testing with k3d](local-testing-k3d.md).
 | Values quality | Custom CI checks | Detect floating image tags, missing schemas, and weak values contracts | Every PR |
 | License headers | Custom CI checks | Enforce SPDX headers on changed YAML, template, and shell files | Every PR |
 | Security scan | `kubescape` | Scan rendered chart output against MITRE, NSA, and SOC2 frameworks | Every chart PR |
-| Runtime validation | `k3d`, `helm`, `kubectl` | Prove install, readiness, events, logs, and cleanup | New charts and risky fixes |
+| Runtime validation | `k3d`, `helm`, `kubectl` | Prove install, readiness, events, logs, and cleanup | Every chart change |
 
 ## Local Helper
 
@@ -197,12 +197,10 @@ Documentation-only changes are intentionally excluded from chart rendering jobs 
 
 ## Runtime Evidence
 
-For new charts, release updates, and fixes that affect startup or configuration, collect runtime evidence from the local k3d cluster:
-
-```bash
-kubectl config current-context
-./test.sh <chart-name> --runtime -f charts/<chart-name>/ci/<scenario>.yaml
-```
+For every chart change, collect runtime evidence from the local k3d cluster for
+the default install and each affected scenario. Follow the
+[k3d workflow](local-testing-k3d.md#standard-workflow) to keep the release
+available for smoke tests and wait for cleanup between scenarios.
 
 The install must use `--wait --timeout 120s`.
 Do not wait for long-running failed installs without checking resource status.

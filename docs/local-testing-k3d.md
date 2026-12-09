@@ -1,6 +1,7 @@
 # Local Testing with k3d
 
-Use local k3d validation when a chart change needs proof beyond static rendering.
+Use local k3d validation for every chart change. Test the default install and
+exercise each affected configuration or feature path.
 Static validation catches template and schema issues.
 k3d validation proves that the chart installs, workloads become ready, services work, events are clean, and logs do not show runtime problems.
 
@@ -96,12 +97,23 @@ Run static validation first:
 ./test.sh <chart-name>
 ```
 
-Run runtime validation with a representative scenario:
+Confirm the current context is your local k3d cluster, then install the default
+scenario. Keep its namespace available for manual checks.
 
 ```bash
 kubectl config current-context
-./test.sh <chart-name> --runtime -f charts/<chart-name>/ci/<scenario>.yaml
+./test.sh <chart-name> --runtime --keep-namespace
 ```
+
+Run the [functional smoke tests](#functional-smoke-tests) and any relevant
+[manual checks](#manual-runtime-checks), then follow the [cleanup steps](#cleanup).
+Wait until the namespace is gone before installing an affected scenario.
+
+```bash
+./test.sh <chart-name> --runtime --keep-namespace --values charts/<chart-name>/ci/<scenario>.yaml
+```
+
+Repeat the checks and cleanup for each affected scenario.
 
 The helper installs with:
 
@@ -187,8 +199,10 @@ If you used `--keep-namespace` or manual commands, clean up explicitly:
 
 ```bash
 helm uninstall hf-test -n hf-test-<chart-name>
-kubectl delete namespace hf-test-<chart-name>
+kubectl delete namespace hf-test-<chart-name> --wait=true --timeout=120s
 ```
+
+If namespace deletion times out, investigate before running the next scenario.
 
 Verify no leftover namespaces:
 
