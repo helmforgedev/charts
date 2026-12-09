@@ -98,6 +98,9 @@ spec:
                   subPath: custom.ini
                   readOnly: true
                 {{- end }}
+                {{- with .Values.extraVolumeMounts }}
+                {{- toYaml . | nindent 16 }}
+                {{- end }}
           volumes:
             - name: matomo-data
               {{- if .Values.persistence.enabled }}
@@ -110,5 +113,8 @@ spec:
             - name: php-config
               configMap:
                 name: {{ include "matomo.configMapName" . }}
+            {{- end }}
+            {{- with .Values.extraVolumes }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
 {{- end }}
