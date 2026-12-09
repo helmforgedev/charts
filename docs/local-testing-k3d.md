@@ -1,6 +1,7 @@
 # Local Testing with k3d
 
-Use local k3d validation when a chart change needs proof beyond static rendering.
+Use local k3d validation for every chart change. Test the default install and
+exercise each affected configuration or feature path.
 Static validation catches template and schema issues.
 k3d validation proves that the chart installs, workloads become ready, services work, events are clean, and logs do not show runtime problems.
 
@@ -96,11 +97,13 @@ Run static validation first:
 ./test.sh <chart-name>
 ```
 
-Run runtime validation with a representative scenario:
+Run runtime validation with the default values, then run it for each affected
+scenario.
 
 ```bash
 kubectl config current-context
-./test.sh <chart-name> --runtime -f charts/<chart-name>/ci/<scenario>.yaml
+./test.sh <chart-name> --runtime
+./test.sh <chart-name> --runtime --values charts/<chart-name>/ci/<scenario>.yaml
 ```
 
 The helper installs with:
