@@ -93,7 +93,13 @@ tests:
           mountPath: /etc/mysql-ssl
     asserts:
       - exists:
-          path: spec.jobTemplate.spec.template.spec.volumes[0].secret.secretName
-      - exists:
-          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts[0].mountPath
+          path: spec.jobTemplate.spec.template.spec.volumes[?(@.name == "mysql-ssl-volume")].secret.secretName
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.volumes[?(@.name == "mysql-ssl-volume")].secret.secretName
+          value: mysql-ssl-secret
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts[?(@.name == "mysql-ssl-volume")].mountPath
           value: /etc/mysql-ssl
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts[?(@.name == "mysql-ssl-volume")].readOnly
+          value: true
