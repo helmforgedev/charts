@@ -36,10 +36,52 @@ tests:
   - it: leaves replica ownership to KEDA
     set:
       replicaCount: 7
-      keda.enabled: true
+      keda:
+        enabled: true
+        scaledObject:
+          enabled: true
     asserts:
       - notExists:
           path: spec.replicas
+
+  - it: keeps configured replicas when the KEDA ScaledObject is disabled
+    set:
+      replicaCount: 7
+      keda:
+        enabled: true
+        scaledObject:
+          enabled: false
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 7
+
+  - it: keeps configured replicas for a ScaledJobs-only KEDA configuration
+    set:
+      replicaCount: 7
+      keda:
+        enabled: true
+        scaledJobs:
+          - name: worker
+            jobTargetRef:
+              template:
+                spec:
+                  restartPolicy: Never
+                  containers:
+                    - name: worker
+                      image: docker.io/library/busybox:1.36.1
+                      command: ["sh", "-c", "echo ok"]
+            triggers:
+              - type: cron
+                metadata:
+                  timezone: UTC
+                  start: "0 * * * *"
+                  end: "5 * * * *"
+                  desiredReplicas: "1"
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 7
 
   - it: uses the configured replica count when autoscaling is disabled
     set:
