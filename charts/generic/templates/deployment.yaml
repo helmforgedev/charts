@@ -8,7 +8,7 @@ metadata:
     {{- include "chart.labels" . | nindent 4 }}
   {{- include "chart.renderAnnotations" (dict "root" . "specific" .Values.annotations) | nindent 2 }}
 spec:
-  {{- if not .Values.hpa.enabled }}
+  {{- if not (or .Values.hpa.enabled (and .Values.keda.enabled .Values.keda.scaledObject.enabled)) }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   {{- with .Values.updateStrategy }}
