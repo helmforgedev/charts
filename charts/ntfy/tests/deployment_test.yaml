@@ -159,7 +159,7 @@ tests:
       ntfy.database.mode: postgresql
     asserts:
       - failedTemplate:
-          errorMessage: "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, nor ntfy.database.external.host is configured"
+          errorMessage: "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, ntfy.database.external.existingSecret, nor ntfy.database.external.host is configured"
 
   - it: should expose containerPort metrics in Deployment when metricsListenHttp is set
     template: templates/deployment.yaml
@@ -260,3 +260,38 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "ntfy: podLabels must not override reserved selector label app.kubernetes.io/component"
+
+  - it: should load the PostgreSQL URL from external secret
+    template: templates/deployment.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.external.host: postgres.internal
+      ntfy.database.external.existingSecret: "ntfy-database"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NTFY_DATABASE_URL
+            valueFrom:
+                secretKeyRef:
+                  name: ntfy-database
+                  key: database-url
+
+  - it: should load the PostgreSQL from legacy secret
+    template: templates/deployment.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.existingSecret: legacy-ntfy-secret
+      ntfy.database.existingSecretKey: legacy-secret-key
+      ntfy.database.external.host: postgres.internal
+      ntfy.database.external.existingSecret: "new-ntfy-secret"
+      ntfy.database.external.existingSecretUrlKey: new-secret-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NTFY_DATABASE_URL
+            valueFrom:
+                secretKeyRef:
+                  name: legacy-ntfy-secret
+                  key: legacy-secret-key

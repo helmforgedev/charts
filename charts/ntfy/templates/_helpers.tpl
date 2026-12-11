@@ -25,8 +25,8 @@
   {{- end -}}
 {{- end -}}
 {{- if include "ntfy.databaseEnabled" . -}}
-  {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) (not .Values.ntfy.database.external.host) -}}
-    {{- fail "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, nor ntfy.database.external.host is configured" -}}
+  {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) (not .Values.ntfy.database.external.existingSecret) (not .Values.ntfy.database.external.host) -}}
+    {{- fail "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, ntfy.database.external.existingSecret, nor ntfy.database.external.host is configured" -}}
   {{- end -}}
   {{- if and .Values.postgresql.enabled (empty .Values.postgresql.auth.password) (empty .Values.postgresql.auth.existingSecret) -}}
     {{- fail "postgresql.enabled=true requires postgresql.auth.password or postgresql.auth.existingSecret so ntfy can construct the database connection" -}}
@@ -203,6 +203,8 @@ true
 {{- define "ntfy.dbSecretName" -}}
 {{- if .Values.ntfy.database.existingSecret -}}
 {{- .Values.ntfy.database.existingSecret -}}
+{{- else if .Values.ntfy.database.external.existingSecret -}}
+{{- .Values.ntfy.database.external.existingSecret -}}
 {{- else -}}
 {{- printf "%s-db" (include "ntfy.fullname" .) -}}
 {{- end -}}
@@ -212,6 +214,8 @@ true
 {{- define "ntfy.dbSecretKey" -}}
 {{- if .Values.ntfy.database.existingSecret -}}
 {{- .Values.ntfy.database.existingSecretKey | default "database-url" -}}
+{{- else if .Values.ntfy.database.external.existingSecret -}}
+{{- .Values.ntfy.database.external.existingSecretUrlKey | default "database-url" -}}
 {{- else -}}
 {{- "database-url" -}}
 {{- end -}}
