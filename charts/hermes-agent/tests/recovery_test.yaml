@@ -38,6 +38,23 @@ tests:
             name: data
             mountPath: /opt/data
         documentIndex: 1
+  - it: backup job follows the shared pod security context
+    template: backup.yaml
+    set:
+      backup.enabled: true
+      backup.s3.bucket: hermes-backups
+      backup.s3.existingSecret: s3
+      podSecurityContext.runAsUser: 20000
+      podSecurityContext.fsGroup: 20000
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser
+          value: 20000
+        documentIndex: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.fsGroup
+          value: 20000
+        documentIndex: 1
   - it: runs offline restore before configuration and gateway startup
     template: statefulset.yaml
     set:

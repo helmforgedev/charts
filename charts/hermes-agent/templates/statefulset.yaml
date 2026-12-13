@@ -27,13 +27,10 @@ spec:
       automountServiceAccountToken: false
       shareProcessNamespace: true
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.podSecurityContext }}
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 10000
-        runAsGroup: 10000
-        fsGroup: 10000
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile: {type: RuntimeDefault}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{ toJson . }}
       {{- end }}
@@ -136,7 +133,10 @@ spec:
           startupProbe: {httpGet: {path: /, port: 13133}, periodSeconds: 5, failureThreshold: 30}
           livenessProbe: {httpGet: {path: /, port: 13133}, periodSeconds: 20}
           readinessProbe: {httpGet: {path: /, port: 13133}, periodSeconds: 10}
-          securityContext: {runAsUser: 10001, runAsGroup: 10001, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          {{- with .Values.metrics.collector.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           resources: {{ toJson .Values.metrics.collector.resources }}
           volumeMounts:
             - {name: collector-config, mountPath: /etc/otel, readOnly: true}
