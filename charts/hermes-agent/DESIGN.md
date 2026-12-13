@@ -55,14 +55,16 @@ tools expands that trust boundary.
 The chart pins the official Nous Research multi-platform image by release and manifest digest. The tested release is v2026.9.24; its internal Python version
 string is 0.21.2. Linux amd64 was exercised in k3d; an arm64 manifest is present but was not runtime-tested here.
 
-The image's standard s6 startup performs root-only initialization. Kubernetes instead starts the official gateway/dashboard foreground commands as UID/GID 10000
-with a read-only root filesystem and all capabilities dropped. A configure init container creates state directories, reconciles declared files and synchronizes
+The image's standard s6 startup performs root-only initialization. Kubernetes instead starts the official gateway/dashboard foreground commands with a read-only
+root filesystem and all capabilities dropped, running as UID/GID 10000 through the configurable `podSecurityContext` by default. On OpenShift/OKD the UID, GID and
+`fsGroup` can be set to `null` so the namespace SCC assigns namespace-specific identities. A configure init container creates state directories, reconciles declared files and synchronizes
 the image's bundled skills. A small exec-only entrypoint discovers the bundled Chromium binary without downloading anything. Runtime lazy installation is
 disabled.
 
 The Pod shares its process namespace so the Kubernetes sandbox process reaps orphaned children and the dashboard can observe the gateway PID. No host PID
-namespace, host Docker socket, default API token, ClusterRole or privileged container is used. The collector has no agent-state mount; the backup uploader has
-only completed archive staging.
+namespace, host Docker socket, default API token, ClusterRole or privileged container is used. The collector has no agent-state mount and runs under a dedicated
+container identity (`metrics.collector.securityContext`, UID/GID 10001 by default, overridable including inheritance of the Pod identity); the backup uploader has
+only completed archive staging and shares the gateway `podSecurityContext` because it mounts the same state volume.
 
 ## Security Boundary
 
@@ -76,9 +78,11 @@ terminal, browser, MCP, messaging or dashboard access grants materially broader
 authority to their authenticated users.
 
 The Pod runs without a Kubernetes API token, host namespaces, a host socket,
-privileged mode or added Linux capabilities. NetworkPolicy limits inbound peers
-and permits public HTTPS egress by default, but it cannot identify DNS names or
-prove that an external endpoint is trustworthy. TLS termination, certificate
+privileged mode or added Linux capabilities. Pod, collector and backup identities
+are configurable, so OpenShift/OKD SCCs can assign namespace-specific UID/GID/
+`fsGroup` values instead of rejecting fixed ones. NetworkPolicy limits inbound
+peers and permits public HTTPS egress by default, but it cannot identify DNS
+names or prove that an external endpoint is trustworthy. TLS termination, certificate
 issuance, Secret rotation, external identity providers and provider-side access
 controls remain operator responsibilities.
 

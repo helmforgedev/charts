@@ -35,7 +35,10 @@ spec:
           restartPolicy: Never
           serviceAccountName: {{ include "hermes-agent.fullname" . }}-backup
           automountServiceAccountToken: false
-          securityContext: {runAsNonRoot: true, runAsUser: 10000, runAsGroup: 10000, fsGroup: 10000, fsGroupChangePolicy: OnRootMismatch, seccompProfile: {type: RuntimeDefault}}
+          {{- with .Values.podSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           nodeSelector: {{ toJson .Values.nodeSelector }}
           tolerations: {{ toJson .Values.tolerations }}
           {{- with .Values.imagePullSecrets }}
