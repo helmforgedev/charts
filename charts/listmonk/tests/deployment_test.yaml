@@ -12,6 +12,42 @@ tests:
       - equal:
           path: spec.replicas
           value: 1
+      - notExists:
+          path: spec.strategy
+
+  - it: omits an empty strategy with ephemeral uploads
+    template: templates/deployment.yaml
+    set:
+      storage.enabled: false
+      strategy: {}
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: renders Recreate without rolling update settings
+    template: templates/deployment.yaml
+    set:
+      strategy.type: Recreate
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: Recreate
+
+  - it: preserves zero and percentage values for RollingUpdate
+    template: templates/deployment.yaml
+    set:
+      strategy.type: RollingUpdate
+      strategy.rollingUpdate.maxSurge: 0
+      strategy.rollingUpdate.maxUnavailable: "25%"
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 0
+              maxUnavailable: "25%"
 
   - it: uses correct image
     template: templates/deployment.yaml

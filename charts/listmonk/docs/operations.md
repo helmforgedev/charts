@@ -42,6 +42,29 @@ Settings > SMTP.
 - Back up both PostgreSQL and the uploads PVC.
 - Configure DNS records required for email deliverability outside the chart.
 
+## Deployment Upgrades
+
+If you need to avoid overlapping Listmonk pods during a planned upgrade, set
+[`strategy.type` to `Recreate`](../README.md#deployment-upgrades) and allow
+time for database initialization and readiness checks while Listmonk is down.
+Kubernetes triggers a rollout when the pod template changes. Changing only
+`spec.strategy` leaves the running pod in place.
+
+### Switching from RollingUpdate
+
+Remove any `strategy.rollingUpdate` settings from your values when selecting
+`Recreate`. Even when the chart omits them, Helm 4 server-side apply can leave
+Kubernetes' default rolling limits on the live Deployment. If Kubernetes rejects
+the switch with `spec.strategy.rollingUpdate: Forbidden`, use client-side apply
+for the upgrade with your complete values file.
+
+```bash
+helm upgrade listmonk helmforge/listmonk -f values.yaml --set strategy.type=Recreate --server-side=false
+```
+
+Helm 4 uses the previous release's apply mode by default. To resume server-side
+apply, pass `--server-side=true` on a subsequent upgrade.
+
 ## Health Checks
 
 Check rollout and init container status:
