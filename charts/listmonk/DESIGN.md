@@ -58,7 +58,9 @@ flowchart LR
 ## Production Boundary
 
 - One replica. Several active Listmonk instances process the same campaigns,
-  and the uploads volume is `ReadWriteOnce`.
+  and the uploads volume is `ReadWriteOnce`. The chart leaves the Deployment
+  strategy to Kubernetes regardless of storage mode. Operators can opt into
+  [`Recreate` for planned upgrades](README.md#deployment-upgrades).
 - Configure SMTP and the root URL (`LISTMONK_app__root_url` through
   `listmonk.extraEnv`, or the Settings UI) before sending campaigns.
 - Built-in backups cover PostgreSQL only. Back up the uploads PVC separately,

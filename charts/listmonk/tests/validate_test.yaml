@@ -56,6 +56,29 @@ tests:
       - failedTemplate:
           errorPattern: "listmonk/port"
 
+  - it: rejects an unknown Deployment strategy
+    set:
+      strategy.type: OnDelete
+    asserts:
+      - failedTemplate:
+          errorPattern: "strategy/type"
+
+  - it: rejects rolling update settings with Recreate
+    set:
+      strategy.type: Recreate
+      strategy.rollingUpdate.maxSurge: 0
+    asserts:
+      - failedTemplate:
+          errorPattern: "strategy/type"
+
+  - it: rejects a rolling update string without a percent sign
+    set:
+      strategy.type: RollingUpdate
+      strategy.rollingUpdate.maxUnavailable: "25"
+    asserts:
+      - failedTemplate:
+          errorPattern: "strategy/rollingUpdate/maxUnavailable"
+
   - it: fails when gatewayAPI is enabled without routes
     set:
       gatewayAPI.enabled: true

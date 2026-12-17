@@ -65,6 +65,7 @@ and the `listmonk` container. See [DESIGN.md](DESIGN.md),
 | `image.repository` | `docker.io/listmonk/listmonk` | Listmonk image |
 | `image.tag` | `"v6.2.0"` | Pinned Listmonk image tag |
 | `replicaCount` | `1` | Keep 1: several active instances process the same campaigns |
+| `strategy` | `{}` | An empty map omits `spec.strategy` and keeps the Kubernetes default (`RollingUpdate`) |
 | `listmonk.port` | `9000` | HTTP listener (`LISTMONK_app__address`), 1024-65535 |
 | `listmonk.extraEnv` | `[]` | Extra `LISTMONK_*` variables for the app and `db-init` |
 | `listmonk.admin.username` | `admin` | Superadmin created by the first install |
@@ -73,6 +74,27 @@ and the `listmonk` container. See [DESIGN.md](DESIGN.md),
 | `listmonk.admin.existingSecretPasswordKey` | `admin-password` | Key in that Secret |
 | `setup.waitImage` | `docker.io/library/postgres:18.6-alpine` | Image for the PostgreSQL wait |
 | `setup.databaseWaitTimeoutSeconds` | `300` | Seconds to wait for PostgreSQL |
+
+### Deployment upgrades
+
+Even with one replica, a rolling upgrade can briefly run two Listmonk pods
+that process the same campaigns. If you can accept downtime, use
+[`Recreate`](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)
+to stop the old pod before Kubernetes creates its replacement during a Deployment upgrade.
+
+```yaml
+replicaCount: 1
+strategy:
+  type: Recreate
+```
+
+Listmonk is unavailable until the new pod is ready. This strategy only controls
+Deployment upgrades and cannot guarantee exactly-once delivery. For an existing
+release, see [switching from RollingUpdate](docs/operations.md#switching-from-rollingupdate).
+
+For `RollingUpdate`, you can set `strategy.rollingUpdate.maxSurge` and
+`strategy.rollingUpdate.maxUnavailable` to integer pod counts or percentages
+such as `"25%"`. Omit `rollingUpdate` when using `Recreate`.
 
 ### Database
 

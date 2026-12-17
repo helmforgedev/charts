@@ -30,6 +30,51 @@
       "default": 1,
       "minimum": 0
     },
+    "strategy": {
+      "type": "object",
+      "description": "Deployment update strategy. An empty map keeps the Kubernetes default.",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "Recreate",
+            "RollingUpdate"
+          ]
+        },
+        "rollingUpdate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxSurge": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 0,
+              "pattern": "^[0-9]+%$"
+            },
+            "maxUnavailable": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "minimum": 0,
+              "pattern": "^[0-9]+%$"
+            }
+          }
+        }
+      },
+      "if": {
+        "required": ["rollingUpdate"]
+      },
+      "then": {
+        "properties": {
+          "type": { "const": "RollingUpdate" }
+        }
+      }
+    },
     "image": {
       "type": "object",
       "additionalProperties": false,
