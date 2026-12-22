@@ -276,7 +276,6 @@ receive new safe keys while explicit operator values remain authoritative.
 */}}
 {{- define "mongodb.podSecurityContext" -}}
 {{- $defaults := dict
-  "fsGroup" 999
   "seccompProfile" (dict "type" "RuntimeDefault")
 -}}
 {{- toYaml (mergeOverwrite (deepCopy $defaults) (default (dict) .Values.podSecurityContext)) -}}
