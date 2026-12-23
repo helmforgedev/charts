@@ -6,6 +6,10 @@ and External Secrets Operator integration.
 
 ## Upgrade considerations
 
+Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 WordPress 7.2 includes a new default theme, improved editorial collaboration, and updated block design and developer tools. Test existing
 themes and plugins before upgrading. See the [upstream 7.2 release notes](https://wordpress.org/news/2026/12/wordpress-vince).
 
