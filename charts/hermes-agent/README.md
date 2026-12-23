@@ -55,8 +55,17 @@ On OpenShift/OKD, SCCs such as `restricted-v2` require `runAsUser`, `runAsGroup`
 namespace-assigned UID/GID range; fixed values outside it are rejected at admission. Set
 `podSecurityContext.runAsUser`, `podSecurityContext.runAsGroup` and `podSecurityContext.fsGroup` to `null` to let the
 platform assign them, or set in-range values. Set `metrics.collector.securityContext.runAsUser` and
-`metrics.collector.securityContext.runAsGroup` to `null` to inherit the Pod identity. The defaults preserve the
-upstream UID/GID 10000 behavior on Kubernetes.
+`metrics.collector.securityContext.runAsGroup` to `null` to inherit the Pod identity. If this makes the collector
+share the gateway UID, the shared PID namespace may allow it to inspect the gateway process environment.
+Keep a separate collector UID wherever the platform permits it. The defaults preserve upstream UID/GID 10000
+for the gateway on Kubernetes.
+
+When changing `podSecurityContext.runAsUser` for an existing release, first stop the gateway and suspend backup
+jobs, back up the retained state volume, and migrate the existing state directory ownership to the new UID and
+GID using an authorized maintenance pod or storage-admin procedure. Confirm that the new identity can read and
+write the state before restarting the gateway and resuming backups. `fsGroupChangePolicy: OnRootMismatch`
+can skip recursive group permission changes when the volume root already matches. Set it to `Always` for the
+first start if a recursive group update is needed. It does not replace the required UID ownership migration.
 
 The chart-owned acceptance fixture drives real Hermes inference orchestration and tool calls without paid external requests. Cloud credentials, live messaging,
 remote execution and OIDC providers still require environment-specific acceptance. See the operational guides below before enabling additional tools.
