@@ -12,6 +12,12 @@ fullnameOverride: ""
 # -- Labels added to every resource created by this chart
 commonLabels: {}
 
+# -- Common annotations for chart-owned resources
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 image:
   # -- Superset container image repository
   repository: docker.io/apache/superset
@@ -292,6 +298,12 @@ networkPolicy:
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    automountServiceAccountToken: true
   # -- Enable scheduled PostgreSQL backups to S3-compatible storage
   enabled: false
   # -- Cron schedule for backups (default: daily at 03:00 UTC)
@@ -316,6 +328,10 @@ backup:
   # -- Resources for backup containers
   resources: {}
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
     # -- Target bucket name
@@ -407,6 +423,9 @@ extraManifests: []
 # =============================================================================
 
 postgresql:
+  # -- Preserve the existing PostgreSQL 18 data directory.
+  image:
+    tag: "18.7-trixie"
   # -- Enable PostgreSQL subchart
   enabled: true
   # -- PostgreSQL deployment mode
