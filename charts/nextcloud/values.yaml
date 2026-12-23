@@ -7,12 +7,15 @@ fullnameOverride: ""
 commonLabels: {}
 # -- Annotations added to every chart-owned Kubernetes resource.
 commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 # -- Docker Official Image for Nextcloud Apache.
 image:
   # -- Official image repository.
   repository: docker.io/library/nextcloud
   # -- Pinned application release.
-  tag: "35.0.3-apache"
+  tag: "35.0.4-apache"
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 # -- Registry authentication Secret references.
@@ -208,6 +211,9 @@ service:
   ipFamilies: []
 # -- Bundled official HelmForge PostgreSQL.
 postgresql:
+  # -- Retain the PostgreSQL 18 data directory compatibility across upgrades.
+  image:
+    tag: "18.7-trixie"
   # -- Enable the bundled database.
   enabled: true
   # -- Application database identity.
