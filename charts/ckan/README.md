@@ -53,7 +53,7 @@ StatefulSet: solr (port 8983)
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `ckan/ckan-base` | CKAN container image |
-| `image.tag` | `2.12.1` | Image tag |
+| `image.tag` | `2.12.2` | Image tag |
 | `ckan.containerPort` | `5000` | CKAN uWSGI listener port |
 | `ckan.uwsgiProcesses` | `2` | uWSGI worker processes |
 | `ckan.siteUrl` | `http://localhost:5000` | Public site URL |
@@ -77,7 +77,7 @@ StatefulSet: solr (port 8983)
 | `postgresql.enabled` | `true` | Enable PostgreSQL subchart |
 | `redis.enabled` | `true` | Enable Redis subchart |
 
-This chart deploys CKAN `2.12.1` with HelmForge PostgreSQL `2.2.0` and Redis `3.2.1`.
+This chart deploys CKAN `2.12.2` with HelmForge PostgreSQL `3.0.0` and Redis `4.0.1`.
 It intentionally does not keep `Chart.lock`; dependencies are resolved by the release workflow.
 
 ## Upgrade Notes
@@ -217,6 +217,26 @@ dependency, and first-start checks.
 | MITRE + NSA + SOC2 | **76.893936%** |
 
 > Security posture acceptable.
+
+## Upgrade considerations
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
+CKAN 2.12.2 fixes four security issues and a DataStore field validation defect. Check integrations that relied on active file previews
+because resource downloads now have safer headers and embedded web views are sandboxed. The upstream release reports no schema migration.
+See [the security release announcement](https://ckan.org/blog/ckan-2122-2118-released-security-patch).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep existing PostgreSQL 18 data directories
+compatible. Preserve custom image overrides. For a deliberate engine major migration, follow the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a logical dump onto a
+fresh claim.
+
+Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
 <!-- @AI-METADATA
 type: chart-readme
