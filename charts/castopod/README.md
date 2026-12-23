@@ -21,6 +21,27 @@ on Kubernetes with the official
 - **Exposure**: Ingress or Gateway API HTTPRoutes
 - **S3 backups**: scheduled archives of the data volume
 
+
+## Upgrade considerations
+
+Castopod 1.15.8 includes the December 2026 PHP 8.4.29 security fixes and
+Alpine 3.25 base image update. See the
+[upstream changelog](https://github.com/ad-aures/castopod/blob/v1.15.8/CHANGELOG.md).
+
+The MariaDB subchart changes from 2.2.2 (MariaDB 13.0.2) to 3.0.1
+(MariaDB 13.1.2). Back up the database before upgrading. The official
+MariaDB entrypoint uses `MARIADB_AUTO_UPGRADE=1` to upgrade existing
+system tables. If you override `mariadb.extraEnv`, retain that entry
+during the migration. Allow the database upgrade to complete before
+serving production traffic.
+
+The optional Redis subchart changes from 3.2.2 (Redis 8.10.3) to 4.0.1
+(Redis 8.12.2). Back up its persistent data before upgrading.
+
+Set `enableServiceLinks: true` only for custom integrations using the
+legacy Kubernetes Service environment variables. The default is DNS-based
+service discovery.
+
 ## Installation
 
 **HTTPS repository:**

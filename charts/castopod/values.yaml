@@ -16,6 +16,9 @@ commonLabels: {}
 # -- Annotations added to every resource created by this chart
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -24,7 +27,7 @@ image:
   # -- Castopod container image
   repository: docker.io/castopod/castopod
   # -- Castopod image tag (pinned; floating tags are rejected)
-  tag: "1.15.7"
+  tag: "1.15.8"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -397,6 +400,10 @@ extraManifests: []
 # =============================================================================
 
 mariadb:
+  # -- Let the official MariaDB entrypoint upgrade system tables on an existing data volume.
+  extraEnv:
+    - name: MARIADB_AUTO_UPGRADE
+      value: "1"
   # -- Deploy MariaDB as a subchart
   enabled: true
   # -- MariaDB subchart architecture
