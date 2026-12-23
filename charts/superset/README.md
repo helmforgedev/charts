@@ -290,6 +290,11 @@ pod. See the operations guide for upgrade and recovery checks.
 
 ## Dependency upgrade considerations
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7, previously PostgreSQL 18.6, to preserve
 existing data directory compatibility. Preserve custom engine image overrides. To migrate PostgreSQL 19, follow the [major
 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
