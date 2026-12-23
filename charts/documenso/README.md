@@ -50,9 +50,9 @@ The full component and trust-boundary topology is documented in
 ## Image provenance
 
 The default image is
-`ghcr.io/documenso/documenso@sha256:f9976d2142d34ee89506e161b0a5ec859a0c327f3fe0a398b46d3941fc8dd35e`,
-the official v2.22.0 Linux amd64/arm64 manifest verified on 2026-11-19. Review
-the [upstream release](https://github.com/documenso/documenso/releases/tag/v2.22.0)
+`ghcr.io/documenso/documenso@sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2`,
+the official v2.23.1 Linux amd64/arm64 manifest verified on 2026-12-23. Review
+the [upstream release](https://github.com/documenso/documenso/releases/tag/v2.23.1)
 before production rollout.
 
 ## Health contract
@@ -139,7 +139,7 @@ complete, commented contract, including resource and scheduling subfields.
 | Value | Default | Purpose |
 |---|---:|---|
 | `global` | `{}` | Values shared with dependency charts |
-| `image.tag` | `v2.22.0` | Human-readable upstream release |
+| `image.tag` | `v2.23.1` | Human-readable upstream release |
 | `image.digest` | pinned | Immutable official multi-platform manifest |
 | `commonAnnotations` | `{}` | Annotations applied to chart-owned resources |
 | `replicaCount` | `1` | Application replicas |
@@ -240,3 +240,19 @@ writable data filesystems and independent NetworkPolicy contracts are required.
 - [External services](docs/external-services.md)
 - [Operations and recovery](docs/operations.md)
 - [Production example](examples/production.yaml)
+
+## Upgrade considerations
+
+Documenso 2.23.0 adds grouped signing fields, external two-factor codes, improved admin search and access controls, and fixes envelope
+pagination and cancelled-document visibility. The 2.23.1 release refreshes dependencies. See
+[2.23.0](https://github.com/documenso/documenso/releases/tag/v2.23.0) and
+[2.23.1](https://github.com/documenso/documenso/releases/tag/v2.23.1).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep existing PostgreSQL 18 data directories
+compatible. Preserve custom image overrides. For a deliberate engine major migration, follow the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a logical dump onto a
+fresh claim.
+
+Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
