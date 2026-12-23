@@ -340,7 +340,7 @@ networkPolicy:
 | `commonAnnotations` | `{}` | Annotations added to every rendered resource; resource-specific annotations take precedence. |
 | `enableServiceLinks` | `false` | Enables legacy Kubernetes Service environment variables for chart-owned pods. |
 | `image.repository` | `docker.io/library/memcached` | Official Memcached image. |
-| `image.tag` | `1.6.46` | Pinned image tag. |
+| `image.tag` | `1.6.47` | Pinned image tag. |
 | `memcached.port` | `null` | TCP listener, inherited from `service.port` when unset. |
 | `service.port` | `11211` | Client Service port. Set `memcached.port` separately to use a different listener and headless Service port. |
 | `memcached.memoryLimitMB` | `64` | Memcached item memory limit passed to `-m`. |
@@ -383,11 +383,11 @@ anti-affinity or topology spread constraints.
 
 ## Operations
 
-Memcached `1.6.46` is the pinned upstream release. Upgrading is
+Memcached `1.6.47` is the pinned upstream release. Upgrading is
 strongly advised when Memcached is reachable by untrusted clients; validate
 connectivity with a `version` or `stats` command after rollout. Review the
-[upstream release notes](https://github.com/memcached/memcached/wiki/ReleaseNotes1646)
-for authentication, protocol, and TLS changes.
+[upstream release notes](https://github.com/memcached/memcached/wiki/ReleaseNotes1647)
+for authentication, protocol, proxy, and stability fixes. Authentication failures close the connection, and empty credentials are rejected.
 
 Existing `service.port` overrides continue to set both ports when
 `memcached.port` is unset. To separate them, set `service.port` to the client
