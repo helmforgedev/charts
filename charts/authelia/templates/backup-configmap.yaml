@@ -40,7 +40,7 @@ data:
     echo "Dumping MySQL database..."
     dump="${DUMP%.gz}"
     trap 'rm -f "${dump}"' 0
-    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" --single-transaction --quick --skip-lock-tables --no-tablespaces > "${dump}"
+    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" --single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF > "${dump}"
     test -s "${dump}"
     gzip -c "${dump}" > "${DUMP}"
     echo "Dump created: ${DUMP}"
