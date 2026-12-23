@@ -74,7 +74,7 @@ queue state, application files and retained identity. Verify workspace activatio
 controls, migrations, and native worker processing.
 See the [official upstream release notes](https://github.com/twentyhq/twenty/releases/tag/twenty/v2.72.0).
 
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 Back up Redis data before upgrading and preserve the existing volume and
 credentials when authentication is enabled. Verify that the application and
 Redis recover after rollout. If newer data formats were written, restore the
