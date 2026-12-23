@@ -2,7 +2,7 @@
 
 Deploy [Certimate](https://github.com/certimate-go/certimate), a self-hosted certificate automation platform for ACME issuance, deployment, renewal, and monitoring.
 
-This chart packages the official `certimate/certimate:v0.4.39` image and follows the upstream container contract: HTTP on port `8090` and durable PocketBase data under `/app/pb_data`.
+This chart packages the official `certimate/certimate:v0.4.40` image and follows the upstream container contract: HTTP on port `8090` and durable PocketBase data under `/app/pb_data`.
 
 ## Features and architecture
 
@@ -84,6 +84,12 @@ gatewayAPI:
 ```
 
 ## Operations
+
+Certimate 0.4.40 changes the default key algorithm for new certificate workflows from RSA2048 to EC384 and for new ACME accounts from EC256 to EC384.
+Existing keys are retained. Choose the algorithm explicitly when a new
+workflow must maintain previous compatibility. The PocketBase volume and
+chart listener are unchanged.
+See the [upstream release notes](https://github.com/certimate-go/certimate/releases/tag/v0.4.40).
 
 Back up the PersistentVolumeClaim before upgrades. Certimate stores its
 PocketBase database, uploaded certificate material, ACME account state, workflow
