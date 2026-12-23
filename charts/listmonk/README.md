@@ -72,7 +72,7 @@ and the `listmonk` container. See [DESIGN.md](DESIGN.md),
 | `listmonk.admin.password` | `""` | Superadmin password (8+ characters); generated once when empty |
 | `listmonk.admin.existingSecret` | `""` | Existing Secret with the superadmin password |
 | `listmonk.admin.existingSecretPasswordKey` | `admin-password` | Key in that Secret |
-| `setup.waitImage` | `docker.io/library/postgres:18.6-alpine` | Image for the PostgreSQL wait |
+| `setup.waitImage` | `docker.io/library/postgres:18.7-alpine` | Image for the PostgreSQL wait |
 | `setup.databaseWaitTimeoutSeconds` | `300` | Seconds to wait for PostgreSQL |
 
 ### Deployment upgrades
@@ -122,7 +122,9 @@ External databases must let the Listmonk user create objects and the
 | `startupProbe.path` / `livenessProbe.path` / `readinessProbe.path` | `/health` | Probe paths |
 | `storage.enabled` / `storage.size` | `true` / `5Gi` | Uploads PVC |
 | `backup.enabled` | `false` | Scheduled `pg_dump` upload to S3 |
-| `backup.images.postgresql` | `docker.io/library/postgres:18.6-alpine` | `pg_dump` image; must not be older than the server |
+| `backup.images.postgresql` | `docker.io/library/postgres:18.7-alpine` | `pg_dump` image; must not be older than the server |
+| `backup.s3.credentialsFromPodIdentity` | `false` | Use ambient identity through a dedicated backup ServiceAccount |
+| `backup.s3.region` | `us-east-1` | AWS signing region for the identity uploader |
 | `backup.s3.existingSecret` | `""` | Existing S3 credential Secret |
 | `externalSecrets.enabled` | `false` | Render ExternalSecret resources |
 
@@ -172,3 +174,37 @@ Every key is documented in `values.yaml` and validated by
 | MITRE + NSA + SOC2 | **90.90909%** |
 
 > Security posture acceptable.
+
+## PostgreSQL dependency upgrade
+
+The bundled PostgreSQL dependency is now chart 3.0.0 with PostgreSQL 18.7
+explicitly pinned through `postgresql.image.tag`. Older releases of this
+parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
+existing PostgreSQL 18 data format. Take and restore-test a backup before
+upgrading. With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values`
+with the reviewed chart and overrides. With earlier Helm versions, export
+release overrides using `helm get values` and apply them with
+`helm upgrade --reset-values -f`. Inspect the data PVC and the effective
+PostgreSQL version after the rollout.
+
+PostgreSQL 19 uses a different major-version data directory. Before moving
+an existing PostgreSQL 18 database to 19, validate application support and
+follow the [PostgreSQL major-version migration guide](https://www.postgresql.org/docs/18/upgrading.html)
+using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
+[18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
+describes the bundled database migration process.
+
+Use `commonAnnotations` to apply resource annotations with resource-specific
+values taking precedence. Set `enableServiceLinks: true` only for workloads
+requiring legacy Service environment-variable discovery.
+
+### Backup workload identity
+
+Existing static S3 credentials continue to use the MinIO client. For EKS
+IRSA or EKS Pod Identity, set `backup.s3.credentialsFromPodIdentity: true`
+and configure `backup.serviceAccount` with the associated role. Set
+`backup.s3.region` and the target bucket. For a pre-provisioned bucket,
+set `backup.s3.createBucketIfNotExists: false`. The AWS CLI discovers
+credentials from the pod, including injected web identity or container
+credentials, and no static S3 Secret is rendered. The backup service
+account is separate from the application service account.

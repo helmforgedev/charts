@@ -4,6 +4,16 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "enableServiceLinks": {
+      "type": "boolean",
+      "default": false
+    },
+    "commonAnnotations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "global": {
       "type": "object",
       "description": "Global settings shared by the chart.",
@@ -97,11 +107,15 @@
         }
       },
       "if": {
-        "required": ["rollingUpdate"]
+        "required": [
+          "rollingUpdate"
+        ]
       },
       "then": {
         "properties": {
-          "type": { "const": "RollingUpdate" }
+          "type": {
+            "const": "RollingUpdate"
+          }
         }
       }
     },
@@ -213,7 +227,7 @@
         "waitImage": {
           "type": "string",
           "description": "PostgreSQL client image used to wait for the database",
-          "default": "docker.io/library/postgres:18.6-alpine"
+          "default": "docker.io/library/postgres:18.7-alpine"
         },
         "databaseWaitTimeoutSeconds": {
           "type": "integer",
@@ -308,6 +322,16 @@
       "type": "object",
       "additionalProperties": true,
       "properties": {
+        "image": {
+          "type": "object",
+          "properties": {
+            "tag": {
+              "type": "string",
+              "default": "18.7-trixie"
+            }
+          },
+          "additionalProperties": true
+        },
         "enabled": {
           "type": "boolean",
           "default": true
@@ -484,12 +508,17 @@
             "postgresql": {
               "type": "string",
               "description": "PostgreSQL client image used for pg_dump (must not be older than the server)",
-              "default": "docker.io/library/postgres:18.6-alpine"
+              "default": "docker.io/library/postgres:18.7-alpine"
             },
             "uploader": {
               "type": "string",
               "description": "MinIO client image used for S3 upload",
               "default": "docker.io/helmforge/mc:1.0.0"
+            },
+            "identityUploader": {
+              "type": "string",
+              "default": "public.ecr.aws/aws-cli/aws-cli:2.36.43",
+              "description": "Official AWS CLI image for ambient workload identity"
             }
           }
         },
@@ -557,6 +586,34 @@
               "type": "string",
               "description": "Inline secret key used when backup.s3.existingSecret is not set",
               "default": ""
+            },
+            "credentialsFromPodIdentity": {
+              "type": "boolean",
+              "default": false
+            },
+            "region": {
+              "type": "string",
+              "default": "us-east-1"
+            }
+          }
+        },
+        "serviceAccount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": {
+              "type": "boolean",
+              "default": true
+            },
+            "name": {
+              "type": "string",
+              "default": ""
+            },
+            "annotations": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           }
         }

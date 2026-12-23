@@ -27,6 +27,7 @@ metadata:
   name: {{ include "listmonk.fullname" . }}
   labels:
     {{- include "listmonk.labels" . | nindent 4 }}
+  {{- include "listmonk.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   {{- with .Values.strategy }}
@@ -44,11 +45,12 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secret: {{ dict "adminPassword" .Values.listmonk.admin.password "externalDatabasePassword" .Values.database.external.password | toJson | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}

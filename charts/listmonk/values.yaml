@@ -17,6 +17,10 @@ fullnameOverride: ""
 
 # -- Labels added to every resource created by this chart
 commonLabels: {}
+# -- Extra annotations applied to every chart-owned resource.
+commonAnnotations: {}
+# -- Enable legacy Service environment variables in chart-owned pods.
+enableServiceLinks: false
 
 # -- Number of Listmonk application replicas. Keep 1: several active instances
 # process the same campaigns, and the uploads volume is ReadWriteOnce.
@@ -54,7 +58,7 @@ listmonk:
 
 setup:
   # -- PostgreSQL client image used to wait for the database
-  waitImage: docker.io/library/postgres:18.6-alpine
+  waitImage: docker.io/library/postgres:18.7-alpine
   # -- Seconds the wait-for-postgresql init container waits for the database
   databaseWaitTimeoutSeconds: 300
   # -- Resources for the init containers
@@ -83,6 +87,9 @@ database:
 
 # -- Deploy PostgreSQL as a subchart
 postgresql:
+  image:
+    # -- Preserve PostgreSQL 18 data compatibility when upgrading the Helm dependency.
+    tag: 18.7-trixie
   enabled: true
   architecture: standalone
   auth:
@@ -141,15 +148,28 @@ backup:
   archivePrefix: listmonk
   images:
     # -- PostgreSQL client image used for pg_dump (must not be older than the server)
-    postgresql: docker.io/library/postgres:18.6-alpine
+    postgresql: docker.io/library/postgres:18.7-alpine
     # -- MinIO client image used for S3 upload
     uploader: docker.io/helmforge/mc:1.0.0
+    # -- Official AWS CLI image for ambient workload identity.
+    identityUploader: public.ecr.aws/aws-cli/aws-cli:2.36.43
+  serviceAccount:
+    # -- Create the dedicated backup ServiceAccount.
+    create: true
+    # -- Dedicated ServiceAccount name override.
+    name: ""
+    # -- Workload identity annotations for the backup ServiceAccount.
+    annotations: {}
   # -- Resources applied to the backup dump and upload containers
   resources: {}
   database:
     # -- Extra arguments passed to pg_dump
     pgDumpArgs: ""
   s3:
+    # -- Use ambient AWS credentials through the dedicated ServiceAccount.
+    credentialsFromPodIdentity: false
+    # -- AWS signing region used by the identity uploader.
+    region: us-east-1
     # -- S3-compatible endpoint URL
     endpoint: ""
     # -- Target bucket name

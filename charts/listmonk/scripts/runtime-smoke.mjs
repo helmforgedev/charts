@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
+
+const [context, namespace, release] = process.argv.slice(2);
+assert.ok(context && namespace && release);
+const run = (args, options = {}) => execFileSync('kubectl', [
+  '--context', context, '-n', namespace, ...args,
+], { encoding: 'utf8', timeout: 120_000, ...options });
+
+const cronJobs = JSON.parse(run(['get', 'cronjobs', '-l',
+  'app.kubernetes.io/instance=' + release, '-o', 'json'])).items;
+if (cronJobs.length === 0) {
+  console.log('No scheduled backup in this scenario.');
+  process.exit(0);
+}
+assert.equal(cronJobs.length, 1);
+const cronJob = cronJobs[0].metadata.name;
+const job = release + '-backup-smoke';
+const verifier = release + '-backup-verifier';
+
+run(['rollout', 'status', 'deployment/backup-s3', '--timeout=120s']);
+try {
+  run(['create', 'job', job, '--from=cronjob/' + cronJob]);
+  run(['wait', 'job/' + job, '--for=condition=Complete', '--timeout=120s']);
+  run(['run', verifier, '--image=docker.io/helmforge/mc:1.0.0',
+    '--restart=Never', '--labels=helmforge.dev/runtime-fixture=true',
+    '--env=HOME=/tmp', '--command', '--', 'sleep', '300']);
+  run(['wait', 'pod/' + verifier, '--for=condition=Ready', '--timeout=120s']);
+  const mc = (...args) => run(['exec', verifier, '--', 'mc', ...args]);
+  mc('alias', 'set', 'backup', 'http://backup-s3:9000',
+    'fixtureadmin', 'fixture-only-listmonk-backup');
+  const objects = mc('find', 'backup/listmonk-backup', '--name', '*.sql.gz')
+    .trim().split('\n').filter(Boolean);
+  assert.equal(objects.length, 1);
+  const bytes = run(['exec', verifier, '--', 'mc', 'cat', objects[0]],
+    { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024 });
+  const dump = gunzipSync(bytes).toString('utf8');
+  assert.match(dump, /CREATE TABLE public\.subscribers/);
+  assert.match(dump, /PostgreSQL database dump complete/);
+  console.log('Verified the uploaded gzip archive and complete Listmonk database dump.');
+} finally {
+  run(['delete', 'job/' + job, 'pod/' + verifier, '--ignore-not-found']);
+}

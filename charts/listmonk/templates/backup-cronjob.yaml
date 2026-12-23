@@ -1,11 +1,23 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
 {{- if include "listmonk.backupEnabled" . }}
+{{- if .Values.backup.serviceAccount.create }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "listmonk.backupServiceAccountName" . }}
+  labels:
+    {{- include "listmonk.labels" . | nindent 4 }}
+  {{- include "listmonk.renderAnnotations" (dict "root" . "specific" .Values.backup.serviceAccount.annotations) | nindent 2 }}
+automountServiceAccountToken: false
+---
+{{- end }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: {{ include "listmonk.fullname" . }}-backup
   labels:
     {{- include "listmonk.labels" . | nindent 4 }}
+  {{- include "listmonk.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   schedule: {{ .Values.backup.schedule | quote }}
   suspend: {{ .Values.backup.suspend }}
@@ -20,8 +32,12 @@ spec:
           labels:
             {{- include "listmonk.selectorLabels" . | nindent 12 }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks }}
           restartPolicy: Never
-          serviceAccountName: {{ include "listmonk.serviceAccountName" . }}
+          serviceAccountName: {{ include "listmonk.backupServiceAccountName" . }}
+          automountServiceAccountToken: false
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
           terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
@@ -64,16 +80,21 @@ spec:
                       key: {{ include "listmonk.databaseSecretKey" . }}
                 - name: PG_DUMP_EXTRA_ARGS
                   value: {{ .Values.backup.database.pgDumpArgs | quote }}
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts
+                  readOnly: true
                 - name: backup-workdir
                   mountPath: /backup/out
+                - name: tmp
+                  mountPath: /tmp
           containers:
             - name: upload
-              image: {{ .Values.backup.images.uploader | quote }}
+              image: {{ ternary .Values.backup.images.identityUploader .Values.backup.images.uploader .Values.backup.s3.credentialsFromPodIdentity | quote }}
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
@@ -85,6 +106,15 @@ spec:
                   value: {{ .Values.backup.s3.prefix | quote }}
                 - name: S3_CREATE_BUCKET_IF_NOT_EXISTS
                   value: {{ ternary "true" "false" .Values.backup.s3.createBucketIfNotExists | quote }}
+                - name: HOME
+                  value: /backup/out
+                - name: AWS_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: 'true'
+                {{- if not .Values.backup.s3.credentialsFromPodIdentity }}
                 - name: S3_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
@@ -95,14 +125,22 @@ spec:
                     secretKeyRef:
                       name: {{ include "listmonk.backupSecretName" . }}
                       key: {{ .Values.backup.s3.existingSecretSecretKeyKey }}
+                {{- end }}
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts
+                  readOnly: true
                 - name: backup-workdir
                   mountPath: /backup/out
+                - name: tmp
+                  mountPath: /tmp
           volumes:
+            - name: tmp
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: {{ include "listmonk.fullname" . }}-backup-scripts
