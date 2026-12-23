@@ -120,6 +120,8 @@ curl -s http://localhost:8080/test/json
 | `ntfy.database.enabled` | `false` | Use PostgreSQL instead of SQLite stores |
 | `ntfy.database.existingSecret` | `""` | Secret containing the PostgreSQL URL |
 | `ntfy.database.existingSecretKey` | `database-url` | Secret key containing the PostgreSQL URL |
+| `ntfy.database.external.host` | `""` | Reachable hostname required for external PostgreSQL |
+| `ntfy.database.external.port` | `"5432"` | External PostgreSQL port |
 | `ntfy.database.external.existingSecret` | `""` | Secret containing the PostgreSQL URL |
 | `ntfy.database.external.existingSecretUrlKey` | `database-url` | Secret key containing the PostgreSQL URL |
 | `containerPorts.http` | `2586` | ntfy process listener port |
@@ -226,7 +228,8 @@ set, the legacy keys take precedence._
 
 For an external PostgreSQL database, set `ntfy.database.external.host` and
 `ntfy.database.external.port` to a reachable database address. The init-container
-probe uses those values independently of the URL stored in the Secret. The port
+probe uses those values independently of the URL stored in either the legacy or
+external Secret. The chart rejects a missing or blank host at render time. The port
 defaults to `5432`; if the connection uses `5433`, for example, set
 `ntfy.database.external.port: "5433"` as well. Disable the bundled PostgreSQL
 subchart with `postgresql.enabled: false` when using an external Secret so the
@@ -246,6 +249,8 @@ ntfy:
   database:
     enabled: true
     existingSecret: ntfy-database
+    external:
+      host: postgres.database.svc
 
 externalSecrets:
   enabled: true

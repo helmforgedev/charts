@@ -91,7 +91,8 @@ postgresql:
 
 For an external PostgreSQL database, set `ntfy.database.external.host` and
 `ntfy.database.external.port` to a reachable database address. The init-container
-probe uses those values independently of the URL stored in the Secret. The port
+probe uses those values independently of the URL stored in either the legacy or
+external Secret. The chart rejects a missing or blank host at render time. The port
 defaults to `5432`; if the connection uses `5433`, for example, set
 `ntfy.database.external.port: "5433"` as well. Disable the bundled PostgreSQL
 subchart with `postgresql.enabled: false` when using an external Secret so the
@@ -120,6 +121,8 @@ ntfy:
   database:
     enabled: true
     existingSecret: ntfy-database
+    external:
+      host: postgres.database.svc
 
 externalSecrets:
   enabled: true
