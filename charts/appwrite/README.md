@@ -70,7 +70,7 @@ When ingress is enabled, requests are routed by path:
 | `console.image.tag` | `1.2.401-self-hosted` | Console image tag |
 | `appwrite.locale` | `en` | Application locale |
 | `appwrite.domain` | `""` (auto-detected) | Appwrite domain |
-| `appwrite.openSslKeyV1` | ``""` (auto-generated) | 64-char hex encryption key |
+| `appwrite.openSslKeyV1` | `""` (auto-generated) | 64-char hex encryption key |
 | `appwrite.jobsSecret.existingSecret` | empty (auto-generated) | Secret for the external orchestrator API credential |
 | `workers.executions.enabled` | `false` | Deploy the Rust execution worker when an external ClickHouse DSN is configured |
 | `api.replicaCount` | `1` | API server replicas |
