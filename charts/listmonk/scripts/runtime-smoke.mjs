@@ -19,6 +19,7 @@ assert.equal(cronJobs.length, 1);
 const cronJob = cronJobs[0].metadata.name;
 const job = release + '-backup-smoke';
 const verifier = release + '-backup-verifier';
+const rejectedJob = release + '-backup-reject';
 
 run(['rollout', 'status', 'deployment/backup-s3', '--timeout=120s']);
 try {
@@ -54,7 +55,31 @@ try {
   const dump = gunzipSync(bytes).toString('utf8');
   assert.match(dump, /CREATE TABLE public\.subscribers/);
   assert.match(dump, /PostgreSQL database dump complete/);
-  console.log('Verified the uploaded gzip archive and complete Listmonk database dump.');
+  const databasePods = JSON.parse(run(['get', 'pods', '-l',
+    'app.kubernetes.io/instance=' + release + ',app.kubernetes.io/name=postgresql', '-o', 'json'])).items;
+  assert.equal(databasePods.length, 1);
+  const databasePod = databasePods[0].metadata.name;
+  const sql = (database, query, input) => run(['exec', '-i', databasePod, '-c', 'postgresql', '--',
+    'sh', '-ec', 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -h 127.0.0.1 -U postgres -d "$1" -v ON_ERROR_STOP=1 -tA' +
+      (query ? ' -c "$2"' : ''), 'sql', database, ...(query ? [query] : [])], { input });
+  sql('postgres', 'CREATE DATABASE listmonk_backup_restore');
+  sql('listmonk_backup_restore', null, dump);
+  assert.equal(sql('listmonk_backup_restore', "SELECT to_regclass('public.subscribers') IS NOT NULL").trim(), 't');
+
+  const rejected = structuredClone(manifest);
+  rejected.metadata.name = rejectedJob;
+  rejected.spec.backoffLimit = 0;
+  const dumpContainer = rejected.spec.template.spec.initContainers.find(container => container.name === 'postgres-backup');
+  dumpContainer.env.find(env => env.name === 'DB_NAME').value = 'absent_backup_database';
+  run(['apply', '-f', '-'], { input: JSON.stringify(rejected) });
+  run(['wait', 'job/' + rejectedJob, '--for=condition=Failed', '--timeout=120s']);
+  const failed = JSON.parse(run(['get', 'pods', '-l', 'job-name=' + rejectedJob, '-o', 'json'])).items;
+  assert.equal(failed.length, 1);
+  const dumpStatus = failed[0].status.initContainerStatuses.find(container => container.name === 'postgres-backup');
+  assert.notEqual(dumpStatus.state.terminated.exitCode, 0);
+  assert.ok(!(failed[0].status.containerStatuses ?? []).some(container => container.state.terminated?.exitCode === 0));
+  assert.deepEqual(mc('find', 'backup/listmonk-backup', '--name', '*.sql.gz').trim().split('\n').filter(Boolean), objects);
+  console.log('Verified a complete Listmonk database restore and that a rejected dump never uploaded an archive.');
 } finally {
-  run(['delete', 'job/' + job, 'pod/' + verifier, '--ignore-not-found']);
+  run(['delete', 'job/' + job, 'job/' + rejectedJob, 'pod/' + verifier, '--ignore-not-found']);
 }
