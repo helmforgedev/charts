@@ -156,6 +156,24 @@ Backup settings are documented in
   [external database](docs/external-database.md), and
   [backup and restore](docs/backup-restore.md)
 
+## Redis 8.12 dependency upgrade
+
+The Redis subchart remains optional for asynchronous imports. When enabled, preserve its
+credentials and PVC and verify that import workers connect successfully. If using an
+external Redis endpoint, follow the external service provider upgrade procedure.
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
+
 ## Upgrading to Wallabag 2.6.19
 
 [Wallabag 2.6.19](https://github.com/wallabag/wallabag/releases/tag/2.6.19)
