@@ -71,14 +71,38 @@ ntfy:
     enabled: true
     existingSecret: ntfy-database
     existingSecretKey: database-url
+    external:
+      host: postgresql
 
 persistence:
   enabled: false
 ```
 
+```yaml
+ntfy:
+  database:
+    mode: postgresql
+    external:
+      existingSecret: "ntfy-database"
+      host: postgres
+postgresql:
+  enabled: false
+```
+
+For an external PostgreSQL database, set `ntfy.database.external.host` and
+`ntfy.database.external.port` to a reachable database address. The init-container
+probe uses those values independently of the URL stored in the Secret. The port
+defaults to `5432`; if the connection uses `5433`, for example, set
+`ntfy.database.external.port: "5433"` as well. Disable the bundled PostgreSQL
+subchart with `postgresql.enabled: false` when using an external Secret so the
+probe targets the external database rather than the bundled instance.
+
 The Secret must contain a `database-url` key with a PostgreSQL connection URL.
 When PostgreSQL is enabled, the chart omits `cache-file`, `auth-file`, and
 `web-push-file`, as required by ntfy.
+
+_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are
+set, the legacy keys take precedence._
 
 Disabling persistence is appropriate only when no local file-backed features
 need durable storage. Keep it enabled for filesystem attachments, the ban-feed,

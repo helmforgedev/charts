@@ -120,6 +120,8 @@ curl -s http://localhost:8080/test/json
 | `ntfy.database.enabled` | `false` | Use PostgreSQL instead of SQLite stores |
 | `ntfy.database.existingSecret` | `""` | Secret containing the PostgreSQL URL |
 | `ntfy.database.existingSecretKey` | `database-url` | Secret key containing the PostgreSQL URL |
+| `ntfy.database.external.existingSecret` | `""` | Secret containing the PostgreSQL URL |
+| `ntfy.database.external.existingSecretUrlKey` | `database-url` | Secret key containing the PostgreSQL URL |
 | `containerPorts.http` | `2586` | ntfy process listener port |
 | `persistence.enabled` | `true` | Enable persistence for cache and auth |
 | `persistence.size` | `2Gi` | PVC size |
@@ -195,8 +197,21 @@ ntfy:
     enabled: true
     existingSecret: ntfy-database
     existingSecretKey: database-url
+    external:
+      host: postgresql
 
 persistence:
+  enabled: false
+```
+
+```yaml
+ntfy:
+  database:
+    mode: postgresql
+    external:
+      existingSecret: "ntfy-database"
+      host: postgres
+postgresql:
   enabled: false
 ```
 
@@ -205,6 +220,17 @@ SQLite-only `cache-file`, `auth-file`, and `web-push-file` options. PostgreSQL
 stores messages, access control, and web push subscriptions. Keep persistence
 enabled if local attachments, the abuse ban-feed, or other file-backed options
 need to survive pod replacement.
+
+_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are
+set, the legacy keys take precedence._
+
+For an external PostgreSQL database, set `ntfy.database.external.host` and
+`ntfy.database.external.port` to a reachable database address. The init-container
+probe uses those values independently of the URL stored in the Secret. The port
+defaults to `5432`; if the connection uses `5433`, for example, set
+`ntfy.database.external.port: "5433"` as well. Disable the bundled PostgreSQL
+subchart with `postgresql.enabled: false` when using an external Secret so the
+probe targets the external database rather than the bundled instance.
 
 PostgreSQL alone does not make this chart highly available. The Deployment
 remains single-replica, and local attachment storage is not shared between
