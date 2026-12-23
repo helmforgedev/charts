@@ -215,3 +215,9 @@ ct lint --target-branch main --charts charts/gophish
 | MITRE + NSA + SOC2 | **88.38384%** |
 
 Security posture: acceptable.
+
+## Dependency upgrade considerations
+
+MySQL subchart 3.0.0 retains the published MySQL 26.10.0 engine. Existing SQL mode configuration, database credentials and
+persistent data remain compatible. Back up the database before upgrading. Set `enableServiceLinks: true` only for custom
+integrations needing Service environment variables; the default is DNS discovery.
