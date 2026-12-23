@@ -15,7 +15,7 @@ helm install clickhouse oci://ghcr.io/helmforgedev/helm/clickhouse
 
 ## Features
 
-- Official ClickHouse image pinned to `26.11.13` from the stable channel.
+- Official ClickHouse image pinned to `26.11.20` from the stable channel.
 - `architecture=standalone` (default) or `architecture=replicated`.
 - Replicated mode: shards × replicas with in-chart ClickHouse Keeper (or external ZooKeeper).
 - StatefulSet with persistent data volume.
@@ -81,7 +81,7 @@ networkPolicy:
 | `replicated.keeper.ports.control` | Keeper HTTP control port for `/ready` and `/alive` probes | `9182` |
 | `initContainerResources` | Resources for the chart-generated config init containers | `{}` |
 | `image.repository` | Official image repository | `docker.io/clickhouse/clickhouse-server` |
-| `image.tag` | Official full-version tag | `26.11.13` |
+| `image.tag` | Official full-version tag | `26.11.20` |
 | `clickhouse.database` | Initial database | `default` |
 | `clickhouse.user` | User managed by the image entrypoint | `default` |
 | `clickhouse.password` | Password managed by the image entrypoint | `""` |
@@ -150,6 +150,12 @@ coordination nodes in `replicated.externalZookeeper.servers`. See the
 [production guide](docs/production.md) for operating a replicated cluster.
 
 ## Upgrade Notes
+
+ClickHouse 26.11.14 through 26.11.20 backport corrections to query execution,
+access control, credential masking, Keeper watches and asynchronous backup.
+They also make lightweight-update table settings immutable after creation.
+Review the [stable branch changes](https://github.com/ClickHouse/ClickHouse/compare/v26.11.13.2-stable...v26.11.20.21-stable)
+and test workloads against the same stable track with a verified backup.
 
 The first upgrade to this release may roll the ClickHouse pod because the
 configuration and Secret checksum representation changed. With the default
