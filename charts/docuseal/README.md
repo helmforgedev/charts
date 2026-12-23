@@ -43,6 +43,7 @@ the official DocuSeal 3.4.3 image verified on 2026-12-23. The human-readable
 `image.tag` is informational; Kubernetes always receives the immutable digest.
 
 ## Upgrade Notes
+
 DocuSeal 3.4.3 provides performance, stability and security fixes. See the
 [official release notes](https://github.com/docusealco/docuseal/releases/tag/3.4.3).
 The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
