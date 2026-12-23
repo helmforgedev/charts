@@ -191,3 +191,37 @@ tests:
           path: spec.replicas
           value: 0
     template: templates/deployment.yaml
+  - it: connects to the bundled Redis Service port rather than the external session port
+    template: templates/deployment.yaml
+    set:
+      sessions.enabled: true
+      sessions.port: 6391
+      redis.enabled: true
+      redis.service.ports.redis: 6380
+      redis.containerPorts.redis: 6381
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: REDIS_PORT, value: "6380"}
+  - it: preserves the configured port for external Redis sessions
+    template: templates/deployment.yaml
+    set:
+      sessions.enabled: true
+      sessions.host: redis.example.com
+      sessions.port: 6391
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: REDIS_PORT, value: "6391"}
+  - it: disables Service environment links for an absent reused value
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal: {path: spec.template.spec.enableServiceLinks, value: false}
+  - it: honors explicit Service environment link opt-in
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal: {path: spec.template.spec.enableServiceLinks, value: true}

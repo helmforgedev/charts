@@ -95,9 +95,10 @@ tests:
       mysql.enabled: true
       mysql.nameOverride: learning-db
       mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
       networkPolicy.enabled: true
     asserts:
-      - equal: {path: "spec.egress[2].ports[0].port", value: 3307}
+      - equal: {path: "spec.egress[2].ports[0].port", value: 3308}
       - equal: {path: "spec.egress[2].to[0].podSelector.matchLabels['app.kubernetes.io/name']", value: learning-db}
   - it: rejects colliding MySQL and application resource names
     template: templates/validate.yaml
@@ -131,3 +132,34 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: Moodle and bundled postgresql resource names collide; set postgresql.fullnameOverride to a distinct name
+  - it: connects to the MySQL Service port independently of its listener
+    template: templates/deployment.yaml
+    set:
+      database.type: mysql
+      postgresql.enabled: false
+      mysql.enabled: true
+      mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].env[1].value", value: "3307"}
+  - it: follows the explicit MariaDB listener instead of its Service port
+    template: templates/networkpolicy.yaml
+    set:
+      database.type: mariadb
+      postgresql.enabled: false
+      mariadb.enabled: true
+      mariadb.service.port: 3307
+      mariadb.containerPorts.mariadb: 3308
+      networkPolicy.enabled: true
+    asserts:
+      - equal: {path: "spec.egress[2].ports[0].port", value: 3308}
+  - it: preserves the legacy MariaDB listener when only the Service port is set
+    template: templates/networkpolicy.yaml
+    set:
+      database.type: mariadb
+      postgresql.enabled: false
+      mariadb.enabled: true
+      mariadb.service.port: 3309
+      networkPolicy.enabled: true
+    asserts:
+      - equal: {path: "spec.egress[2].ports[0].port", value: 3309}

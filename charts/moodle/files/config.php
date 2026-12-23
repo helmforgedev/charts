@@ -44,7 +44,7 @@ if ($settings['sessions']['enabled']) {
     $session = $settings['sessions'];
     $CFG->session_handler_class = '\\core\\session\\redis';
     $CFG->session_redis_host = getenv('REDIS_HOST');
-    $CFG->session_redis_port = (int)$session['port'];
+    $CFG->session_redis_port = (int)(getenv('REDIS_PORT') ?: $session['port']);
     $CFG->session_redis_database = (int)$session['database'];
     $CFG->session_redis_prefix = $session['prefix'];
     $CFG->session_redis_auth = getenv('REDIS_PASSWORD') ?: '';

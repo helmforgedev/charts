@@ -680,6 +680,11 @@ fresh claim.
 
 Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
 
+Bundled database connections use the Service port. NetworkPolicy egress to bundled database Pods uses their process listener port,
+including MySQL and MariaDB `containerPorts` overrides. MySQL 3.0.0 separates its Service and listener ports; set
+`mysql.containerPorts.mysql` explicitly to preserve a custom legacy listener when required. Bundled Redis sessions follow
+`redis.service.ports.redis`, while the policy follows `redis.containerPorts.redis`; `sessions.port` applies to external Redis.
+
 MySQL subchart 3.0.0 retains MySQL 26.10.0. The MariaDB subchart advances from 2.2.2 (MariaDB 13.0.2) to 3.0.1 (MariaDB 13.1.2). Back up
 MariaDB before migration. Retain the `MARIADB_AUTO_UPGRADE=1` entry when overriding `mariadb.extraEnv` to allow the official entrypoint to
 upgrade system tables.

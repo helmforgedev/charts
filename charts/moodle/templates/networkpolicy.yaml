@@ -48,16 +48,15 @@ spec:
             matchLabels:
               {{- include (printf "%s.selectorLabels" .Values.database.type) (index .Subcharts .Values.database.type) | nindent 14 }}
       ports:
-        - {port: {{ include "moodle.dbPort" . }}, protocol: TCP}
+        - {port: {{ include "moodle.dbListenerPort" . }}, protocol: TCP}
     {{- end }}
     {{- if .Values.redis.enabled }}
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: {{ .Release.Name }}
-              app.kubernetes.io/name: redis
+              {{- include "redis.selectorLabels" .Subcharts.redis | nindent 14 }}
       ports:
-        - {port: 6379, protocol: TCP}
+        - {port: {{ .Subcharts.redis.Values.containerPorts.redis }}, protocol: TCP}
     {{- end }}
     {{- if or (eq .Values.source.mode "archive") (and .Values.metrics.enabled (eq .Values.metrics.plugin.mode "archive")) }}
     - ports:
