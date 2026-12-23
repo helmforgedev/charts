@@ -19,6 +19,12 @@ helm install paperless-ngx helmforge/paperless-ngx
 helm install paperless-ngx oci://ghcr.io/helmforgedev/helm/paperless-ngx
 ```
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## Features
 
 - **Official Paperless-ngx image** from `ghcr.io/paperless-ngx/paperless-ngx`
