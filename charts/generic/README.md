@@ -3,7 +3,7 @@
 A single chart that handles **Deployments**, **StatefulSets**, **DaemonSets**, **Jobs**, and **CronJobs** with a unified values
 interface. Designed for teams that deploy many services and want one chart to rule them all.
 
-The default `nginx:1.31.10` image addresses security advisory CVE-2026-132779
+NGINX 1.31.10 addressed security advisory CVE-2026-132779
 for `ssl_early_data` and resolves high CPU utilization when SSL backend connections
 are utilized. Note that nginx 1.31.9+ introduces stricter upstream header parsing
 (header lines lacking colons result in 502 Bad Gateway) and halts worker startup if
@@ -308,7 +308,7 @@ templated (e.g. `{{ .Release.Namespace }}`) to derive per-environment paths from
 
 ### Breaking-change migration notes
 
-- The default image is pinned (currently `docker.io/library/nginx:1.31.10`) with `IfNotPresent` instead of relying on `latest`.
+- The default image is pinned (currently `docker.io/library/nginx:1.31.11`) with `IfNotPresent` instead of relying on `latest`.
 - Pod templates are deterministic; use `rollout.restartAt` or checksum-enabled ConfigMaps/Secrets for intentional rollouts.
 - HPA now fails validation when used with `DaemonSet` or when `hpa.maxReplicas` is missing.
 - HPA-enabled Deployments and StatefulSets omit `spec.replicas`. The first upgrade from a chart that set it explicitly,
@@ -318,6 +318,11 @@ templated (e.g. `{{ .Release.Namespace }}`) to derive per-environment paths from
 - Optional CRD-backed resources are disabled by default and must only be enabled in clusters where the corresponding operator/API is installed.
 
 ## Operational guidance
+
+NGINX 1.31.11 fixes multiple vulnerabilities affecting HTTP request processing, TLS,
+HTTP/3, headers and media handling. The default pinned image is updated; existing chart
+workloads retain their configurable container interfaces.
+See the [upstream release notes](https://github.com/nginx/nginx/releases/tag/release-1.31.11).
 
 ## Security Scan
 
