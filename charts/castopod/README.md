@@ -23,6 +23,11 @@ on Kubernetes with the official
 
 ## Upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 Castopod 1.15.8 includes the December 2026 PHP 8.4.29 security fixes and
 Alpine 3.25 base image update. See the
 [upstream changelog](https://github.com/ad-aures/castopod/blob/v1.15.8/CHANGELOG.md).
