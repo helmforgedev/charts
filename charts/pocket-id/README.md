@@ -187,6 +187,7 @@ upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE
 with the reviewed chart and overrides. With earlier Helm versions, export
 release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
 and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Store the exported overrides securely because they can contain sensitive values.
 For a planned database upgrade, stop the Pocket ID Deployment and wait for its
 Pod to terminate before replacing PostgreSQL. The application uses a singleton
 actor lock and may take up to 90 seconds to recover after an unclean stop.
