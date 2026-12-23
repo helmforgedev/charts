@@ -85,7 +85,7 @@ dependencies and configuring the external Secret contracts described in
 ## Image provenance
 
 The default is the official release image
-`docker.io/ghostfolio/ghostfolio:3.103.0`. Its manifest supports Linux amd64,
+`docker.io/ghostfolio/ghostfolio:3.105.0`. Its manifest supports Linux amd64,
 arm/v7, and arm64.
 
 Ghostfolio 3.101.0 updates Prisma, 3.102.0 adds an experimental MCP OAuth token
@@ -98,6 +98,27 @@ The bundled PostgreSQL chart moves from 2.2.2 to 3.0.0 and retains the
 PostgreSQL 18.7 server image and existing data layout. Chart-owned pods use DNS
 for Service discovery. Set `enableServiceLinks: true` only when an integration
 requires legacy Kubernetes Service environment variables.
+
+## Redis 8.12 dependency upgrade
+
+Ghostfolio 3.104.0 hardens Google and OIDC authentication and updates Node.js. Version
+3.105.0 completes the experimental OAuth consent screen and changes asset profile API
+endpoints. Review the deprecated admin profile-data endpoints, verify login and background
+jobs after rollout, and review both upstream release notes.
+See the [official upstream release notes](https://github.com/ghostfolio/ghostfolio/releases/tag/3.105.0).
+Also review the [previous release notes](https://github.com/ghostfolio/ghostfolio/releases/tag/3.104.0).
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
 
 ## Health contract
 
@@ -162,7 +183,7 @@ registration private and use HTTPS for every public endpoint.
 
 | Value | Default | Purpose |
 |---|---:|---|
-| `image.tag` | `3.103.0` | Pinned official application release |
+| `image.tag` | `3.105.0` | Pinned official application release |
 | `replicaCount` | `1` | Enforced singleton migration and cron owner |
 | `ghostfolio.rootUrl` | derived | Canonical external origin |
 | `ghostfolio.existingSecret` | `""` | Retained access-token salt and JWT secret |
