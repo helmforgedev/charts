@@ -148,7 +148,7 @@ deciding constraint, and review the
 |-----------|-------------|---------|
 | `architecture` | `standalone`, `replicaset`, or `sharded` | `standalone` |
 | `image.repository` | MongoDB image | `mongo` |
-| `image.tag` | Image tag | `9.0.8` |
+| `image.tag` | Image tag | `9.0.9` |
 | `nameOverride` | Override chart name | `""` |
 | `fullnameOverride` | Override full release name | `""` |
 
@@ -289,6 +289,21 @@ See the [`examples/`](examples/) directory:
 - [`docs/backup-restore.md`](docs/backup-restore.md) — S3 backup strategy and restore guidance
 
 ## Upgrade Notes
+
+Sharded deployments give mongos routers a startup probe while config server
+replica sets elect their primary. Router liveness and readiness probes use
+ten-second command timeouts to accommodate the MongoDB shell startup time.
+
+### Upgrading to 9.0.9
+
+MongoDB 9.0.9 includes security, authentication restriction, sharding,
+replication, and WiredTiger fixes. Use the topology-specific rolling binary
+upgrade procedure and verify authenticated operations and replication health.
+The backup dump image follows the same release. See the
+[official changelog](https://www.mongodb.com/docs/manual/release-notes/9.0-changelog/).
+
+Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true` only
+for workloads requiring legacy Service environment variables.
 
 ### Upgrading to 9.0.8
 

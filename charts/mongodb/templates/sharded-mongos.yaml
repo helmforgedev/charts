@@ -20,6 +20,7 @@ spec:
         {{- include "mongodb.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: mongos
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       automountServiceAccountToken: {{ if hasKey .Values "automountServiceAccountToken" }}{{ .Values.automountServiceAccountToken }}{{ else }}false{{ end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -88,6 +89,20 @@ spec:
                   name: {{ include "mongodb.secretName" . }}
                   key: mongodb-root-password
             {{- end }}
+          startupProbe:
+            exec:
+              command:
+                - mongosh
+                - --norc
+                - --quiet
+                - --port
+                - {{ .Values.sharded.mongos.port | quote }}
+                - --eval
+                - "db.adminCommand('ping')"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 15
+            failureThreshold: 30
           livenessProbe:
             exec:
               command:
@@ -98,6 +113,8 @@ spec:
                 - "db.adminCommand('ping')"
             initialDelaySeconds: 30
             periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
           readinessProbe:
             exec:
               command:
@@ -108,6 +125,8 @@ spec:
                 - "db.adminCommand('ping')"
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
           {{- with .Values.sharded.mongos.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
