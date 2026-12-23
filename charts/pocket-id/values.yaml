@@ -5,6 +5,10 @@ nameOverride: ''
 fullnameOverride: ''
 # -- commonLabels.
 commonLabels: {}
+# -- Extra annotations applied to every chart-owned resource.
+commonAnnotations: {}
+# -- Enable legacy Service environment variables in chart-owned pods.
+enableServiceLinks: false
 # -- Exactly one instance; PostgreSQL does not enable the unfinished upstream HA mode.
 replicaCount: 1
 # -- image.
@@ -279,6 +283,9 @@ database:
   caKey: ca.crt
 # -- postgresql.
 postgresql:
+  image:
+    # -- Preserve PostgreSQL 18 data compatibility when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- DBA preparation on a fresh volume. Existing and external databases require equivalent preparation before upgrading.
   initdb:
     # -- First-volume initialization scripts; preserve required extensions when overriding.
