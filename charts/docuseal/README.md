@@ -38,11 +38,24 @@ requirements prevent unsafe local-state scale-out.
 ## Image provenance
 
 The default image is
-`docker.io/docuseal/docuseal@sha256:584721be5dc8ca58cbb91213d0e1f8e80ac661593fc3f33f0796d9f00f6425bd`,
-the official DocuSeal 3.4.2 image verified on 2026-12-08. The human-readable
+`docker.io/docuseal/docuseal@sha256:c6c0c3de772b43d11399316b67cfe64c240ac4ca48a84f1e2caf50a833f1beb3`,
+the official DocuSeal 3.4.3 image verified on 2026-12-23. The human-readable
 `image.tag` is informational; Kubernetes always receives the immutable digest.
 
 ## Upgrade Notes
+DocuSeal 3.4.3 provides performance, stability and security fixes. See the
+[official release notes](https://github.com/docusealco/docuseal/releases/tag/3.4.3).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Preserve Redis authentication and its PVC, application encryption secrets,
+PostgreSQL and uploaded documents. Back up these resources before upgrading,
+verify the application and Redis version afterward, and restore the pre-upgrade
+backups before rollback if newer data formats were written. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults and retain overrides. For earlier Helm versions, export the
+overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
 
 DocuSeal 3.4.1 adds document content search and 3.4.2 changes how titles
 are displayed on older completed documents. Review the official
@@ -85,7 +98,7 @@ upload, signing, and email before upgrading.
 
 | Value | Default | Purpose |
 |---|---:|---|
-| `image.tag` | `3.4.2` | Human-readable upstream release |
+| `image.tag` | `3.4.3` | Human-readable upstream release |
 | `image.digest` | pinned | Immutable official image |
 | `commonAnnotations` | `{}` | Annotations applied to every chart-owned resource |
 | `replicaCount` | `1` | Application replicas |
