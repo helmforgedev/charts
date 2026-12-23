@@ -211,6 +211,8 @@ ntfy:
     external:
       existingSecret: "ntfy-database"
       host: postgres
+postgresql:
+  enabled: false
 ```
 
 The chart exposes the Secret key as `NTFY_DATABASE_URL` and omits ntfy's
@@ -226,7 +228,9 @@ For an external PostgreSQL database, set `ntfy.database.external.host` and
 `ntfy.database.external.port` to a reachable database address. The init-container
 probe uses those values independently of the URL stored in the Secret. The port
 defaults to `5432`; if the connection uses `5433`, for example, set
-`ntfy.database.external.port: "5433"` as well.
+`ntfy.database.external.port: "5433"` as well. Disable the bundled PostgreSQL
+subchart with `postgresql.enabled: false` when using an external Secret so the
+probe targets the external database rather than the bundled instance.
 
 PostgreSQL alone does not make this chart highly available. The Deployment
 remains single-replica, and local attachment storage is not shared between
