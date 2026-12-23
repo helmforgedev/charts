@@ -132,6 +132,8 @@ spec:
               imagePullPolicy: {{ .Values.backup.images.uploader.pullPolicy }}
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -160,12 +162,16 @@ spec:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: backup-scratch
                   mountPath: /backup
                   readOnly: true
                 - name: scripts
                   mountPath: /scripts
           volumes:
+            - name: mc-config
+              emptyDir: {}
             {{- if eq $dbType "sqlite" }}
             - name: data
               persistentVolumeClaim:
