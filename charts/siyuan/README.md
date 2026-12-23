@@ -1,7 +1,7 @@
 # SiYuan
 
 Private knowledge workspace with a persistent filesystem, native access-code authentication and optional OIDC. The chart
-uses the official `docker.io/b3log/siyuan:v3.8.12` image, verified for Linux amd64, arm64 and arm.
+uses the official `docker.io/b3log/siyuan:v3.9.0` image, verified for Linux amd64, arm64 and arm.
 
 ## Production contract
 
@@ -188,6 +188,11 @@ Encrypted notebooks also require their recovery passwords and native encrypted b
 reconstruct a lost encryption password. Keep recovery credentials separately protected and exercise restore regularly.
 
 ## Upgrade
+
+SiYuan 3.9.0 migrates flashcard data automatically. Back up the workspace
+and upgrade all synchronized clients before reviewing flashcards. Keep an
+independent copy of encrypted notebooks and data before the upgrade. See
+[the official 3.9.0 release](https://github.com/siyuan-note/siyuan/releases/tag/v3.9.0).
 
 ```bash
 helm upgrade siyuan helmforge/siyuan -n siyuan -f production.yaml
