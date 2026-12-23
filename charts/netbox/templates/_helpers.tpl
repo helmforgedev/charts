@@ -144,3 +144,23 @@ app.kubernetes.io/part-of: helmforge
 {{- if hasKey .Values.podLabels "app.kubernetes.io/name" -}}{{ fail "podLabels must not override app.kubernetes.io/name" }}{{- end -}}
 {{- if hasKey .Values.podLabels "app.kubernetes.io/instance" -}}{{ fail "podLabels must not override app.kubernetes.io/instance" }}{{- end -}}
 {{- end -}}
+
+{{- define "netbox.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+{{- define "netbox.externalCredentialPayload" -}}
+{{- $items := list -}}
+{{- if .Values.externalSecrets.enabled -}}
+{{- range .Values.externalSecrets.items -}}
+{{- $items = append $items (dict "name" (.name | default "") "spec" .spec) -}}
+{{- end -}}
+{{- end -}}
+{{- dict "enabled" .Values.externalSecrets.enabled "refreshInterval" .Values.externalSecrets.refreshInterval "items" $items | toJson -}}
+{{- end -}}

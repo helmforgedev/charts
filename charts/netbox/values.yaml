@@ -10,6 +10,10 @@ namespaceOverride: ""
 clusterDomain: cluster.local
 # -- Labels added to every resource.
 commonLabels: {}
+# -- Extra annotations applied to chart-owned resources.
+commonAnnotations: {}
+# -- Inject legacy Kubernetes Service environment variables into application pods.
+enableServiceLinks: false
 
 image:
   # -- Official NetBox Docker image repository.
@@ -142,6 +146,9 @@ database:
     sslMode: prefer
 
 postgresql:
+  image:
+    # -- Keep PostgreSQL 18 data compatible when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- Deploy the HelmForge PostgreSQL subchart.
   enabled: true
   architecture: standalone
