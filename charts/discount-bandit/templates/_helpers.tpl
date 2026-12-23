@@ -216,3 +216,13 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     property: {{ . | quote }}
     {{- end }}
 {{- end -}}
+
+{{- define "discount-bandit.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
