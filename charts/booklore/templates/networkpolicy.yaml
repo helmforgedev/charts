@@ -48,7 +48,7 @@ spec:
     {{- end }}
     - ports:
         - protocol: TCP
-          port: {{ include "booklore.dbPort" . }}
+          port: {{ if .Values.mariadb.enabled }}{{ include "mariadb.listenerPort" .Subcharts.mariadb }}{{ else }}{{ include "booklore.dbPort" . }}{{ end }}
       to:
       {{- if .Values.mariadb.enabled }}
         - podSelector:

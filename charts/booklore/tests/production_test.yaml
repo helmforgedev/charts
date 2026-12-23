@@ -46,3 +46,22 @@ tests:
       - equal:
           path: spec.minAvailable
           value: 1
+
+  - it: permits egress to the MariaDB listener when the Service port differs
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egress.enabled: true
+      mariadb.service.port: 3307
+      mariadb.containerPorts.mariadb: 3308
+    asserts:
+      - equal: {path: "spec.egress[1].ports[0].port", value: 3308}
+  - it: connects through the MariaDB Service port independently of the listener
+    template: templates/deployment.yaml
+    set:
+      mariadb.service.port: 3307
+      mariadb.containerPorts.mariadb: 3308
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: DATABASE_PORT, value: "3307"}
