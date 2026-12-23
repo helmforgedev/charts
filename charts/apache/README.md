@@ -105,7 +105,7 @@ settings are:
 | `autoscaling.enabled` | `false` | Use an HPA instead of the fixed replica count. |
 | `pdb.enabled` | `false` | Render a PodDisruptionBudget. |
 | `externalSecrets.enabled` | `false` | Materialize the Basic Auth Secret with ESO. |
-| `enableServiceLinks` | `false` | Enable legacy Service environment variables in chart-owned pods. |
+| `enableServiceLinks` | `false` | Enable legacy Service environment variables in chart-owned pods. Releases without this value default to `false`. |
 | `commonAnnotations` | `{}` | Annotations added to every chart-owned resource; resource-specific annotations take precedence. |
 
 `containerPorts.http` controls the actual Apache `Listen` directive. It is

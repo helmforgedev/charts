@@ -60,3 +60,29 @@ tests:
             name: basic-auth
             mountPath: /usr/local/apache2/auth
             readOnly: true
+  - it: renders service links as false for null retained values
+    template: deployment.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: renders service links as true for true retained values
+    template: deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+
+  - it: renders service links as false for false retained values
+    template: deployment.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false

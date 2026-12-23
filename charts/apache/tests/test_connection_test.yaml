@@ -19,3 +19,29 @@ tests:
       - matchRegex:
           path: spec.containers[0].command[2]
           pattern: "/healthz"
+  - it: renders service links as false for null retained values
+    template: test-connection.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: false
+
+  - it: renders service links as true for true retained values
+    template: test-connection.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: true
+
+  - it: renders service links as false for false retained values
+    template: test-connection.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: false
