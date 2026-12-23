@@ -55,7 +55,9 @@ kubectl port-forward svc/<release>-komga 25600:80
 
 ## Upgrade Notes
 
-Komga 1.30.3 fixes UI session cleanup, access visibility, and Lucene resource release. The chart listener, storage paths, and configuration interface are unchanged. Back up the configuration PVC before updating.
+Komga 1.30.3 fixes UI session cleanup, access visibility, and Lucene resource release.
+The chart listener, storage paths, and configuration interface are unchanged.
+Back up the configuration PVC before updating.
 See the [upstream release notes](https://github.com/gotson/komga/releases/tag/1.30.3).
 
 Komga [1.30.2](https://github.com/gotson/komga/releases/tag/1.30.2) fixes
