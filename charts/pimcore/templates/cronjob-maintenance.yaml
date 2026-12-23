@@ -8,6 +8,7 @@ metadata:
   labels:
     {{- include "pimcore.labels" . | nindent 4 }}
     app.kubernetes.io/component: maintenance
+  {{- include "pimcore.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   schedule: {{ .Values.maintenance.schedule | quote }}
   concurrencyPolicy: {{ .Values.maintenance.concurrencyPolicy }}
@@ -20,6 +21,7 @@ spec:
           labels:
             {{- include "pimcore.componentSelectorLabels" (dict "root" . "component" "maintenance") | nindent 12 }}
         spec:
+          enableServiceLinks: {{ $.Values.enableServiceLinks }}
           restartPolicy: OnFailure
           serviceAccountName: {{ include "pimcore.serviceAccountName" . }}
           automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}

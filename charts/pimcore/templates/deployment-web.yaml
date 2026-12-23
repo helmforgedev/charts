@@ -7,6 +7,7 @@ metadata:
   labels:
     {{- include "pimcore.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
+  {{- include "pimcore.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: {{ .Values.web.replicaCount }}
   {{- $projectConcurrent := or (not .Values.project.persistence.enabled) (has "ReadWriteMany" .Values.project.persistence.accessModes) }}
@@ -26,12 +27,13 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include "pimcore.secretChecksum" . }}
+        checksum/config: {{ (include (print $.Template.BasePath "/configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "pimcore.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}

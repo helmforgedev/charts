@@ -219,3 +219,25 @@ exec "$@"
 {{- if hasKey .Values.podLabels "app.kubernetes.io/name" -}}{{ fail "podLabels must not override app.kubernetes.io/name" }}{{- end -}}
 {{- if hasKey .Values.podLabels "app.kubernetes.io/instance" -}}{{ fail "podLabels must not override app.kubernetes.io/instance" }}{{- end -}}
 {{- end -}}
+
+{{/* Required annotations take precedence over resource-specific and common annotations. */}}
+{{- define "pimcore.renderAnnotations" -}}
+{{- $annotations := mergeOverwrite (dict) (.root.Values.commonAnnotations | default dict) (.specific | default dict) (.required | default dict) -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | indent 2 }}
+{{- end -}}
+{{- end -}}
+
+{{/* Hash the payload of every rendered Secret without metadata. */}}
+{{- define "pimcore.secretChecksum" -}}
+{{- $payloads := list -}}
+{{- range (regexSplit "(?m)^---[ \t]*$" (include (print $.Template.BasePath "/secret.yaml") .) -1) -}}
+  {{- with (trim . | fromYaml) -}}
+    {{- if eq .kind "Secret" -}}
+      {{- $payloads = append $payloads (dict "data" (.data | default dict) "stringData" (.stringData | default dict)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $payloads | sha256sum -}}
+{{- end -}}
