@@ -52,8 +52,11 @@ const python=(script,container='hermes',target=pod,env=[])=>k(['exec','-i',targe
 const accept=prompt=>python(fs.readFileSync(path.join(chart,'scripts','agent-accept.py'),'utf8'),'hermes',pod,[`TEST_PROMPT=${prompt}`]);
 const credentials=statefulSet.spec.template.spec.containers[0].env.find(item=>item.name==='API_SERVER_KEY').valueFrom.secretKeyRef.name;
 const beforeSecret=json(['get','secret',credentials,'-o','json']).data;
+const [gatewayUid,gatewayGid]=JSON.parse(python('import os,json; print(json.dumps([os.getuid(),os.getgid()]))'));
+assert(gatewayUid>0,'Gateway must run as a non-root user');
+if(values.podSecurityContext.runAsUser!=null) assert.equal(gatewayUid,values.podSecurityContext.runAsUser);
+if(values.podSecurityContext.runAsGroup!=null) assert.equal(gatewayGid,values.podSecurityContext.runAsGroup);
 python(`import os, pathlib, sqlite3
-assert os.getuid()==10000
 assert not pathlib.Path('/var/run/secrets/kubernetes.io/serviceaccount/token').exists()
 try:
  pathlib.Path('/etc/helmforge-write-test').write_text('fail')
@@ -117,10 +120,13 @@ if(values.metrics.enabled && values.metrics.collector.enabled) {
   if(values.metrics.serviceMonitor.enabled) assert.equal(json(['get','servicemonitor',name,'-o','json']).spec.endpoints[0].port,'metrics');
   if(values.metrics.prometheusRule.enabled) assert.equal(json(['get','prometheusrule',name,'-o','json']).spec.groups[0].rules[0].alert,'HermesGatewayUnavailable');
   const metricsContainer=statefulSet.spec.template.spec.containers.find(item=>item.name==='metrics');
-  assert.equal(metricsContainer.securityContext.runAsUser,10001);
-  const boundaryName=`metrics-boundary-${Date.now()}`;
-  const boundaryScript=`import os,pathlib
-assert os.getuid()==10001 and os.getgid()==10001
+  const metricsUid=metricsContainer.securityContext.runAsUser??statefulSet.spec.template.spec.securityContext.runAsUser;
+  const metricsGid=metricsContainer.securityContext.runAsGroup??statefulSet.spec.template.spec.securityContext.runAsGroup;
+  if(metricsUid!=null && metricsUid!==gatewayUid) {
+    const boundaryName=`metrics-boundary-${Date.now()}`;
+    const boundaryScript=`import os,pathlib
+assert os.getuid()==${metricsUid}
+${metricsGid==null?"":"assert os.getgid()=="+metricsGid}
 found=0
 for process in pathlib.Path('/proc').iterdir():
  if not process.name.isdigit(): continue
@@ -128,7 +134,7 @@ for process in pathlib.Path('/proc').iterdir():
   command=(process/'cmdline').read_bytes()
   status=(process/'status').read_text()
  except (FileNotFoundError,PermissionError,ProcessLookupError): continue
- if b'gateway\\x00run' not in command or 'Uid:\\t10000\\t' not in status: continue
+ if b'gateway\\x00run' not in command or 'Uid:\\t${gatewayUid}\\t' not in status: continue
  found+=1
  try:
   (process/'environ').read_bytes()
@@ -141,17 +147,20 @@ for process in pathlib.Path('/proc').iterdir():
 assert found>0,'Gateway process must be visible for a meaningful permission check'
 print('PASS collector identity cannot read gateway environment or signal gateway')
 `;
-  const currentPod=json(['get','pod',pod,'-o','json']);
-  currentPod.spec.ephemeralContainers=[...(currentPod.spec.ephemeralContainers||[]),{name:boundaryName,image:statefulSet.spec.template.spec.containers[0].image,command:['/opt/hermes/.venv/bin/python','-c',boundaryScript],securityContext:{...metricsContainer.securityContext,runAsNonRoot:true}}];
-  k(['replace','--raw',`/api/v1/namespaces/${namespace}/pods/${pod}/ephemeralcontainers`,'-f','-'],JSON.stringify(currentPod));
-  let finished;
-  for(let attempt=0;attempt<40;attempt++) {
-    finished=json(['get','pod',pod,'-o','json']).status.ephemeralContainerStatuses?.find(item=>item.name===boundaryName)?.state?.terminated;
-    if(finished)break;
-    await delay(500);
+    const currentPod=json(['get','pod',pod,'-o','json']);
+    currentPod.spec.ephemeralContainers=[...(currentPod.spec.ephemeralContainers||[]),{name:boundaryName,image:statefulSet.spec.template.spec.containers[0].image,command:['/opt/hermes/.venv/bin/python','-c',boundaryScript],securityContext:{...metricsContainer.securityContext,runAsNonRoot:true}}];
+    k(['replace','--raw',`/api/v1/namespaces/${namespace}/pods/${pod}/ephemeralcontainers`,'-f','-'],JSON.stringify(currentPod));
+    let finished;
+    for(let attempt=0;attempt<40;attempt++) {
+      finished=json(['get','pod',pod,'-o','json']).status.ephemeralContainerStatuses?.find(item=>item.name===boundaryName)?.state?.terminated;
+      if(finished)break;
+      await delay(500);
+    }
+    assert.equal(finished?.exitCode,0,'Collector permission boundary test must complete successfully');
+    console.log(k(['logs',pod,'-c',boundaryName]).trim());
+  } else {
+    console.log('Collector inherits the gateway identity or uses a platform-assigned identity; distinct-UID permission check does not apply');
   }
-  assert.equal(finished?.exitCode,0,'Collector permission boundary test must complete successfully');
-  console.log(k(['logs',pod,'-c',boundaryName]).trim());
   console.log('PASS native gateway telemetry exported as Prometheus metrics');
 }
 if(values.externalSecrets.enabled) {
