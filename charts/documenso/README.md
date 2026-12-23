@@ -243,6 +243,11 @@ writable data filesystems and independent NetworkPolicy contracts are required.
 
 ## Upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 Documenso 2.23.0 adds grouped signing fields, external two-factor codes, improved admin search and access controls, and fixes envelope
 pagination and cancelled-document visibility. The 2.23.1 release refreshes dependencies. See
 [2.23.0](https://github.com/documenso/documenso/releases/tag/v2.23.0) and
