@@ -3,6 +3,7 @@ suite: Backup
 templates:
   - backup-configmap.yaml
   - backup-cronjob.yaml
+  - backup-serviceaccount.yaml
   - secret.yaml
 release:
   name: test
@@ -39,6 +40,75 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
           value: false
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: test-vaultwarden-backup
+
+  - it: should create the dedicated ServiceAccount for Secret credentials
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: backup-credentials
+    template: backup-serviceaccount.yaml
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: metadata.name
+          value: test-vaultwarden-backup
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: should preserve an external backup ServiceAccount
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: backup-credentials
+      backup.serviceAccount.create: false
+      backup.serviceAccount.name: external-backup
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: backup-serviceaccount.yaml
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: external-backup
+        template: backup-cronjob.yaml
+
+  - it: should preserve workload identity annotations and token mount
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.serviceAccount.name: identity-backup
+      backup.serviceAccount.automountServiceAccountToken: true
+      backup.serviceAccount.annotations:
+        example.com/identity: backup
+    asserts:
+      - equal:
+          path: metadata.name
+          value: identity-backup
+        template: backup-serviceaccount.yaml
+      - equal:
+          path: metadata.annotations["example.com/identity"]
+          value: backup
+        template: backup-serviceaccount.yaml
+      - equal:
+          path: automountServiceAccountToken
+          value: true
+        template: backup-serviceaccount.yaml
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: identity-backup
+        template: backup-cronjob.yaml
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: true
+        template: backup-cronjob.yaml
 
   - it: should render backup cronjob for postgresql mode
     set:
