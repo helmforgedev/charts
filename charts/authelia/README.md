@@ -37,7 +37,8 @@ migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgre
 logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
 to upgrade. MySQL subchart 3.0.0 upgrades MySQL from 26.7.0 to 26.10.0. Allow its system-table upgrade to complete before
 application startup. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
-`commonAnnotations` for annotations on chart-owned resources, with resource-specific values taking precedence.
+`commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Use `podAnnotations` for Pod template metadata.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
