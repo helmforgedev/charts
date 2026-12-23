@@ -22,6 +22,19 @@ For a bundled database with credentials managed outside the release, set
 `postgresql.auth.existingSecretUserPasswordKey`. The application and PostgreSQL
 subchart then reference the same stable Secret contract.
 
+## PostgreSQL subchart 3.x upgrade
+
+The bundled PostgreSQL server continues to use `18.7-trixie`. Keep the existing
+image major and claim when updating the parent chart. Back up the database,
+verify the current server major and retain the credentials before upgrading.
+To move to PostgreSQL 19, provision new PostgreSQL storage, export the old
+application database using `pg_dump`, restore it to the new database, and
+validate the application before redirecting the database connection.
+Use the [PostgreSQL major upgrade guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+For a routine Helm upgrade use `--reset-then-reuse-values` on Helm 3.14 or
+later, or export the release overrides with `helm get values` and pass them
+with `helm upgrade --reset-values -f` on earlier versions.
+
 ## External Database
 
 For managed PostgreSQL, disable the subchart and provide the external endpoint:
