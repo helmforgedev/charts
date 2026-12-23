@@ -36,6 +36,13 @@ Deploy [Apache Guacamole](https://guacamole.apache.org) on Kubernetes — a clie
 
 > Security posture acceptable with operator-provided resource limits, security contexts, and network policy.
 
+## Dependency upgrade considerations
+
+Subchart PostgreSQL 3.0.0 retains the previous PostgreSQL 18.6 engine pin; MySQL 3.0.0 retains MySQL 26.10.0. Preserve custom
+engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
+the [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
+`enableServiceLinks: true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
 ## Installation
 
 ### HTTPS Repository
