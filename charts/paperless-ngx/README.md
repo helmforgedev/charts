@@ -228,6 +228,7 @@ externalSecrets:
 | `tika.enabled` | `false` | Deploy Apache Tika, together with `gotenberg.enabled` |
 | `tika.containerPorts.http` | `9998` | Tika process and Service listener |
 | `gotenberg.enabled` | `false` | Deploy Gotenberg, together with `tika.enabled` |
+| `gotenberg.image.tag` | `8.40.0` | Pinned Gotenberg 8 security release |
 | `gotenberg.containerPorts.http` | `3000` | Gotenberg process and Service listener |
 | `resources.limits.memory` | `2Gi` | Paperless-ngx memory limit |
 | `service.port` | `80` | Service port exposed by Kubernetes |
@@ -270,6 +271,12 @@ database, documents and data volume, and allow the search index rebuild to
 complete before evaluating readiness and search results. When TLS terminates
 at a trusted endpoint, set `PAPERLESS_COOKIE_SECURE=true` through the existing
 extra environment interface if secure cookies are required.
+
+The optional Gotenberg image moves to [8.40.0](https://github.com/gotenberg/gotenberg/releases/tag/v8.40.0),
+the final 8.x release, to incorporate security fixes beyond the 8.38 version in the
+Paperless-ngx upstream compose example. Review customized Gotenberg arguments and
+network restrictions against the [8.38](https://github.com/gotenberg/gotenberg/releases/tag/v8.38.0),
+[8.39](https://github.com/gotenberg/gotenberg/releases/tag/v8.39.0), and 8.40 release notes.
 
 The PostgreSQL dependency moves to 3.0.0 while retaining its existing server
 pin of 18.7 and existing claim. Move to PostgreSQL 19 separately using the

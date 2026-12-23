@@ -64,10 +64,45 @@ const webContainer = webPod.spec.containers.find(item => item.name === 'paperles
 const webPort = webContainer?.ports?.find(port => port.name === 'http')?.containerPort;
 assert.ok(Number.isInteger(webPort), 'Named Paperless-ngx HTTP container port required');
 const webServicePort = webService.spec.ports.find(port => port.name === 'http').port;
+const conversionEnabled = webContainer.env?.some(item =>
+  item.name === 'PAPERLESS_TIKA_ENABLED' && item.value === 'true') ?? false;
 const smokePod = `${release}-runtime-smoke`.slice(0, 63).replace(/-+$/, '');
 kubectl(['delete', 'pod', smokePod, '--ignore-not-found=true', '--wait=true']);
 try {
-  const requestScript = `import urllib.request; request = urllib.request.Request("http://${webService.metadata.name}:${webServicePort}/", headers={"Host": "localhost"}); response = urllib.request.urlopen(request, timeout=15); print(response.status); response.close()`;
+  let requestScript = `import urllib.request; request = urllib.request.Request("http://${webService.metadata.name}:${webServicePort}/", headers={"Host": "localhost"}); response = urllib.request.urlopen(request, timeout=15); print(response.status); response.close()`;
+  if (conversionEnabled) {
+    const gotenbergService = service('gotenberg');
+    const tikaService = service('tika');
+    assert.ok(gotenbergService && tikaService, 'Document conversion services required');
+    const gotenbergUrl = `http://${gotenbergService.metadata.name}:${gotenbergService.spec.ports.find(port => port.name === 'http').port}`;
+    const tikaUrl = `http://${tikaService.metadata.name}:${tikaService.spec.ports.find(port => port.name === 'http').port}`;
+    requestScript += String.raw`
+import uuid
+
+rtf = b"{\\rtf1\\ansi HelmForge conversion smoke}"
+html = b"<!doctype html><html><body><p>HelmForge conversion smoke</p></body></html>"
+
+def convert(route, filename, mime, data):
+    boundary = uuid.uuid4().hex
+    header = (f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="{filename}"\r\n'
+              f'Content-Type: {mime}\r\n\r\n').encode()
+    body = header + data + f'\r\n--{boundary}--\r\n'.encode()
+    request = urllib.request.Request("${gotenbergUrl}" + route, data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+    with urllib.request.urlopen(request, timeout=60) as response:
+        pdf = response.read()
+        assert response.status == 200 and response.headers.get_content_type() == "application/pdf"
+        assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
+
+convert("/forms/chromium/convert/html", "index.html", "text/html", html)
+convert("/forms/libreoffice/convert", "fixture.rtf", "application/rtf", rtf)
+request = urllib.request.Request("${tikaUrl}/tika", data=rtf,
+    headers={"Content-Type": "application/rtf", "Accept": "text/plain"}, method="PUT")
+with urllib.request.urlopen(request, timeout=30) as response:
+    assert response.status == 200 and b"HelmForge conversion smoke" in response.read()
+print("Chromium HTML, LibreOffice RTF PDF conversion and Tika RTF extraction passed")
+`;
+  }
   const smokeManifest = {
     apiVersion: 'v1',
     kind: 'Pod',
@@ -79,7 +114,7 @@ try {
       },
     },
     spec: {
-      activeDeadlineSeconds: 60,
+      activeDeadlineSeconds: conversionEnabled ? 180 : 60,
       automountServiceAccountToken: false,
       restartPolicy: 'Never',
       securityContext: webPod.spec.securityContext,
@@ -94,20 +129,22 @@ try {
   };
   kubectl(['apply', '-f', '-'], JSON.stringify(smokeManifest));
   let phase = '';
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  for (let attempt = 0; attempt < smokeManifest.spec.activeDeadlineSeconds; attempt += 1) {
     phase = kubectl(['get', 'pod', smokePod, '-o', 'jsonpath={.status.phase}']).trim();
     if (phase === 'Succeeded' || phase === 'Failed') break;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_000);
   }
   const webResponse = kubectl(['logs', smokePod]).trim();
   assert.equal(phase, 'Succeeded', `Paperless-ngx smoke pod failed: ${webResponse}`);
-  assert.match(webResponse, /^(?:2|3)\d{2}$/, 'Paperless-ngx success response with allowed Host required');
+  const [webStatus, conversionResult] = webResponse.split(/\r?\n/);
+  assert.match(webStatus, /^(?:2|3)\d{2}$/, 'Paperless-ngx success response with allowed Host required');
+  if (conversionEnabled) {
+    assert.equal(conversionResult, 'Chromium HTML, LibreOffice RTF PDF conversion and Tika RTF extraction passed');
+    console.log(conversionResult);
+  }
 } finally {
   kubectl(['delete', 'pod', smokePod, '--ignore-not-found=true', '--wait=true']);
 }
-
-const conversionEnabled = webContainer.env?.some(item =>
-  item.name === 'PAPERLESS_TIKA_ENABLED' && item.value === 'true') ?? false;
 
 for (const [name, path, expected] of [
   ['tika', '/tika', /tika/i],

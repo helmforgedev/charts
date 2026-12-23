@@ -70,8 +70,11 @@ together.
 ## Version Pinning Note
 
 `appVersion` and `image.tag` are `3.6.3`, verified on GitHub Releases and as
-`ghcr.io/paperless-ngx/paperless-ngx:3.6.3`. Tika `3.3.1.0` and Gotenberg
-`8.37.0` match the versions used in the upstream compose files for that release.
+`ghcr.io/paperless-ngx/paperless-ngx:3.6.3`. The upstream compose files use Tika
+`3.3.1.0` and Gotenberg `8.38`. The chart pins Gotenberg `8.40.0`, the final
+Gotenberg 8 release, for the security fixes added in 8.38, 8.39, and 8.40. The
+runtime smoke checks the actual Chromium HTML and LibreOffice conversion routes.
+See the [Gotenberg 8.40.0 release](https://github.com/gotenberg/gotenberg/releases/tag/v8.40.0).
 
 <!-- @AI-METADATA
 type: chart-docs
