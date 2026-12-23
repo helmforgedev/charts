@@ -248,10 +248,24 @@ jobs:
             --sign --key "${{ secrets.GPG_KEY_NAME }}" --keyring /tmp/secring.gpg
           for pkg in .dist/*.tgz; do
             echo "Publishing $pkg to OCI"
-            if ! PUSH_OUTPUT=$(helm push "$pkg" "$OCI_REGISTRY" 2>&1); then
+            # Retry the same signed archive when GHCR cannot yet resolve the
+            # manifest it just accepted. Repackaging would create a new manifest.
+            for attempt in 1 2 3 4 5; do
+              if PUSH_OUTPUT=$(helm push "$pkg" "$OCI_REGISTRY" 2>&1); then
+                break
+              fi
               printf '%s\n' "$PUSH_OUTPUT" >&2
-              exit 1
-            fi
+              case "$PUSH_OUTPUT" in
+                *'failed to perform "Tag" on destination:'*'not found'*)
+                  if [ "$attempt" -eq 5 ]; then
+                    exit 1
+                  fi
+                  echo "Registry manifest not visible yet; retrying push of $pkg"
+                  sleep "$((attempt * 10))"
+                  ;;
+                *) exit 1 ;;
+              esac
+            done
             printf '%s\n' "$PUSH_OUTPUT"
             DIGEST=$(echo "$PUSH_OUTPUT" | grep -oE 'sha256:[a-f0-9]{64}')
             echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
