@@ -35,6 +35,11 @@ To skip the wizard and deploy a pre-configured instance, provide `config.adGuard
 
 ## Upstream Version Notes
 
+AdGuard Home 1.0.3 fixes upstream DNS file disclosure, client identifier matching, DNS
+rewrite handling and DHCP validation. The TLS API now documents DNSCrypt properties as
+read-only. Set these properties in the configuration file when needed.
+See the [upstream release notes](https://github.com/AdguardTeam/AdGuardHome/releases/tag/v1.0.3).
+
 AdGuard Home `1.0.2` fixes DNS request stability and HTTPS upstream connection
 handling. The previous patch, `1.0.1`, fixes web interface, reverse proxy,
 query log and DNS rewrite behavior. The chart retains its setup, web, and DNS
@@ -199,7 +204,7 @@ backup:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/adguard/adguardhome` | Container image |
-| `image.tag` | `v1.0.2` | Image tag |
+| `image.tag` | `v1.0.3` | Image tag |
 | `image.pullPolicy` | `IfNotPresent` | Pull policy |
 
 ### General Configuration
