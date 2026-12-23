@@ -23,10 +23,10 @@ queue workers backed by PostgreSQL, Redis, and S3-compatible storage.
 
 ## Dependency upgrade considerations
 
-With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
 chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
-using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
-`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
 
 Match the backup client to custom or external database versions.
 The database backup Job fails before upload if the SQL dump or compression fails.
