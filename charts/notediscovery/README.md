@@ -151,6 +151,11 @@ volume.
 
 ## Upgrade Notes
 
+NoteDiscovery 0.36.5 adds Arabic translations, prevents moving or deleting the root notes
+directory, and revokes shares when containing folders are deleted. Review existing share
+links and back up the notes volume before upgrading.
+See the [upstream release notes](https://github.com/gamosoft/NoteDiscovery/releases/tag/v0.36.5).
+
 ### Upgrading to 0.36.2
 
 NoteDiscovery `0.36.2` adds Swedish and translates additional interface
