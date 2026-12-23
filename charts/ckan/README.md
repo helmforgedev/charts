@@ -220,6 +220,11 @@ dependency, and first-start checks.
 
 ## Upgrade considerations
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 CKAN 2.12.2 fixes four security issues and a DataStore field validation defect. Check integrations that relied on active file previews
 because resource downloads now have safer headers and embedded web views are sandboxed. The upstream release reports no schema migration.
 See [the security release announcement](https://ckan.org/blog/ckan-2122-2118-released-security-patch).
