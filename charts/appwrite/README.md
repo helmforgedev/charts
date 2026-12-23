@@ -123,7 +123,9 @@ creates and reuses a dedicated jobs Secret, separate from the existing
 application encryption Secret. If integrating an external orchestrator, provide
 the same value with `appwrite.jobsSecret.existingSecret` and
 `appwrite.jobsSecret.key`. An explicitly configured `_APP_JOBS_SECRET` in the
-existing extra environment values takes precedence.
+existing extra environment values takes precedence. Releases without the new
+jobs Secret settings receive the generated credential under the default key
+appwrite-jobs-secret.
 
 Back up MariaDB, shared volumes, Redis and application credentials, pause
 traffic, and run the documented Appwrite `migrate` command after updating the

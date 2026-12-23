@@ -121,7 +121,13 @@ true
 {{- end -}}
 
 {{- define "appwrite.jobsSecretName" -}}
-{{- .Values.appwrite.jobsSecret.existingSecret | default (printf "%s-jobs" (include "appwrite.fullname" .)) -}}
+{{- $jobsSecret := .Values.appwrite.jobsSecret | default dict -}}
+{{- $jobsSecret.existingSecret | default (printf "%s-jobs" (include "appwrite.fullname" .)) -}}
+{{- end -}}
+
+{{- define "appwrite.jobsSecretKey" -}}
+{{- $jobsSecret := .Values.appwrite.jobsSecret | default dict -}}
+{{- $jobsSecret.key | default "appwrite-jobs-secret" -}}
 {{- end -}}
 
 {{/* ---- Database helpers ---- */}}
@@ -389,7 +395,7 @@ localhost
   valueFrom:
     secretKeyRef:
       name: {{ include "appwrite.jobsSecretName" . | quote }}
-      key: {{ .Values.appwrite.jobsSecret.key | quote }}
+      key: {{ include "appwrite.jobsSecretKey" . | quote }}
 {{- end }}
 - name: _APP_OPENSSL_KEY_V1
   valueFrom:
