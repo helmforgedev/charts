@@ -301,6 +301,11 @@ See `examples/`:
 
 ## Operational notes
 
+Valkey 9.2.2 is a security release correcting scripting, ACL-adjacent propagation,
+Sentinel messages, persistence and replication reliability. Back up persistent data before
+upgrading and verify client authentication and healthy topology after rollout.
+See the [upstream release notes](https://github.com/valkey-io/valkey/releases/tag/9.2.2).
+
 - `replication` and `sentinel` are different operational contracts.
 - `sentinel` requires Sentinel-compatible clients for automatic primary discovery.
 - `cluster` requires Valkey Cluster-compatible clients.
