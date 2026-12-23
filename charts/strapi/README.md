@@ -237,3 +237,6 @@ Use `commonAnnotations` for chart-owned resource metadata. Resource-specific ann
 Use `podAnnotations` for Pod template metadata.
 
 Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
