@@ -20,7 +20,7 @@ topology, trust boundaries and intentional non-goals.
 
 ## Operating contract
 
-- Official `twentycrm/twenty:v2.71.0` image pinned by immutable release tag.
+- Official `twentycrm/twenty:v2.72.0` image pinned by immutable release tag.
 - One Recreate Pod serializes migrations and shares local files between server and worker. This chart does not claim
   application HA or horizontal scaling.
 - Native first-administrator and workspace activation before public startup, followed by explicit closure of public
@@ -66,6 +66,26 @@ topology uses the HelmForge PostgreSQL and Redis dependencies.
 Render an example before installation with `helm template crm helmforge/twenty -n crm -f examples/production.yaml` and
 replace every example hostname, Secret reference and network range.
 
+## Redis 8.12 dependency upgrade
+
+Twenty 2.72 changes workflow sharing, inbox notification preferences, unread summary
+queries, record tool arguments, and standalone page widths. Back up PostgreSQL, Redis
+queue state, application files and retained identity. Verify workspace activation, access
+controls, migrations, and native worker processing.
+See the [official upstream release notes](https://github.com/twentyhq/twenty/releases/tag/twenty/v2.72.0).
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
+
 ## Upgrading to Twenty 2.71
 
 Take a coordinated backup of PostgreSQL, Redis, application files, and the retained encryption and server identity
@@ -86,7 +106,7 @@ Secrets or External Secrets and inspect the full contract with `helm show values
 | Parameter | Default | Purpose |
 |---|---:|---|
 | `replicaCount` | `1` | Fixed single-Pod application topology. |
-| `image.tag` | `v2.71.0` | Official Twenty image pinned by release tag. |
+| `image.tag` | `v2.72.0` | Official Twenty image pinned by release tag. |
 | `server.publicUrl` | `""` | Required stable HTTPS origin used by authentication and links. |
 | `bootstrap.email` | `owner@example.test` | Initial administrator email. |
 | `bootstrap.workspaceName` | `HelmForge CRM` | Initial workspace display name. |
