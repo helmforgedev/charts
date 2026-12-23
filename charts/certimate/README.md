@@ -85,7 +85,10 @@ gatewayAPI:
 
 ## Operations
 
-Certimate 0.4.40 changes the default key algorithm for new certificate workflows from RSA2048 to EC384 and for new ACME accounts from EC256 to EC384. Existing keys are retained. Choose the algorithm explicitly when a new workflow must maintain previous compatibility. The PocketBase volume and chart listener are unchanged.
+Certimate 0.4.40 changes the default key algorithm for new certificate workflows from RSA2048 to EC384 and for new ACME accounts from EC256 to EC384.
+Existing keys are retained. Choose the algorithm explicitly when a new
+workflow must maintain previous compatibility. The PocketBase volume and
+chart listener are unchanged.
 See the [upstream release notes](https://github.com/certimate-go/certimate/releases/tag/v0.4.40).
 
 Back up the PersistentVolumeClaim before upgrades. Certimate stores its
