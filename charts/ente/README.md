@@ -83,7 +83,11 @@ Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration
 volume following the [major migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
 `backup.postgresqlImage: docker.io/library/postgres:19.0-trixie` before relying on scheduled PostgreSQL 19 backups, and verify
-restoration on the target database. Match the backup client major version to any custom server. Set `enableServiceLinks:
+restoration on the target database. Match the backup client major version to any custom server.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
+Set `enableServiceLinks:
 true` only for custom integrations needing Service environment variables; the default is DNS discovery.
 
 ## Installation
