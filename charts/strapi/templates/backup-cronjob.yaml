@@ -170,6 +170,8 @@ spec:
                     - ALL
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -198,11 +200,15 @@ spec:
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: scripts
                   mountPath: /scripts
                 - name: backup-workdir
                   mountPath: /backup/out
           volumes:
+            - name: mc-config
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: {{ include "strapi.fullname" . }}-backup-scripts
