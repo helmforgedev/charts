@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: n8n Service links
+templates:
+  - templates/*.yaml
+tests:
+  - it: renders Deployment Service links for legacy missing
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit false
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit true
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Deployment Service links for legacy missing
+    template: templates/worker-deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/queue-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit false
+    template: templates/worker-deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/queue-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit true
+    template: templates/worker-deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/queue-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders CronJob Service links for legacy missing
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit false
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit true
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: true

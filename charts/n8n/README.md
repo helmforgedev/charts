@@ -159,7 +159,7 @@ externalSecrets:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/n8nio/n8n` | n8n container image repository |
-| `image.tag` | `3.5.4` | n8n container image tag |
+| `image.tag` | `3.6.4` | n8n container image tag |
 | `commonAnnotations` | `{}` | Annotations added to every chart-owned resource |
 | `enableServiceLinks` | `false` | Inject Kubernetes Service environment variables into n8n Pods. The default uses DNS discovery. |
 | `containerPorts.http` | `5678` | Main n8n process HTTP listener |
@@ -178,7 +178,7 @@ externalSecrets:
 | `queue.concurrency` | `10` | Concurrent workflows per worker |
 | `queue.persistence.shareMainVolume` | `true` | Mount the main n8n data PVC into worker pods |
 | `terminationGracePeriodSeconds` | `75` | Kubernetes pod shutdown grace period |
-| `redis.enabled` | `false` | Deploy Redis subchart (`helmforge/redis` `3.1.0`) |
+| `redis.enabled` | `false` | Deploy Redis subchart (`helmforge/redis` `4.0.1`) |
 | `taskRunners.mode` | `external` | Task runner mode (`internal` or `external`) |
 | `taskRunners.image.repository` | `docker.io/n8nio/runners` | External task runner sidecar image repository |
 | `taskRunners.image.tag` | `""` | External task runner sidecar tag (defaults to `image.tag`) |
@@ -225,6 +225,13 @@ externalSecrets:
   encryption key before starting n8n.
 
 ## Upgrade Notes
+
+For n8n 3.6.4, back up the application database and encryption key, drain
+queue workers as described below, and keep main, worker and runner images
+on 3.6.4. The intermediate 3.6.0 release makes SQLite migrations with foreign
+keys disabled atomic. The 3.6.4 release rejects OAuth2 error responses even
+when the server returns HTTP 200. Review the [3.6.0 through 3.6.4 changes](https://github.com/n8n-io/n8n/compare/n8n%403.5.4...n8n%403.6.4).
+The bundled Redis chart moves to patch 4.0.1; retain data and credentials.
 
 ### Upgrading to 3.5.4
 
