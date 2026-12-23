@@ -12,6 +12,8 @@
     },
     "nameOverride": { "type": "string", "maxLength": 63 },
     "fullnameOverride": { "type": "string", "maxLength": 63 },
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" }, "default": {} },
     "commonLabels": { "type": "object", "additionalProperties": { "type": "string" } },
     "image": {
       "type": "object",
@@ -260,11 +262,23 @@
             "runAsGroup": { "type": "integer", "minimum": 0 }
           }
         },
+        "serviceAccount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": { "type": "boolean" },
+            "name": { "type": "string" },
+            "annotations": { "type": "object", "additionalProperties": { "type": "string" } },
+            "automountServiceAccountToken": { "type": "boolean" }
+          }
+        },
         "s3": {
           "type": "object",
           "additionalProperties": false,
           "required": ["endpoint", "bucket", "prefix", "createBucketIfNotExists", "existingSecret", "existingSecretAccessKeyKey", "existingSecretSecretKeyKey", "accessKey", "secretKey"],
           "properties": {
+            "credentialsFromPodIdentity": { "type": "boolean", "default": false },
+            "region": { "type": "string", "default": "" },
             "endpoint": { "type": "string" },
             "bucket": { "type": "string" },
             "prefix": { "type": "string" },

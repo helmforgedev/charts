@@ -9,10 +9,7 @@ metadata:
   labels:
     {{- include "opensign.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ $component }}
-  {{- with $.Values.ingress.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "opensign.renderAnnotations" (dict "root" $ "specific" $.Values.ingress.annotations) | nindent 2 }}
 spec:
   {{- with $.Values.ingress.ingressClassName }}
   ingressClassName: {{ . }}

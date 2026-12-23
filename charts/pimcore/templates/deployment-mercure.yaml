@@ -8,6 +8,7 @@ metadata:
   labels:
     {{- include "pimcore.labels" . | nindent 4 }}
     app.kubernetes.io/component: mercure
+  {{- include "pimcore.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: {{ .Values.mercure.replicaCount }}
   selector:
@@ -18,6 +19,7 @@ spec:
       labels:
         {{- include "pimcore.componentSelectorLabels" (dict "root" . "component" "mercure") | nindent 8 }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "pimcore.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
@@ -92,6 +94,7 @@ metadata:
   labels:
     {{- include "pimcore.labels" . | nindent 4 }}
     app.kubernetes.io/component: mercure
+  {{- include "pimcore.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   type: ClusterIP
   ports:

@@ -7,6 +7,7 @@ metadata:
   labels:
     {{- include "openreplay.labels" . | nindent 4 }}
     app.kubernetes.io/component: rustfs
+  {{- include "openreplay.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: 1
   selector:
@@ -27,6 +28,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "openreplay.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:
@@ -104,6 +106,7 @@ metadata:
   labels:
     {{- include "openreplay.labels" . | nindent 4 }}
     app.kubernetes.io/component: rustfs
+  {{- include "openreplay.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   ports:
     - name: s3

@@ -13,6 +13,12 @@ networking.
 - Ingress, Gateway API, dual-stack Services, HPA, disruption budgets, and NetworkPolicy.
 - Pinned official image digests with non-root execution and explicit security boundaries.
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## Install
 
 ```bash

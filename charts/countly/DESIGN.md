@@ -65,7 +65,10 @@ The upstream `countly/countly-server:25.05.4` combined image is an explicit
 exception: its `/sbin/my_init` supervisor starts as root and then uses
 `setuser countly` for the Node.js API and dashboard processes. Therefore the
 main container cannot safely use `runAsNonRoot` or a read-only root filesystem
-without replacing the upstream entrypoint. Privilege escalation is disabled
+without replacing the upstream entrypoint. The container drops the default
+Linux capability set and explicitly adds `CHOWN`, `DAC_OVERRIDE`, `FOWNER`,
+`KILL`, `NET_BIND_SERVICE`, `SETGID`, and `SETUID` for the upstream supervisor,
+user transitions, file ownership and listeners. Privilege escalation is disabled
 and the pod uses `RuntimeDefault` seccomp. Review this exception when upgrading
 the upstream image.
 

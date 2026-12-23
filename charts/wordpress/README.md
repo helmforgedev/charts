@@ -16,6 +16,12 @@ helm install wordpress helmforge/wordpress
 helm install wordpress oci://ghcr.io/helmforgedev/helm/wordpress
 ```
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## Upgrade notes for 7.1.3
 
 WordPress 7.1.3 is a maintenance and security release with seven security fixes

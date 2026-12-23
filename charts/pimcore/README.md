@@ -34,6 +34,12 @@ chart never invents or reuses registration data. Installation runs only when
 `install.enabled=true` and a matching product key, instance identifier, and
 encryption secret are supplied.
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## Install
 
 ```bash

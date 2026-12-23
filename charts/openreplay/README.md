@@ -18,6 +18,12 @@ The OpenReplay application images are linux/amd64 only. Kubernetes 1.31+ and an
 amd64 node pool are required. Upstream's minimum for low/moderate traffic is 2
 vCPU, 8 GiB memory, and 50 GiB storage; production capacity needs load testing.
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## Architecture
 
 Public traffic terminates at an operator-managed Ingress controller or Gateway and reaches the chart's Caddy router.

@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "openreplay.labels" . | nindent 4 }}
     app.kubernetes.io/component: router
+  {{- include "openreplay.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: {{ .Values.router.replicaCount }}
   selector:
@@ -21,11 +22,12 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/router-configmap.yaml") . | sha256sum }}
+        checksum/config: {{ (include (print $.Template.BasePath "/router-configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "openreplay.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:

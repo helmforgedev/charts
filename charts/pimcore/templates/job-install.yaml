@@ -8,10 +8,7 @@ metadata:
   labels:
     {{- include "pimcore.labels" . | nindent 4 }}
     app.kubernetes.io/component: install
-  annotations:
-    helm.sh/hook: post-install
-    helm.sh/hook-weight: "10"
-    helm.sh/hook-delete-policy: {{ .Values.install.hookDeletePolicy | quote }}
+  {{- include "pimcore.renderAnnotations" (dict "root" . "required" (dict "helm.sh/hook" "post-install" "helm.sh/hook-weight" "10" "helm.sh/hook-delete-policy" .Values.install.hookDeletePolicy)) | nindent 2 }}
 spec:
   backoffLimit: {{ .Values.install.backoffLimit }}
   activeDeadlineSeconds: {{ .Values.install.activeDeadlineSeconds }}
@@ -20,6 +17,7 @@ spec:
       labels:
         {{- include "pimcore.componentSelectorLabels" (dict "root" . "component" "install") | nindent 8 }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       restartPolicy: Never
       serviceAccountName: {{ include "pimcore.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}

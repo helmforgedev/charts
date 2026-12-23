@@ -3,18 +3,24 @@
 
 ## Workload Identity
 
-The Countly and backup pods use the chart ServiceAccount with
-`automountServiceAccountToken: false`. Enable token mounting only when a
-deliberate extension needs Kubernetes API access.
+The Countly and static-credential backup pods use the chart ServiceAccount with
+`automountServiceAccountToken: false`. Workload identity backups use a dedicated
+ServiceAccount with token automount disabled by default. IRSA annotations and
+EKS Pod Identity associations must identify that ServiceAccount explicitly.
+Allow DNS, HTTPS to the S3 and STS endpoints, and the identity provider metadata
+endpoint as required by your platform. Confirm these destinations for the
+cluster's IPv4 or IPv6 networking. Enable API token mounting only for deliberate
+extensions.
 
 ## Upstream Root Exception
 
 The pinned official combined image starts `/sbin/my_init` as root and then uses
-`setuser countly` for the Node.js processes. Forcing `runAsNonRoot` or dropping
-all capabilities at the Kubernetes container boundary breaks that supported
-entrypoint. The chart instead disables privilege escalation and applies
-`RuntimeDefault` seccomp. Init and backup containers use a stricter non-root,
-read-only policy.
+`setuser countly` for the Node.js processes. Forcing `runAsNonRoot` breaks that
+supported entrypoint. The chart drops the default capability set and explicitly
+restores the capabilities required to manage file ownership, process identities,
+process termination and low-port listeners. It also disables privilege escalation
+and applies `RuntimeDefault` seccomp. Init and backup containers use a stricter
+non-root, read-only policy.
 
 Re-evaluate the exception whenever the image changes. Do not treat it as a
 general exemption for other workloads.

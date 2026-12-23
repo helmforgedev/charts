@@ -36,6 +36,29 @@ mode `0600` `mongodump --config` file in an isolated in-memory volume. The
 bundled MongoDB root password follows the same pattern and is not exposed in an
 environment variable.
 
+## AWS workload identity
+
+For EKS Pod Identity or IRSA, associate the dedicated backup ServiceAccount with a
+role limited to the target bucket and prefix. Configure the endpoint and AWS region
+explicitly. The backup uses ambient credentials without a static S3 credential Secret.
+
+```yaml
+backup:
+  enabled: true
+  serviceAccount:
+    create: true
+    # For IRSA, set the associated role ARN in annotations.
+  s3:
+    endpoint: https://s3.us-east-1.amazonaws.com
+    bucket: countly-backups
+    region: us-east-1
+    credentialsFromPodIdentity: true
+    createBucketIfNotExists: false
+```
+
+For an existing ServiceAccount, set `backup.serviceAccount.create: false` and
+`backup.serviceAccount.name`. Bucket creation requires additional IAM permission.
+
 ## Verification
 
 Create an ad-hoc Job from the CronJob and inspect both containers:
