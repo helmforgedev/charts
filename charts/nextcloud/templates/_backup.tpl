@@ -7,6 +7,7 @@ metadata:
     {{- include "nextcloud.selectorLabels" $root | nindent 4 }}
     app.kubernetes.io/component: {{ ternary "restore" "backup" $restore }}
 spec:
+  enableServiceLinks: {{ $root.Values.enableServiceLinks }}
   restartPolicy: Never
   serviceAccountName: {{ include "nextcloud.backupServiceAccountName" $root }}
   automountServiceAccountToken: {{ $root.Values.backup.serviceAccount.automountServiceAccountToken }}

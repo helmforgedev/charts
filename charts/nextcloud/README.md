@@ -18,6 +18,20 @@ arm64 support. The chart is Apache-2.0 licensed; Nextcloud Server is AGPL-3.0.
 One replica and Recreate updates provide an explicit single-writer operating
 model. Backups and upgrades have scheduled downtime.
 
+## Upgrade considerations
+
+Nextcloud 35.0.4 is a maintenance release with corrections to file sharing and database structure checks. See the [upstream
+changelog](https://nextcloud.com/changelog/). Back up the data directory, configuration, and database before upgrading.
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep the existing PostgreSQL 18 data directory
+compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
+fresh claim.
+
+Optional Redis subchart 4.0.1 uses Redis 8.12.2. Back up Redis persistent data before the upgrade.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
+
 ## Installation
 
 ```bash
