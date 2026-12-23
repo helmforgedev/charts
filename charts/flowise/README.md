@@ -23,6 +23,10 @@ queue workers backed by PostgreSQL, Redis, and S3-compatible storage.
 
 ## Dependency upgrade considerations
 
+Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 The previously published PostgreSQL subchart 2.2.2 used PostgreSQL 19.0 by default when enabled. The parent retains that engine
 explicitly with subchart 3.0.0 and updates the backup pg_dump client to PostgreSQL 19.0. If you use a custom PostgreSQL 18 image,
 keep that pin and migrate with [the PostgreSQL major migration
