@@ -23,7 +23,7 @@ spec:
         {{- end }}
       annotations:
         checksum/config: {{ (include (print $.Template.BasePath "/configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
-        checksum/credentials: {{ printf "%s|%s|%s|%s|%s" .Values.secrets.existingSecret .Values.database.external.existingSecret .Values.messageBus.external.existingSecret (toJson .Values.externalSecrets.items) .Values.externalSecrets.refreshInterval | sha256sum }}
+        checksum/credentials: {{ printf "%s|%s|%s|%s" .Values.secrets.existingSecret .Values.database.external.existingSecret .Values.messageBus.external.existingSecret (include "nautilus-trader.externalCredentialPayload" .) | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

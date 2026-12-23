@@ -90,3 +90,14 @@ annotations:
   {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end -}}
+
+{{- define "nautilus-trader.externalCredentialPayload" -}}
+{{- $items := list -}}
+{{- if .Values.externalSecrets.enabled -}}
+{{- range .Values.externalSecrets.items -}}
+{{- $name := include "nautilus-trader.externalSecretName" (dict "root" $ "item" .) -}}
+{{- $items = append $items (dict "name" $name "spec" .spec) -}}
+{{- end -}}
+{{- end -}}
+{{- dict "enabled" .Values.externalSecrets.enabled "refreshInterval" .Values.externalSecrets.refreshInterval "items" $items | toJson -}}
+{{- end -}}
