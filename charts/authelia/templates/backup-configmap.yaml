@@ -25,7 +25,11 @@ data:
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     DUMP="/backup/{{ .Values.backup.archivePrefix }}-${TIMESTAMP}.sql.gz"
     echo "Dumping PostgreSQL database..."
-    PGPASSWORD="${DB_PASSWORD}" pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" --clean --if-exists | gzip > "${DUMP}"
+    dump="${DUMP%.gz}"
+    trap 'rm -f "${dump}"' 0
+    PGPASSWORD="${DB_PASSWORD}" pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" --clean --if-exists > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${DUMP}"
     echo "Dump created: ${DUMP}"
   {{- else }}
   mysql-backup.sh: |
@@ -34,7 +38,11 @@ data:
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     DUMP="/backup/{{ .Values.backup.archivePrefix }}-${TIMESTAMP}.sql.gz"
     echo "Dumping MySQL database..."
-    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" --single-transaction --quick --skip-lock-tables --no-tablespaces | gzip > "${DUMP}"
+    dump="${DUMP%.gz}"
+    trap 'rm -f "${dump}"' 0
+    mysqldump -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" --single-transaction --quick --skip-lock-tables --no-tablespaces > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${DUMP}"
     echo "Dump created: ${DUMP}"
   {{- end }}
   upload-backup.sh: |
