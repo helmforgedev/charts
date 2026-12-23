@@ -43,6 +43,19 @@ helm test temporal -n temporal --logs
 See [docs/architecture.md](docs/architecture.md) for membership, persistence,
 schema, and scaling details.
 
+## Upgrade considerations
+
+Temporal 1.32.3 includes schedule state migration fixes, Nexus validation, and security and PostgreSQL driver updates. See [upstream release
+notes](https://github.com/temporalio/temporal/releases/tag/v1.32.3).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 (formerly 18.6) for its existing data directory. Keep
+previous custom engine image overrides. For a deliberate PostgreSQL 19 migration, back up the database and restore the logical dump to a new
+PostgreSQL 19 data volume following the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
+directly to PostgreSQL 19.
+
+Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
+
 ## Configuration
 
 Listener ports and Kubernetes Service ports are intentionally independent:
