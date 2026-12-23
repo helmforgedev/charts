@@ -162,7 +162,7 @@ The Redis subchart remains optional for asynchronous imports. When enabled, pres
 credentials and PVC and verify that import workers connect successfully. If using an
 external Redis endpoint, follow the external service provider upgrade procedure.
 
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 Back up Redis data before upgrading and preserve the existing volume and
 credentials when authentication is enabled. Verify that the application and
 Redis recover after rollout. If newer data formats were written, restore the
