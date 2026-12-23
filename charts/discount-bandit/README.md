@@ -297,3 +297,19 @@ NetworkPolicy/firewall decisions that depend on crawler and notification destina
 - [Discount Bandit source](https://github.com/Cybrarist/Discount-Bandit)
 - [Discount Bandit documentation](https://discount-bandit.cybrarist.com)
 - [HelmForge chart source](https://github.com/helmforgedev/charts/tree/main/charts/discount-bandit)
+
+## Dependency upgrade considerations
+
+The bundled MySQL subchart upgrades to 3.0.0, changing the engine from 26.7.0 to 26.10.0 within the same
+calendar-version compatibility lineage. Follow the [MySQL supported upgrade
+paths](https://dev.mysql.com/doc/refman/26.10/en/upgrade-paths.html), back up and restore-test data before the upgrade,
+and verify application connectivity and database integrity after the rollout.
+
+With Helm 3.14 or newer, use `helm upgrade --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
+export release overrides and apply them with `helm upgrade --reset-values -f`. Use `commonAnnotations` for resource
+annotations; resource-specific settings take precedence. Enable `enableServiceLinks` only when a workload requires
+legacy Service environment-variable discovery.
+
+The official application starts its own supervisor and listens on HTTP port 80.
+The default container security context drops all Linux capabilities and adds
+only `NET_BIND_SERVICE` for the configured listener.

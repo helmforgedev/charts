@@ -8,6 +8,10 @@
 nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
+# -- Extra annotations applied to chart-owned resources.
+commonAnnotations: {}
+# -- Inject legacy Kubernetes Service environment variables into application pods.
+enableServiceLinks: false
 
 replicaCount: 1
 
@@ -313,6 +317,10 @@ podSecurityContext:
 
 securityContext:
   allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+    # -- The official container listens on port 80 by default.
+    add: [NET_BIND_SERVICE]
 
 # =============================================================================
 # NetworkPolicy

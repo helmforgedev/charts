@@ -6,10 +6,7 @@ metadata:
   name: {{ include "discount-bandit.dataClaimName" . }}
   labels:
     {{- include "discount-bandit.labels" . | nindent 4 }}
-  {{- with .Values.persistence.database.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "discount-bandit.renderAnnotations" (dict "root" $ "specific" .Values.persistence.database.annotations) | nindent 2 }}
 spec:
   accessModes:
     {{- toYaml .Values.persistence.database.accessModes | nindent 4 }}
@@ -28,10 +25,7 @@ metadata:
   name: {{ include "discount-bandit.logsClaimName" . }}
   labels:
     {{- include "discount-bandit.labels" . | nindent 4 }}
-  {{- with .Values.persistence.logs.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "discount-bandit.renderAnnotations" (dict "root" $ "specific" .Values.persistence.logs.annotations) | nindent 2 }}
 spec:
   accessModes:
     {{- toYaml .Values.persistence.logs.accessModes | nindent 4 }}
