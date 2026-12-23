@@ -388,8 +388,8 @@ localhost
 - name: _APP_JOBS_SECRET
   valueFrom:
     secretKeyRef:
-      name: {{ include "appwrite.jobsSecretName" . }}
-      key: {{ .Values.appwrite.jobsSecret.key }}
+      name: {{ include "appwrite.jobsSecretName" . | quote }}
+      key: {{ .Values.appwrite.jobsSecret.key | quote }}
 {{- end }}
 - name: _APP_OPENSSL_KEY_V1
   valueFrom:
