@@ -28,7 +28,7 @@ variables. Set `commonAnnotations` to add annotations to chart-owned resources.
 ## Features
 
 - **Official Paperless-ngx image** from `ghcr.io/paperless-ngx/paperless-ngx`
-- **PostgreSQL subchart** bundled PostgreSQL `2.1.1` for default installs, or SQLite for small installs
+- **PostgreSQL subchart** bundled PostgreSQL `3.0.0` for default installs, or SQLite for small installs
 - **Valkey subchart** bundled Valkey `2.0.11` for the task queue
 - **External services** support for managed PostgreSQL and Valkey
 - **Persistent volumes** for data, media, consume, and export directories, each with existing-claim support
