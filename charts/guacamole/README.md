@@ -38,6 +38,11 @@ Deploy [Apache Guacamole](https://guacamole.apache.org) on Kubernetes — a clie
 
 ## Dependency upgrade considerations
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql.tag: "19.0-trixie"`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 Subchart PostgreSQL 3.0.0 retains the previous PostgreSQL 18.6 engine pin; MySQL 3.0.0 retains MySQL 26.10.0. Preserve custom
 engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
 the [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
