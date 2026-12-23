@@ -111,6 +111,19 @@ annotations:
 {{- end -}}
 {{- end -}}
 
+{{/* A user-supplied legacy jobs environment entry takes precedence. */}}
+{{- define "appwrite.jobsEnvConfigured" -}}
+{{- range concat .Values.appwrite.extraEnv .Values.extraEnv -}}
+{{- if and (eq .name "_APP_JOBS_SECRET") (or .value .valueFrom) -}}
+true
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "appwrite.jobsSecretName" -}}
+{{- .Values.appwrite.jobsSecret.existingSecret | default (printf "%s-jobs" (include "appwrite.fullname" .)) -}}
+{{- end -}}
+
 {{/* ---- Database helpers ---- */}}
 {{- define "appwrite.databaseMode" -}}
 {{- $mode := .Values.database.mode | default "auto" -}}
@@ -371,6 +384,13 @@ localhost
   value: {{ include "appwrite.domain" . | quote }}
 - name: _APP_CONSOLE_WHITELIST_ROOT
   value: "enabled"
+{{- if not (include "appwrite.jobsEnvConfigured" .) }}
+- name: _APP_JOBS_SECRET
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "appwrite.jobsSecretName" . }}
+      key: {{ .Values.appwrite.jobsSecret.key }}
+{{- end }}
 - name: _APP_OPENSSL_KEY_V1
   valueFrom:
     secretKeyRef:

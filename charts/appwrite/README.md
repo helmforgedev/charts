@@ -65,12 +65,14 @@ When ingress is enabled, requests are routed by path:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/appwrite/appwrite` | Appwrite server image |
-| `image.tag` | `2.7.5` | Image tag |
+| `image.tag` | `2.8.0` | Image tag |
 | `console.image.repository` | `docker.io/appwrite/new` | Console image |
-| `console.image.tag` | `1.2.181-self-hosted` | Console image tag |
+| `console.image.tag` | `1.2.401-self-hosted` | Console image tag |
 | `appwrite.locale` | `en` | Application locale |
 | `appwrite.domain` | `""` (auto-detected) | Appwrite domain |
-| `appwrite.openSslKeyV1` | `""` (auto-generated) | 64-char hex encryption key |
+| `appwrite.openSslKeyV1` | ``""` (auto-generated) | 64-char hex encryption key |
+| `appwrite.jobsSecret.existingSecret` | empty (auto-generated) | Secret for the external orchestrator API credential |
+| `workers.executions.enabled` | `false` | Deploy the Rust execution worker when an external ClickHouse DSN is configured |
 | `api.replicaCount` | `1` | API server replicas |
 | `realtime.replicaCount` | `1` | Realtime server replicas |
 | `persistence.enabled` | `true` | Enable shared PVCs |
@@ -101,6 +103,42 @@ See the [security guide](docs/security.md) for the trust boundary and a
 production checklist.
 
 ## Upgrade Notes
+
+### Appwrite 2.8.0
+
+The [upstream 2.8 release](https://github.com/appwrite/appwrite/releases/tag/2.8.0)
+replaces the PHP mails and execution workers with two Rust worker images. The
+chart retains its MariaDB engine and existing data layout, and updates the
+Console image to 1.2.401-self-hosted. When using a custom image repository, mirror
+both `2.8.0-worker-mails` and `2.8.0-worker-executions` alongside the server image.
+The executions worker requires an external ClickHouse HTTP DSN. It is disabled
+by default and can be enabled via `workers.executions.enabled=true` with either
+`_APP_CONNECTIONS_DB_EXECUTIONS` or `_APP_CONNECTIONS_DB_USAGE` in
+`appwrite.extraEnv` or `extraEnv`. An explicitly enabled worker without a DSN
+fails validation. Previously retained worker settings must be updated during
+migration.
+
+Appwrite 2.8 requires `_APP_JOBS_SECRET` for the external orchestrator. The chart
+creates and reuses a dedicated jobs Secret, separate from the existing
+application encryption Secret. If integrating an external orchestrator, provide
+the same value with `appwrite.jobsSecret.existingSecret` and
+`appwrite.jobsSecret.key`. An explicitly configured `_APP_JOBS_SECRET` in the
+existing extra environment values takes precedence.
+
+Back up MariaDB, shared volumes, Redis and application credentials, pause
+traffic, and run the documented Appwrite `migrate` command after updating the
+release. Passwordless sign-in responses, SDK requirements, origin checks and
+MFA behavior change in 2.8 and should be reviewed against the upstream notes.
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
+Preserve Redis credentials and PVC. Confirm the Redis version, queue operation,
+worker startup and the application after the migration. If newer data formats
+were written, restore backups before rolling back the Redis image.
+
+For Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to retain
+explicit overrides while applying new image and worker defaults. For earlier
+versions, export overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`. Review any explicit execution
+worker settings before upgrading.
 
 ### Appwrite 2.7.5
 

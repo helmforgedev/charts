@@ -4,11 +4,11 @@ templates:
   - templates/deployment-workers.yaml
   - templates/secret.yaml
 tests:
-  - it: should render 15 supported worker deployments by default
+  - it: should render 14 supported worker deployments by default
     template: templates/deployment-workers.yaml
     asserts:
       - hasDocuments:
-          count: 15
+          count: 14
 
   - it: should wait for database and redis before starting workers
     template: templates/deployment-workers.yaml
@@ -41,7 +41,7 @@ tests:
           enabled: false
     asserts:
       - hasDocuments:
-          count: 14
+          count: 13
   - it: should use the official worker entrypoint
     template: templates/deployment-workers.yaml
     documentIndex: 0
@@ -49,3 +49,31 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].command
           value: [worker-builds]
+
+  - it: should use the native Rust mails worker image and image entrypoint
+    template: templates/deployment-workers.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-appwrite-worker-mails
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: docker.io/appwrite/appwrite:2.8.0-worker-mails
+      - notExists:
+          path: spec.template.spec.containers[0].command
+  - it: should render the native execution worker with a configured ClickHouse DSN
+    template: templates/deployment-workers.yaml
+    set:
+      workers.executions.enabled: true
+      appwrite.extraEnv:
+        - name: _APP_CONNECTIONS_DB_EXECUTIONS
+          value: http://clickhouse.example:8123/appwrite
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-appwrite-worker-executions
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: docker.io/appwrite/appwrite:2.8.0-worker-executions
+      - notExists:
+          path: spec.template.spec.containers[0].command

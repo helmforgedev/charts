@@ -27,3 +27,15 @@
 {{- fail (printf "%s was removed in Appwrite 2.2; use the supported ClickHouse usage/executions connections" .name) }}
 {{- end }}
 {{- end }}
+
+{{- if .Values.workers.executions.enabled }}
+{{- $configured := false }}
+{{- range concat .Values.appwrite.extraEnv .Values.extraEnv }}
+{{- if and (has .name (list "_APP_CONNECTIONS_DB_EXECUTIONS" "_APP_CONNECTIONS_DB_USAGE")) (or .value .valueFrom) }}
+{{- $configured = true }}
+{{- end }}
+{{- end }}
+{{- if not $configured }}
+{{- fail "workers.executions.enabled=true requires _APP_CONNECTIONS_DB_EXECUTIONS or _APP_CONNECTIONS_DB_USAGE in appwrite.extraEnv or extraEnv (ClickHouse HTTP DSN)" }}
+{{- end }}
+{{- end }}
