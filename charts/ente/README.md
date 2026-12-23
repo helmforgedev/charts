@@ -71,6 +71,14 @@ external provider for long-lived self-hosted installations.
 - Helm test hook for API and enabled web applications
 - Complete JSON schema, CI scenarios, and unit tests
 
+## Dependency upgrade considerations
+
+The PostgreSQL subchart upgrades to 3.0.0 while keeping the published PostgreSQL 18.7 image pin to preserve existing data.
+Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh
+volume following the [major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set `enableServiceLinks:
+true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
 ## Installation
 
 ### Helm repository
