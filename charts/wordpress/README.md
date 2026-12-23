@@ -18,6 +18,9 @@ MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 2
 
 Optional Redis subchart 4.0.1 uses Redis 8.12.2. Back up Redis persistent data before the upgrade.
 
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. Match `networkPolicy.egress.databasePort` to the MySQL listener if customizing it.
+
 ## Installation
 
 ```bash
