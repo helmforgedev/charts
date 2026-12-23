@@ -252,16 +252,16 @@ database, repositories, LFS objects, packages, attachments, and the retained
 configuration before upgrading; Gitea runs required database migrations during
 the first startup.
 
-Gitea 28.5.0 is a critical security release that patches multiple CVEs:
+Gitea 28.4.0 was a critical security release that patched multiple CVEs:
 CVE-2026-125423 (remote code execution via repository initialization race),
 CVE-2026-123006 (information exposure in search responses),
 CVE-2026-123002 (TOTP brute-force bypass), CVE-2026-123638 (file protection
 control character bypass), CVE-2026-120729 (XSS in issue references), and
-CVE-2026-123065 (release attachment deletion). It also fixes deadlocks in
-language statistics and notification tasks, improves Actions API permission
-checks, and upgrades the Go runtime to 1.27.4. No breaking Helm configuration
-change is required. Review the
-[v28.5.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.5.0)
+CVE-2026-123065 (release attachment deletion). It also fixed deadlocks in
+language statistics and notification tasks, improved Actions API permission
+checks, and upgraded the Go runtime to 1.27.4. See the historical
+[v28.4.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.4.0)
+for those fixes. Review the current [v28.5.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.5.0)
 before production rollout. The rootless UID, ports, work directory, data path,
 and `GITEA_APP_INI` contract remain compatible with this chart.
 
