@@ -89,6 +89,31 @@ tests:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].image
           value: "docker.io/library/mysql:26.10.0"
 
+  - it: should use the external database password key for the backup
+    template: templates/backup-cronjob.yaml
+    set:
+      database.mode: external
+      database.external.vendor: postgres
+      database.external.host: postgres
+      database.external.name: answer
+      database.external.username: answer
+      database.external.existingSecret: external-db
+      database.external.existingSecretPasswordKey: custom-db-key
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: test-bucket
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: custom-db-key
+
   - it: should use minio mc for upload container
     template: templates/backup-cronjob.yaml
     set:

@@ -332,7 +332,7 @@ true
 {{- if .Values.backup.database.existingSecret -}}
 {{- .Values.backup.database.existingSecretPasswordKey -}}
 {{- else -}}
-database-password
+{{- include "answer.databaseSecretKey" . -}}
 {{- end -}}
 {{- end -}}
 
