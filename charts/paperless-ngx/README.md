@@ -281,6 +281,9 @@ network restrictions against the [8.38](https://github.com/gotenberg/gotenberg/r
 The PostgreSQL dependency moves to 3.0.0 while retaining its existing server
 pin of 18.7 and existing claim. Move to PostgreSQL 19 separately using the
 [database migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
 
 ## Operations
 
