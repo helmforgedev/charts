@@ -362,10 +362,10 @@ See `examples/`:
 
 ## Upgrade considerations
 
-With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
 chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
-using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
-`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
 
 Vaultwarden 1.38.0 requires clients 2026.10.1 or newer for new accounts and V2-encrypted accounts. Upgrade the server for clients 2026.12.0
 or newer. The account recovery setting `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` now defaults to true. Existing Managers are converted to
