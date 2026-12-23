@@ -172,6 +172,8 @@ or losing their authentication resources.
 See the [backup and restore guide](docs/backup.md) for the cutover steps.
 
 Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata.
 
 Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
