@@ -99,6 +99,15 @@ The S3 secret keys default to:
 | `access-key` | S3 access key. |
 | `secret-key` | S3 secret key. |
 
+The backup Pod uses `podSecurityContext`, including the application UID, GID,
+and filesystem group, so the SQLite archive and upload workspace remain
+accessible to the non-root backup containers. Keep the application and Pod
+ownership settings aligned when customizing them.
+
+For a consistent SQLite archive, stop the Gitea writer before triggering the
+backup and restart it after the Job completes. The Job archives the entire PVC,
+including configuration and repositories.
+
 Trigger a manual backup:
 
 ```bash

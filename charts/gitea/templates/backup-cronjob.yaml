@@ -24,6 +24,8 @@ spec:
         spec:
           enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
           serviceAccountName: {{ include "gitea.backupServiceAccountName" . }}
           automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken }}
           {{- with .Values.imagePullSecrets }}
