@@ -23,6 +23,12 @@ helm install kibana helmforge/kibana
 Elastic recommends running the same Elastic Stack version across Kibana and
 Elasticsearch. The default chart version targets Kibana `9.5.1`.
 
+## Pod discovery and metadata
+
+Kubernetes Service environment variables are disabled by default. Set
+`enableServiceLinks: true` for workloads that need legacy Service environment
+variables. Set `commonAnnotations` to add annotations to chart-owned resources.
+
 ## HelmForge Elasticsearch Subchart
 
 The chart deploys HelmForge Elasticsearch by default so local and validation

@@ -5,6 +5,7 @@ metadata:
   name: {{ include "kibana.fullname" . }}
   labels:
     {{- include "kibana.labels" . | nindent 4 }}
+  {{- include "kibana.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy:
@@ -20,14 +21,15 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ (include (print $.Template.BasePath "/configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
         {{- if eq (include "kibana.managedSecretNeeded" .) "true" }}
-        checksum/secrets: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secrets: {{ (include (print $.Template.BasePath "/secret.yaml") . | fromYaml).stringData | toYaml | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "kibana.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       {{- with .Values.imagePullSecrets }}
