@@ -192,7 +192,10 @@ an existing PostgreSQL 18 database to 19, validate application support and
 follow the [PostgreSQL major-version migration guide](https://www.postgresql.org/docs/18/upgrading.html)
 using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
 [18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
-describes the bundled database migration process.
+describes the bundled database migration process. When moving to PostgreSQL 19,
+select a compatible PostgreSQL 19 client for `backup.images.postgresql` before
+re-enabling scheduled backups. The backup client must be at least as new as the
+database server.
 
 Use `commonAnnotations` to apply chart-owned resource metadata annotations.
 Resource-specific
