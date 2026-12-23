@@ -5,6 +5,7 @@ metadata:
   name: {{ include "atuin.fullname" . }}
   labels:
     {{- include "atuin.labels" . | nindent 4 }}
+  {{- include "atuin.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
@@ -32,6 +33,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "atuin.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:

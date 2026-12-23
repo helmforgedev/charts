@@ -105,3 +105,13 @@ app.kubernetes.io/part-of: helmforge
 {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{- define "atuin.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}

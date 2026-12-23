@@ -3,6 +3,10 @@
 nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
+# -- Extra annotations applied to every chart-owned resource.
+commonAnnotations: {}
+# -- Enable legacy Service environment variables in chart-owned pods.
+enableServiceLinks: false
 
 image:
   repository: ghcr.io/atuinsh/atuin
@@ -34,6 +38,9 @@ database:
   existingSecretKey: db-uri
 
 postgresql:
+  image:
+    # -- Preserve PostgreSQL 18 data compatibility when upgrading the Helm dependency.
+    tag: 18.7-trixie
   enabled: false
   architecture: standalone
   auth:
