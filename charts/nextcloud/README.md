@@ -26,7 +26,9 @@ changelog](https://nextcloud.com/changelog/). Back up the data directory, config
 PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep the existing PostgreSQL 18 data directory
 compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
-fresh claim.
+fresh claim. For PostgreSQL 19, also set `backup.databaseImage: docker.io/library/postgres:19.0-trixie` before
+relying on scheduled backup Jobs, and verify restoration against the new database. Match the backup client major version to custom
+or external database servers.
 
 Optional Redis subchart 4.0.1 uses Redis 8.12.2. Back up Redis persistent data before the upgrade.
 
