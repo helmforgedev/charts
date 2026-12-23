@@ -46,7 +46,7 @@ the official DocuSeal 3.4.3 image verified on 2026-12-23. The human-readable
 
 DocuSeal 3.4.3 provides performance, stability and security fixes. See the
 [official release notes](https://github.com/docusealco/docuseal/releases/tag/3.4.3).
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 Preserve Redis authentication and its PVC, application encryption secrets,
 PostgreSQL and uploaded documents. Back up these resources before upgrading,
 verify the application and Redis version afterward, and restore the pre-upgrade
