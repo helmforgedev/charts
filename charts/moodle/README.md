@@ -667,3 +667,21 @@ Network isolation; additional external endpoints use explicit extraEgress rules.
 - [MariaDB](../mariadb/README.md)
 - [Redis](../redis/README.md)
 - [Research](docs/research.md)
+
+## Upgrade considerations
+
+Moodle 5.2 supports PHP 8.3 and 8.4. The official 8.6 runtime image is available independently of Moodle release compatibility. Keep the
+default PHP 8.4-bookworm image for Moodle 5.2.2. See [Moodle 5.2 system requirements](https://moodledev.io/general/releases/5.2).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep existing PostgreSQL 18 data directories
+compatible. Preserve custom image overrides. For a deliberate engine major migration, follow the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a logical dump onto a
+fresh claim.
+
+Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
+
+MySQL subchart 3.0.0 retains MySQL 26.10.0. The MariaDB subchart advances from 2.2.2 (MariaDB 13.0.2) to 3.0.1 (MariaDB 13.1.2). Back up
+MariaDB before migration. Retain the `MARIADB_AUTO_UPGRADE=1` entry when overriding `mariadb.extraEnv` to allow the official entrypoint to
+upgrade system tables.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
