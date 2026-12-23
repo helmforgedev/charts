@@ -324,7 +324,7 @@ true
 {{- if .Values.backup.database.existingSecret -}}
 {{- .Values.backup.database.existingSecretPasswordKey -}}
 {{- else -}}
-database-password
+{{- include "strapi.databaseSecretKey" . -}}
 {{- end -}}
 {{- end -}}
 
