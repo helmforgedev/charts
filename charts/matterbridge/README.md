@@ -55,7 +55,7 @@ Only use it on a trusted node and protect the administrative frontend.
 ## Features
 
 - Official, pinned multi-architecture Matterbridge image
-- Stable chart with upstream Matterbridge `3.11.6`
+- Stable chart with upstream Matterbridge `3.11.7`
 - StatefulSet singleton with explicit validation against unsafe scaling
 - One retained PVC for plugins, fabrics, certificates and configuration
 - Non-root UID/GID 1000, read-only root filesystem and all capabilities dropped
@@ -301,6 +301,12 @@ Do not publish commissioning codes from logs. They grant access to an
 uncommissioned Matter bridge.
 
 ## Upgrades
+
+Matterbridge 3.11.7 corrects device color transitions, smoke and carbon
+monoxide alarm events, and free-port selection. Review custom plugins and
+commissioned device behavior after upgrading. The chart service and storage
+interface remains compatible.
+See the [upstream release notes](https://github.com/Luligu/matterbridge/releases/tag/3.11.7).
 
 Matterbridge 3.11.5 updates mDNS and CoAP discovery. Users invoking the
 diagnostic CLI commands directly must update their options and replace
