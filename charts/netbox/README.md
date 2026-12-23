@@ -241,7 +241,8 @@ authentication configuration and data PVCs. Verify client authentication and per
 With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
 export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
-Store the exported overrides securely because they can contain sensitive values. Use `commonAnnotations` for resource metadata
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification. Use `commonAnnotations` for resource metadata
 annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
 Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
 individual resources intended to survive removal. Shared lifecycle annotations
