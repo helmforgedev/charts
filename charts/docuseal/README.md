@@ -55,8 +55,8 @@ backups before rollback if newer data formats were written. See the
 
 With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
 new image defaults and retain overrides. For earlier Helm versions, export the
-overrides with `helm get values` and apply them using
-`helm upgrade --reset-values -f overrides.yaml`.
+overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 
 DocuSeal 3.4.1 adds document content search and 3.4.2 changes how titles
 are displayed on older completed documents. Review the official
