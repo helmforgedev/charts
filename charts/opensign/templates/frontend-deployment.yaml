@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "opensign.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
+  {{- include "opensign.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   {{- if not .Values.frontend.autoscaling.enabled }}
   replicas: {{ .Values.frontend.replicaCount }}
@@ -30,6 +31,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       serviceAccountName: {{ include "opensign.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:

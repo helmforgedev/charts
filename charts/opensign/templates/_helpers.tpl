@@ -167,3 +167,12 @@ app.kubernetes.io/component: {{ .component }}
   {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/* Required annotations take precedence over resource-specific and common annotations. */}}
+{{- define "opensign.renderAnnotations" -}}
+{{- $annotations := mergeOverwrite (dict) (.root.Values.commonAnnotations | default dict) (.specific | default dict) (.required | default dict) -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | indent 2 }}
+{{- end -}}
+{{- end -}}

@@ -6,10 +6,7 @@ metadata:
   name: {{ include "opensign.fullname" . }}
   labels:
     {{- include "opensign.labels" . | nindent 4 }}
-  {{- if .Values.storage.persistence.retain }}
-  annotations:
-    helm.sh/resource-policy: keep
-  {{- end }}
+  {{- include "opensign.renderAnnotations" (dict "root" . "required" (ternary (dict "helm.sh/resource-policy" "keep") (dict) .Values.storage.persistence.retain)) | nindent 2 }}
 spec:
   accessModes:
     {{- toYaml .Values.storage.persistence.accessModes | nindent 4 }}
