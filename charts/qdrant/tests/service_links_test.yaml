@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: qdrant Service links
+templates:
+  - templates/*.yaml
+tests:
+  - it: renders StatefulSet Service links for legacy missing
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true

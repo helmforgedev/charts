@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 
-const [context, namespace, release] = process.argv.slice(2);
+const [context, namespace, release, version = '1.21.0', action = 'smoke'] = process.argv.slice(2);
+assert.ok(['smoke', 'create', 'verify'].includes(action));
 if (!context?.startsWith('k3d-helmforge-') || !namespace || !release) {
   throw new Error('Explicit HelmForge lab context, namespace and release required');
 }
@@ -30,7 +31,7 @@ const forward = spawn('kubectl', [...target, 'port-forward', `pod/${pods[0].meta
 let output = '';
 forward.stdout.on('data', chunk => { output += chunk; });
 forward.stderr.on('data', () => {});
-const collection = `helmforge_smoke_${Date.now()}`;
+const collection = action === 'smoke' ? `helmforge_smoke_${Date.now()}` : 'helmforge_upgrade_fixture';
 let base;
 let created = false;
 async function request(method, route, body, key = writeKey, expected = 200) {
@@ -51,7 +52,7 @@ try {
   assert.ok(localPort, 'port-forward must become ready');
   base = `http://127.0.0.1:${localPort}`;
   const info = await request('GET', '/');
-  assert.equal(info.version, '1.20.3', 'the updated server must actually run');
+  assert.equal(info.version, version, 'the updated server must actually run');
   if (writeKey) await request('GET', '/collections', undefined, 'invalid-key', 401);
   const distributed = env.some(e => e.name === 'QDRANT__CLUSTER__ENABLED' && e.value === 'true');
   if (distributed) {
@@ -59,13 +60,15 @@ try {
     assert.equal(cluster.result.status, 'enabled');
     assert.equal(Object.keys(cluster.result.peers).length, pods.length, 'all peers must join');
   }
-  await request('PUT', `/collections/${collection}`, {
-    vectors:{size:3,distance:'Cosine'}, ...(distributed ? {shard_number:3,replication_factor:2} : {}),
-  });
-  created = true;
-  await request('PUT', `/collections/${collection}/points?wait=true`, {
-    points:[{id:1,vector:[1,0,0],payload:{label:'verified'}},{id:2,vector:[0,1,0]}],
-  });
+  if (action !== 'verify') {
+    await request('PUT', `/collections/${collection}`, {
+      vectors:{size:3,distance:'Cosine'}, ...(distributed ? {shard_number:3,replication_factor:2} : {}),
+    });
+    created = true;
+    await request('PUT', `/collections/${collection}/points?wait=true`, {
+      points:[{id:1,vector:[1,0,0],payload:{label:'verified'}},{id:2,vector:[0,1,0]}],
+    });
+  }
   const found = await request('POST', `/collections/${collection}/points/query`, {
     query:[1,0,0],limit:1,with_payload:true,
   });
@@ -75,9 +78,9 @@ try {
     await request('GET', `/collections/${collection}`, undefined, readKey);
     await request('PUT', `/collections/${collection}/points?wait=true`, {points:[]}, readKey, 403);
   }
-  await request('DELETE', `/collections/${collection}`);
+  if (action !== 'create') await request('DELETE', `/collections/${collection}`);
   created = false;
-  console.log(`Qdrant 1.20.3: vector write/query/delete passed; ${pods.length} pod(s); authenticated=${Boolean(writeKey)}; distributed=${distributed}`);
+  console.log(`Qdrant ${version}: vector query ${action === 'verify' ? 'retained existing data' : 'passed'}; ${pods.length} pod(s); authenticated=${Boolean(writeKey)}; distributed=${distributed}`);
 } finally {
   if (created) await request('DELETE', `/collections/${collection}`).catch(() => {});
   if (forward.exitCode === null && forward.signalCode === null) {
