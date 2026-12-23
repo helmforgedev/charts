@@ -185,7 +185,11 @@ The Redis subchart upgrades to 4.0.1, changing the default engine from 8.10.2 to
 authentication configuration and data PVCs. Verify client authentication and persisted data after the rollout.
 
 With Helm 3.14 or newer, use `helm upgrade --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
-export release overrides and apply them with `helm upgrade --reset-values -f`. Use `commonAnnotations` for resource metadata
+export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
+`helm upgrade --reset-values -f overrides.yaml`. Use `commonAnnotations` for resource metadata
 annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
 Enable `enableServiceLinks` only when a workload requires
 legacy Service environment-variable discovery.
