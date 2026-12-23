@@ -21,6 +21,15 @@ ready.
   capability drop, and NetworkPolicy by default.
 - Rejects ambiguous datastore modes and unsupported remote Redis settings.
 
+## Dependency upgrade considerations
+
+PostgreSQL subchart 3.0.0 is pinned to PostgreSQL 18.7 (previously 18.6). The compatible minor update retains the PostgreSQL 18
+data directory. Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical
+backup onto a fresh volume following the [major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Use `commonAnnotations` for
+annotations on chart-owned resources. Resource-specific annotations take precedence. Set `enableServiceLinks: true` only for
+custom integrations needing Service environment variables; the default is DNS discovery.
+
 ## Installation
 
 Using the HTTPS repository:

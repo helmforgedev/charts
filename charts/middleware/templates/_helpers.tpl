@@ -107,6 +107,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 apiVersion: v1
 kind: Secret
 metadata:
+  {{- include "middleware.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "middleware.externalDatabaseSecretName" . }}
   labels:
     {{- include "middleware.labels" . | nindent 4 }}
@@ -218,3 +219,15 @@ stringData:
 {{- printf "%s-data" (include "middleware.fullname" .) -}}
 {{- end -}}
 {{- end -}}
+
+{{- define "middleware.renderAnnotations" -}}
+{{- $annotations := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- with .specific -}}
+  {{- $annotations = mergeOverwrite $annotations . -}}
+{{- end -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end -}}
+{{- end -}}
+
