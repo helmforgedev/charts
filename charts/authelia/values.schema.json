@@ -5,6 +5,8 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
     "global": {
       "type": "object",
       "description": "Global settings shared by the chart.",
@@ -891,6 +893,7 @@
       "type": "object",
       "description": "Built-in backup CronJob (SQLite tar or pg_dump/mysqldump + S3 upload).",
       "properties": {
+        "serviceAccount": { "type": "object", "properties": { "create": {"type": "boolean"}, "name": {"type": "string"}, "annotations": {"type": "object", "additionalProperties": {"type": "string"}}, "automountServiceAccountToken": {"type": "boolean"} } },
         "enabled": {
           "type": "boolean",
           "description": "Enable built-in backup CronJob."
@@ -970,6 +973,8 @@
           "type": "object",
           "description": "S3-compatible storage configuration for backups.",
           "properties": {
+            "credentialsFromPodIdentity": {"type": "boolean"},
+            "region": {"type": "string"},
             "endpoint": {
               "type": "string",
               "description": "S3-compatible endpoint URL."

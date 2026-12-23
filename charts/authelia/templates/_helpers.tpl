@@ -52,7 +52,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if and .Values.backup.enabled (not .Values.backup.s3.bucket) -}}
 {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
 {{- end -}}
-{{- if and .Values.backup.enabled (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
+
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.s3.region) -}}
+{{- fail "backup.s3.region is required with workload identity" -}}
+{{- end -}}
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+{{- fail "backup.serviceAccount.name is required when workload identity is enabled and backup.serviceAccount.create is false" -}}
+{{- end -}}
+{{- if and .Values.backup.enabled (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
 {{- fail "backup requires either backup.s3.existingSecret or both backup.s3.accessKey and backup.s3.secretKey" -}}
 {{- end -}}
 {{- if and .Values.ingress.enabled (not .Values.ingress.hosts) -}}
@@ -381,4 +388,19 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{ toYaml $cfg }}
+{{- end -}}
+
+{{- define "authelia.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+
+{{- define "authelia.backupServiceAccountName" -}}
+{{- default (printf "%s-backup" (include "authelia.fullname" .)) .Values.backup.serviceAccount.name -}}
 {{- end -}}

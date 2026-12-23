@@ -29,6 +29,19 @@ Redis session storage. Native health and metrics listeners follow
 `containerPorts`, while the ingress-only NetworkPolicy limits reachable Pod
 ports without blocking external identity, mail or storage dependencies.
 
+## Dependency upgrade considerations
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7, previously PostgreSQL 18.6, to preserve
+existing data directory compatibility. Preserve custom engine image overrides. To migrate PostgreSQL 19, follow the [major
+migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
+logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
+to upgrade. MySQL subchart 3.0.0 upgrades MySQL from 26.7.0 to 26.10.0. Allow its system-table upgrade to complete before
+application startup. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
+`commonAnnotations` for annotations on chart-owned resources, with resource-specific values taking precedence.
+
+For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
+ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
+
 ## Installation
 
 **HTTPS repository:**
