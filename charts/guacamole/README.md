@@ -42,6 +42,7 @@ For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql.tag: 
 and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
 The database backup Job fails before upload if the SQL dump or compression fails.
 The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
 
 Subchart PostgreSQL 3.0.0 retains the previous PostgreSQL 18.6 engine pin; MySQL 3.0.0 retains MySQL 26.10.0. Preserve custom
 engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
