@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  selector:
+    app: clickhouse-fixture
+  ports:
+    - name: http
+      port: 8123
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clickhouse-fixture
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clickhouse-fixture
+  template:
+    metadata:
+      labels:
+        app: clickhouse-fixture
+        helmforge.dev/runtime-fixture: "true"
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: clickhouse
+          image: docker.io/clickhouse/clickhouse-server:26.4.3-alpine
+          ports:
+            - name: http
+              containerPort: 8123
+          env:
+            - name: CLICKHOUSE_DB
+              value: appwrite
+            - name: CLICKHOUSE_USER
+              value: appwrite
+            - name: CLICKHOUSE_PASSWORD
+              value: helmforge-ci
+            - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
+              value: "1"
+          readinessProbe:
+            exec:
+              command:
+                - clickhouse-client
+                - --user
+                - appwrite
+                - --password
+                - helmforge-ci
+                - --query
+                - SELECT 1
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
