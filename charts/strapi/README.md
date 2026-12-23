@@ -211,6 +211,11 @@ date: 2026-06-11
 
 ## Upgrade considerations
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 The HelmForge Strapi base image 5.67.0 includes upstream Strapi 5.62 through 5.67 changes. Validate custom content APIs against stricter input
 handling, relation updates, and upload provider behavior before production. See [Strapi releases](https://github.com/strapi/strapi/releases) and
 [HelmForge base image releases](https://github.com/helmforgedev/strapi-base/releases).

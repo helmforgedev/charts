@@ -32,11 +32,15 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-postgresql-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export PGPASSWORD="${DB_PASSWORD}"
+    dump="${archive%.gz}"
+    trap 'rm -f "${dump}"' 0
     pg_dump ${PG_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --username="${DB_USERNAME}" \
-      --dbname="${DB_NAME}" | gzip -c > "${archive}"
+      --dbname="${DB_NAME}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
   mysql-backup.sh: |
     #!/bin/sh
     set -eu
@@ -44,11 +48,15 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-mysql-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export MYSQL_PWD="${DB_PASSWORD}"
+    dump="${archive%.gz}"
+    trap 'rm -f "${dump}"' 0
     mysqldump ${MYSQL_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --user="${DB_USERNAME}" \
-      "${DB_NAME}" | gzip -c > "${archive}"
+      "${DB_NAME}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
   upload-backup.sh: |
     #!/bin/sh
     set -eu
