@@ -171,7 +171,7 @@ Also note that `replicaCount` now must be `1`, `persistence.enabled` must be
 | --- | --- | --- |
 | `replicaCount` | Supported pod count; fixed to one | `1` |
 | `image.repository` | Official Transmute image | `ghcr.io/transmute-app/transmute` |
-| `image.tag` | Pinned image tag | `v2.2.1` |
+| `image.tag` | Pinned image tag | `v2.4.0` |
 | `commonAnnotations` | Annotations for chart-owned resources | `{}` |
 | `enableServiceLinks` | Inject legacy Service environment variables | `false` |
 | `image.pullPolicy` | Pull policy | `IfNotPresent` |
@@ -215,6 +215,15 @@ Also note that `replicaCount` now must be `1`, `persistence.enabled` must be
 | `topologySpreadConstraints` | Topology spread configuration | `[]` |
 | `priorityClassName` | Pod priority class | `""` |
 | `terminationGracePeriodSeconds` | Graceful shutdown window | `30` |
+
+## Upgrading to Transmute v2.4.0
+
+Transmute v2.3.0 requires explicit OIDC account linking. Existing local users
+should sign in locally and select My Account > Link SSO before their first
+SSO login. v2.4.0 adds job cancellation, reduces memory use for large PDFs,
+expands optional NVIDIA acceleration and fixes database connection leaks.
+Review [v2.3.0](https://github.com/transmute-app/transmute/releases/tag/v2.3.0)
+and [v2.4.0](https://github.com/transmute-app/transmute/releases/tag/v2.4.0).
 
 ## Upgrading to Transmute v2.2.1
 
