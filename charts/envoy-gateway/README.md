@@ -548,8 +548,8 @@ See the [Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
 
 With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
 updated image defaults and preserve overrides. For earlier versions, export
-existing overrides with `helm get values` and use
-`helm upgrade --reset-values -f overrides.yaml`.
+existing overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and use
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 
 Chart-owned Pods discover Services by DNS. Set `enableServiceLinks: true`
 only where a legacy integration needs injected Service environment variables.
