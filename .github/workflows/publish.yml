@@ -15,6 +15,12 @@ on:
       - 'scripts/filter-helm-index.mjs'
       - 'scripts/artifacthub-invalid-versions.json'
   workflow_dispatch:
+    inputs:
+      chart:
+        description: 'Optional chart name for a scoped publication retry'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -44,6 +50,8 @@ jobs:
 
       - name: Detect changed charts
         id: changed
+        env:
+          REQUESTED_CHART: ${{ inputs.chart }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             BASE_SHA="${{ github.event.before }}"
@@ -55,6 +63,12 @@ jobs:
               | cut -d'/' -f2 | sort -u \
               | while read -r dir; do [ -f "charts/$dir/Chart.yaml" ] && echo "$dir"; done \
               | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          elif [ -n "$REQUESTED_CHART" ]; then
+            if [[ ! "$REQUESTED_CHART" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [ ! -f "charts/$REQUESTED_CHART/Chart.yaml" ]; then
+              echo "Unknown or invalid chart name: $REQUESTED_CHART" >&2
+              exit 1
+            fi
+            CHANGED_DIRS=$(jq -nc --arg chart "$REQUESTED_CHART" '[$chart]')
           else
             # workflow_dispatch: all charts
             CHANGED_DIRS=$(ls -d charts/*/ 2>/dev/null | xargs -I{} basename {} \
@@ -234,8 +248,11 @@ jobs:
             --sign --key "${{ secrets.GPG_KEY_NAME }}" --keyring /tmp/secring.gpg
           for pkg in .dist/*.tgz; do
             echo "Publishing $pkg to OCI"
-            PUSH_OUTPUT=$(helm push "$pkg" "$OCI_REGISTRY" 2>&1)
-            echo "$PUSH_OUTPUT"
+            if ! PUSH_OUTPUT=$(helm push "$pkg" "$OCI_REGISTRY" 2>&1); then
+              printf '%s\n' "$PUSH_OUTPUT" >&2
+              exit 1
+            fi
+            printf '%s\n' "$PUSH_OUTPUT"
             DIGEST=$(echo "$PUSH_OUTPUT" | grep -oE 'sha256:[a-f0-9]{64}')
             echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           done
