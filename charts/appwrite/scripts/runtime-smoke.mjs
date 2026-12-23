@@ -24,7 +24,10 @@ const consoleComponent = component('console');
 const realtime = component('realtime');
 for (const pod of pods.filter(ready)) {
   for (const container of pod.spec.containers.filter(c => c.image.includes('appwrite/appwrite:'))) {
-    if (!container.image.endsWith(`:${version}`)) throw new Error('Unexpected Appwrite image on ' + pod.metadata.name);
+    const role = pod.metadata.labels['app.kubernetes.io/component'];
+    const splitWorkers = version === '2.8.0' && ['worker-mails', 'worker-executions'].includes(role);
+    const expectedTag = splitWorkers ? `${version}-${role}` : version;
+    if (!container.image.endsWith(`:${expectedTag}`)) throw new Error('Unexpected Appwrite image on ' + pod.metadata.name);
   }
 }
 console.log(k(['exec', '-i', api.pod.metadata.name, '-c', 'api', '--', 'php', '-d', 'display_errors=stderr', '-d', 'log_errors=0', '/dev/stdin', version, action], readFileSync(new URL('./runtime-smoke.php', import.meta.url), 'utf8')).trim());
