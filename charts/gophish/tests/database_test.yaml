@@ -108,3 +108,16 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "database.external.password is required when database.external.host is used without database.external.existingSecret."
+
+  - it: connects through the MySQL Service port independently of the listener
+    template: templates/deployment.yaml
+    set:
+      database.mode: mysql
+      mysql.enabled: true
+      mysql.auth.password: local-test-password
+      mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: GOPHISH_DATABASE_PORT, value: "3307"}

@@ -112,7 +112,7 @@ tests:
           path: spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/component"]
           value: mysql
 
-  - it: should allow embedded MySQL egress on the configured service port
+  - it: should allow embedded MySQL egress on the default listener when the service port changes
     set:
       database.mode: mysql
       mysql:
@@ -126,7 +126,7 @@ tests:
     asserts:
       - equal:
           path: spec.egress[1].ports[0].port
-          value: 3307
+          value: 3306
 
   - it: should render extraEgress rules when specified
     set:
@@ -152,3 +152,14 @@ tests:
             ports:
               - port: 8080
                 protocol: TCP
+
+  - it: permits egress to the MySQL Pod listener when the Service port differs
+    set:
+      database.mode: mysql
+      mysql.enabled: true
+      mysql.auth.password: local-test-db-pass
+      mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
+      networkPolicy.enabled: true
+    asserts:
+      - equal: {path: "spec.egress[1].ports[0].port", value: 3308}

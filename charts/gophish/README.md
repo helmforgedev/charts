@@ -221,3 +221,6 @@ Security posture: acceptable.
 MySQL subchart 3.0.0 retains the published MySQL 26.10.0 engine. Existing SQL mode configuration, database credentials and
 persistent data remain compatible. Back up the database before upgrading. Set `enableServiceLinks: true` only for custom
 integrations needing Service environment variables; the default is DNS discovery.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. MySQL egress policy uses the bundled listener port.
