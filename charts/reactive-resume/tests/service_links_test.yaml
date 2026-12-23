@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 suite: Pod Service environment-link contract
 templates:
+  - templates/runtime.yaml
   - templates/deployment.yaml
 tests:
   - it: defaults to false for values from releases predating enableServiceLinks
+    template: templates/deployment.yaml
     set:
       enableServiceLinks: null
     asserts:
@@ -11,6 +13,7 @@ tests:
           path: spec.template.spec.enableServiceLinks
           value: false
   - it: supports an explicitly enabled setting
+    template: templates/deployment.yaml
     set:
       enableServiceLinks: true
     asserts:
@@ -18,6 +21,7 @@ tests:
           path: spec.template.spec.enableServiceLinks
           value: true
   - it: preserves an explicitly disabled setting
+    template: templates/deployment.yaml
     set:
       enableServiceLinks: false
     asserts:
