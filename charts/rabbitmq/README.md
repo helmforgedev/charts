@@ -248,7 +248,7 @@ stopped; the hardened chart intentionally does not run a root init container.
 
 ### Runtime efficiency
 
-- the default image is `docker.io/library/rabbitmq:4.4.1-alpine`; it contains the management, Prometheus, and Kubernetes peer-discovery plugins, and the chart enables only the plugins requested by values
+- the default image is `docker.io/library/rabbitmq:4.4.2-alpine`; it contains the management, Prometheus, and Kubernetes peer-discovery plugins, and the chart enables only the plugins requested by values
 - RabbitMQ 4.4.1 fixes exchange binding cleanup, quorum reconciliation, classic queue recovery, AMQP 1.0 validation and credential expiry
 - `management.referrerPolicy=no-referrer` enables the upstream Referrer-Policy support with a privacy-preserving default; set it to `""` to defer to the browser default
 - `runtime.disableSchedulerBusyWait=true` is enabled by default to reduce idle CPU from Erlang scheduler spin-wait in containers
@@ -261,7 +261,7 @@ stopped; the hardened chart intentionally does not run a root init container.
 |-----------|-------------|---------|
 | `architecture` | `single-node` or `cluster` | `single-node` |
 | `image.repository` | RabbitMQ image repository | `docker.io/library/rabbitmq` |
-| `image.tag` | RabbitMQ image tag | `4.4.1-alpine` |
+| `image.tag` | RabbitMQ image tag | `4.4.2-alpine` |
 | `auth.username` | Application username | `user` |
 | `auth.password` | Application password | `""` |
 | `auth.erlangCookie` | Erlang cookie | `""` |
@@ -317,6 +317,11 @@ See `examples/`:
 - `external-secrets.yaml`
 
 ## Important notes
+
+RabbitMQ 4.4.2 improves topic permissions, certificate authentication, AMQP connection
+handling and definition import errors. Review any imported definitions and certificate
+identity settings before upgrading; back up persistent data and verify node health.
+See the [upstream release notes](https://github.com/rabbitmq/rabbitmq-server/releases/tag/v4.4.2).
 
 - `cluster` is not magical HA abstraction; queues, consumers, and reconnect behavior remain application and operations concerns
 - quorum queues are the recommended production direction in this chart
