@@ -8,6 +8,9 @@ nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
 commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 clusterDomain: cluster.local
 
 # =============================================================================
@@ -18,7 +21,7 @@ image:
   # -- Vaultwarden image repository
   repository: docker.io/vaultwarden/server
   # -- Vaultwarden image tag
-  tag: "1.37.5"
+  tag: "1.38.0"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -469,6 +472,9 @@ extraVolumeMounts: []
 # =============================================================================
 
 postgresql:
+  # -- Retain the PostgreSQL 18 data directory compatibility across upgrades.
+  image:
+    tag: "18.7-trixie"
   # -- Enable the local PostgreSQL chart as the Vaultwarden database
   enabled: false
   architecture: standalone

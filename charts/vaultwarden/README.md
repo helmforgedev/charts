@@ -236,7 +236,7 @@ Official reference:
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `image.repository` | Vaultwarden image repository | `docker.io/vaultwarden/server` |
-| `image.tag` | Vaultwarden image tag | `1.37.5` |
+| `image.tag` | Vaultwarden image tag | `1.38.0` |
 | `domain` | Public Vaultwarden domain | `""` |
 | `database.mode` | `auto`, `sqlite`, `external`, `postgresql`, or `mysql` | `auto` |
 | `database.external.vendor` | External database vendor | `postgres` |
@@ -380,3 +380,20 @@ path: charts/vaultwarden/README.md
 version: 1.0
 date: 2026-03-20
 -->
+
+## Upgrade considerations
+
+Vaultwarden 1.38.0 requires clients 2026.10.1 or newer for new accounts and V2-encrypted accounts. Upgrade the server for clients 2026.12.0
+or newer. The account recovery setting `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` now defaults to true. Existing Managers are converted to
+the Custom role when permissions change. Review [upstream upgrade notes](https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep the existing PostgreSQL 18 data directory
+compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
+fresh claim.
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart used MySQL 26.7.0. Back up before upgrading and allow the system table upgrade
+to complete.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
+
