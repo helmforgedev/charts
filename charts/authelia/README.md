@@ -49,6 +49,9 @@ Use `podAnnotations` for Pod template metadata.
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
 
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
+
 ## Installation
 
 **HTTPS repository:**
