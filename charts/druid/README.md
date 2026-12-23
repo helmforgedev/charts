@@ -377,10 +377,10 @@ keys. For S3 failures, verify bucket access and the endpoint TLS trust chain.
 
 ## Dependency upgrade considerations
 
-With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
 chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
-using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
-`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
 
 The PostgreSQL metadata dependency upgrades to subchart 3.0.0 with the existing PostgreSQL 18.7 engine retained. Preserve custom
 engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
