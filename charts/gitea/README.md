@@ -57,6 +57,7 @@ For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: dock
 and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
 The database backup Job fails before upload if the SQL dump or compression fails.
 The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
 
 Gitea 28.5.0 fixes 22 security issues, including unauthorized repository access and push-mirror remote code execution. It also repairs pull
 requests, packages and webhooks. Back up the application and database before upgrading. See [the upstream release
