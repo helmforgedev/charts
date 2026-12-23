@@ -22,7 +22,7 @@ helm install docmost oci://ghcr.io/helmforgedev/helm/docmost
 
 - **Official Docmost image** based on `docmost/docmost`
 - **PostgreSQL subchart** bundled PostgreSQL `3.0.0` for default installs
-- **Redis subchart** bundled Redis `4.0.0` for default installs
+- **Redis subchart** bundled Redis `4.0.1` for default installs
 - **External services** support for managed PostgreSQL and Redis
 - **Local or S3 storage** for uploaded files
 - **Ingress support** configurable ingress with TLS
@@ -61,7 +61,7 @@ integration requires Kubernetes API credentials.
 
 Docmost 0.98.2 updates Node.js and application dependencies for security fixes.
 Review the [official release notes](https://github.com/docmost/docmost/releases/tag/v0.98.2).
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 The standalone Redis endpoint, authentication values and PVC contract are compatible.
 Back up Redis data, PostgreSQL and uploaded files before the upgrade, preserve the
 existing application and database credentials, and verify the application and Redis
