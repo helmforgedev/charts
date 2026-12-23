@@ -374,7 +374,8 @@ new archive restores successfully to the target database before relying on the s
 
 MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart used MySQL 26.7.0. Back up before upgrading and allow the system table upgrade
 to complete. The bundled backup clients match these default server versions; select the corresponding client tag for a custom or
-external server. See [Backup Automation](docs/backup-automation.md).
+external server. Application database dumps omit server-wide MySQL GTID history with
+`--set-gtid-purged=OFF` to keep backup credentials scoped to the application database. See [Backup Automation](docs/backup-automation.md).
 
 Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
