@@ -57,7 +57,7 @@ helm install dreeve oci://ghcr.io/helmforgedev/helm/strava-statistics -f values.
 Create an admin password hash with the same image version before production installation:
 
 ```bash
-docker run --rm -it --entrypoint bin/console robiningelbrecht/dreeve:v5.9.4 security:hash-password
+docker run --rm -it --entrypoint bin/console robiningelbrecht/dreeve:v5.9.7 security:hash-password
 ```
 
 Then provide unique application secrets and, when using `stravaApi`, Strava credentials:
@@ -161,7 +161,7 @@ For production:
 | --- | --- | --- |
 | `image.repository` | `docker.io/robiningelbrecht/dreeve` | Official Dreeve image |
 | `enableServiceLinks` | `false` | Inject legacy Service environment variables |
-| `image.tag` | `v5.9.4` | Pinned Dreeve release |
+| `image.tag` | `v5.9.7` | Pinned Dreeve release |
 | `dreeve.appUrl` | `http://localhost:8080` | Public root URL |
 | `dreeve.importMode` | `stravaApi` | `stravaApi` or `files` |
 | `dreeve.appSecret` | `""` | Admin-session signing secret; generated and preserved when empty |
@@ -184,6 +184,19 @@ The complete value contract and migration guidance are in
 [`docs/configuration.md`](docs/configuration.md).
 
 ## Upgrade Notes
+Dreeve `v5.9.5` adds admin logs and activity collection sharing. `v5.9.6`
+updates PHP for critical security fixes, throttles admin login, and fixes
+file import behavior. `v5.9.7` prevents forged remember-me cookies and
+rejects weak application secrets. The chart generates a 64-character secret
+when `dreeve.appSecret` is empty and retains the existing secret during upgrades.
+If a legacy configured or retained value is shorter than 32 characters or uses
+the documented upstream placeholder, generate a new value with
+`openssl rand -hex 32` and set `dreeve.appSecret` before upgrading. For an
+existing Secret, update its `app-secret` key and recreate the workload to
+consume the new value. Secret rotation invalidates existing admin sessions.
+Review [v5.9.5](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.5),
+[v5.9.6](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.6), and
+[v5.9.7](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.7).
 
 Dreeve [v5.9.2](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.2)
 updates PHP and file imports. [v5.9.3](https://github.com/dreeveapp/dreeve/releases/tag/v5.9.3)
