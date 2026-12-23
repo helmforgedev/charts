@@ -87,10 +87,11 @@ ntfy:
       host: postgres
 ```
 
-`ntfy.database.external.host` is required for an external PostgreSQL database.
-This chart runs an init container that probes the database before the ntfy
-container can start. The address is only used by the probe when the connection
-URL is provided through an existing secret.
+For an external PostgreSQL database, set `ntfy.database.external.host` and
+`ntfy.database.external.port` to a reachable database address. The init-container
+probe uses those values independently of the URL stored in the Secret. The port
+defaults to `5432`; if the connection uses `5433`, for example, set
+`ntfy.database.external.port: "5433"` as well.
 
 The Secret must contain a `database-url` key with a PostgreSQL connection URL.
 When PostgreSQL is enabled, the chart omits `cache-file`, `auth-file`, and
