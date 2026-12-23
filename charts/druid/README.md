@@ -375,6 +375,13 @@ keys. For S3 failures, verify bucket access and the endpoint TLS trust chain.
 - [Storage and secrets](docs/storage-and-secrets.md)
 - [Networking and security](docs/networking-and-security.md)
 
+## Dependency upgrade considerations
+
+The PostgreSQL metadata dependency upgrades to subchart 3.0.0 with the existing PostgreSQL 18.7 engine retained. Preserve custom
+engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
+the [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
+`enableServiceLinks: true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
 <!-- @AI-METADATA
 type: chart-readme
 title: Apache Druid Helm Chart
