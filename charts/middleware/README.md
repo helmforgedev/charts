@@ -31,7 +31,13 @@ using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them wi
 PostgreSQL subchart 3.0.0 is pinned to PostgreSQL 18.7 (previously 18.6). The compatible minor update retains the PostgreSQL 18
 data directory. Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical
 backup onto a fresh volume following the [major migration
-guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
+Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata. Set `enableServiceLinks: true` only for
 custom integrations needing Service environment variables; the default is DNS discovery.
 
