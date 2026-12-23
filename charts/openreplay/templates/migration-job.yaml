@@ -11,6 +11,7 @@ metadata:
   labels:
     {{- include "openreplay.labels" . | nindent 4 }}
     app.kubernetes.io/component: migration
+  {{- include "openreplay.renderAnnotations" (dict "root" .) | nindent 2 }}
 spec:
   backoffLimit: 1
   activeDeadlineSeconds: {{ .Values.migration.activeDeadlineSeconds }}
@@ -20,6 +21,7 @@ spec:
         {{- include "openreplay.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: migration
     spec:
+      enableServiceLinks: {{ $.Values.enableServiceLinks }}
       restartPolicy: Never
       serviceAccountName: {{ include "openreplay.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}

@@ -153,3 +153,11 @@ app.kubernetes.io/part-of: helmforge
 {{- end -}}
 {{- end -}}
 
+{{/* Required annotations take precedence over resource-specific and common annotations. */}}
+{{- define "openreplay.renderAnnotations" -}}
+{{- $annotations := mergeOverwrite (dict) (.root.Values.commonAnnotations | default dict) (.specific | default dict) (.required | default dict) -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | indent 2 }}
+{{- end -}}
+{{- end -}}
