@@ -215,6 +215,7 @@ For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: dock
 and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
 The database backup Job fails before upload if the SQL dump or compression fails.
 The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
 
 The HelmForge Strapi base image 5.67.0 includes upstream Strapi 5.62 through 5.67 changes. Validate custom content APIs against stricter input
 handling, relation updates, and upload provider behavior before production. See [Strapi releases](https://github.com/strapi/strapi/releases) and
