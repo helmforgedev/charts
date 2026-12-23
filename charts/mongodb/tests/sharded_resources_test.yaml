@@ -9,6 +9,26 @@ release:
   name: test
   namespace: default
 tests:
+  - it: should allow mongos startup while config servers elect a primary
+    template: templates/sharded-mongos.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      architecture: sharded
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.failureThreshold
+          value: 30
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.timeoutSeconds
+          value: 15
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.timeoutSeconds
+          value: 10
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.timeoutSeconds
+          value: 10
   - it: should apply initContainerResources to mongos init-keyfile
     template: templates/sharded-mongos.yaml
     documentSelector:

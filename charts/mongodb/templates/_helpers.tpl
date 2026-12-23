@@ -311,6 +311,7 @@ metadata:
   {{- end }}
   {{- include "mongodb.renderAnnotations" (dict "root" .root "specific" .root.Values.podAnnotations) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .root.Values.enableServiceLinks }}
   {{- with .root.Values.imagePullSecrets }}
   imagePullSecrets:
     {{- toYaml . | nindent 4 }}
