@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Shared resource annotation contract
+templates:
+  - templates/service.yaml
+  - templates/serviceaccount.yaml
+tests:
+  - it: merges common and Service annotations with local precedence
+    template: templates/service.yaml
+    set:
+      metrics.enabled: false
+      commonAnnotations:
+        owner: platform
+        shared: common
+        clear: common
+      service.annotations:
+        owner: service
+        clear: ""
+        local: service-only
+    asserts:
+      - equal:
+          path: metadata.annotations.owner
+          value: service
+      - equal:
+          path: metadata.annotations.shared
+          value: common
+      - equal:
+          path: metadata.annotations.clear
+          value: ""
+      - equal:
+          path: metadata.annotations.local
+          value: service-only
+  - it: preserves common annotations without Service-specific leakage into the ServiceAccount
+    template: templates/serviceaccount.yaml
+    set:
+      metrics.enabled: false
+      commonAnnotations:
+        owner: platform
+        shared: common
+      service.annotations:
+        owner: service
+        local: service-only
+      serviceAccount.create: true
+      serviceAccount.annotations:
+        account: dedicated
+    asserts:
+      - equal:
+          path: metadata.annotations.owner
+          value: platform
+      - equal:
+          path: metadata.annotations.shared
+          value: common
+      - equal:
+          path: metadata.annotations.account
+          value: dedicated
+      - notExists:
+          path: metadata.annotations.local
