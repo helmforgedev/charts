@@ -31,7 +31,8 @@ existing data directory compatibility. Preserve custom engine image overrides. T
 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
 logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
 to upgrade. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
-`commonAnnotations` for annotations on chart-owned resources, with resource-specific values taking precedence.
+`commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Use `podAnnotations` for Pod template metadata.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
