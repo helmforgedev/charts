@@ -76,7 +76,9 @@ external provider for long-lived self-hosted installations.
 The PostgreSQL subchart upgrades to 3.0.0 while keeping the published PostgreSQL 18.7 image pin to preserve existing data.
 Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh
 volume following the [major migration
-guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set `enableServiceLinks:
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
+`backup.postgresqlImage: docker.io/library/postgres:19.0-trixie` before relying on scheduled PostgreSQL 19 backups, and verify
+restoration on the target database. Match the backup client major version to any custom server. Set `enableServiceLinks:
 true` only for custom integrations needing Service environment variables; the default is DNS discovery.
 
 ## Installation
