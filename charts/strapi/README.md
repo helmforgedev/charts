@@ -18,9 +18,9 @@ This chart is designed for a prebuilt Strapi project image. It does not build ap
 
 ## HelmForge Base Image
 
-This chart uses the official **HelmForge Strapi base image** (`docker.io/helmforge/strapi-base:5.61.0`) which provides:
+This chart uses the official **HelmForge Strapi base image** (`docker.io/helmforge/strapi-base:5.67.0`) which provides:
 
-- **Strapi 5.61.0** with all official plugins pre-installed
+- **Strapi 5.67.0** with all official plugins pre-installed
 - **Multi-database support** — SQLite, PostgreSQL, MySQL ready to use
 - **Health check endpoint** — HTTP health checks on `/_health` for proper Kubernetes integration
 - **Security hardened** — Non-root user (UID 1000), minimal attack surface
@@ -107,7 +107,7 @@ database:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `helmforge/strapi-base` | Container image for the Strapi project |
-| `image.tag` | `5.61.0` | HelmForge Strapi base image version |
+| `image.tag` | `5.67.0` | HelmForge Strapi base image version |
 | `strapi.url` | `""` | Public URL (auto-detected from ingress if empty) |
 | `strapi.port` | `1337` | Container port |
 | `strapi.telemetryDisabled` | `true` | Disable telemetry |
@@ -141,14 +141,14 @@ database:
 
 ## Notes
 
-- The default image is `helmforge/strapi-base:5.61.0`, HelmForge's production-ready Strapi image. Override it if your deployment uses a custom Strapi build.
+- The default image is `helmforge/strapi-base:5.67.0`, HelmForge's production-ready Strapi image. Override it if your deployment uses a custom Strapi build.
 - SQLite is supported for simple deployments, but server-based databases are recommended for production workloads.
 - Horizontal scaling is intentionally out of scope for this v1 chart because default local uploads persistence is single-writer oriented.
 - For ingress, set `ingress.ingressClassName` to the class used in your cluster, such as `traefik`, `nginx`, or another supported controller.
 
 ## Upgrade Notes
 
-Strapi `5.61.0` requires Node.js 22.19 or later; the HelmForge base image uses
+Strapi `5.67.0` requires Node.js 22.19 or later; the HelmForge base image uses
 Node.js 22.23.4. The upgrade also includes Knex 3.3.0. Custom application code
 that calls `delete()` with `limit` or `having`, or `truncate()` with `where`,
 `having`, or `limit`, must follow the updated database-driver behavior.
@@ -208,3 +208,25 @@ path: charts/strapi/README.md
 version: 1.0
 date: 2026-06-11
 -->
+
+## Upgrade considerations
+
+The HelmForge Strapi base image 5.67.0 includes upstream Strapi 5.62 through 5.67 changes. Validate custom content APIs against stricter input
+handling, relation updates, and upload provider behavior before production. See [Strapi releases](https://github.com/strapi/strapi/releases) and
+[HelmForge base image releases](https://github.com/helmforgedev/strapi-base/releases).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 (formerly 18.6) for its existing data directory. Keep
+previous custom engine image overrides. For a deliberate PostgreSQL 19 migration, back up the database and restore the logical dump to a new
+PostgreSQL 19 data volume following the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
+directly to PostgreSQL 19.
+
+The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
+finish its system-table upgrade before starting application traffic.
+
+For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
+ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
+
+Use `commonAnnotations` for annotations on chart resources. Resource-specific annotations take precedence.
+
+Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.

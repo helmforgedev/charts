@@ -6,10 +6,7 @@ metadata:
   name: {{ include "strapi.fullname" . }}
   labels:
     {{- include "strapi.labels" . | nindent 4 }}
-  {{- with .Values.ingress.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "strapi.renderAnnotations" (dict "root" . "specific" .Values.ingress.annotations) | nindent 2 }}
 spec:
   {{- if .Values.ingress.ingressClassName }}
   ingressClassName: {{ .Values.ingress.ingressClassName }}
