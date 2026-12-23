@@ -33,6 +33,12 @@ S3-compatible endpoint stores recording objects. Pipeline workers exchange in-fl
 
 See [the architecture guide](docs/architecture.md) for component boundaries, dependency modes, and availability limits.
 
+## Dependency upgrade considerations
+
+The parent upgrades PostgreSQL and Redis subcharts and retains PostgreSQL 18.7 for existing PostgreSQL 18 data directories. Redis
+advances from 8.10.2 to 8.12.2. For a deliberate PostgreSQL 19 migration, back up and restore onto a fresh claim following the
+[major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+
 ## Installation
 
 ```bash
