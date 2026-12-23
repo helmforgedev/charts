@@ -304,3 +304,9 @@ schedule backups or restores.
 | MITRE + NSA + SOC2 | **94.95%** |
 
 Security posture acceptable.
+
+## Dependency upgrade considerations
+
+This parent retains the published PostgreSQL 18.6-trixie pin when updating the PostgreSQL subchart to 3.0.0. Preserve custom
+engine image overrides. A deliberate PostgreSQL 19 migration requires a logical database backup restored onto a fresh volume, as
+described in the [migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
