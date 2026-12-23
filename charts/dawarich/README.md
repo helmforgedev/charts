@@ -86,8 +86,8 @@ pre-upgrade backup before returning to the previous Redis image. See the
 
 With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
 new image defaults while preserving overrides. For earlier versions, export
-existing overrides with `helm get values` and apply them using
-`helm upgrade --reset-values -f overrides.yaml`.
+existing overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 
 ## Upgrade to 1.24.0
 
