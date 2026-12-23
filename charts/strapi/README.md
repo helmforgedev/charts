@@ -227,6 +227,7 @@ finish its system-table upgrade before starting application traffic.
 For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
 ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
 
-Use `commonAnnotations` for annotations on chart resources. Resource-specific annotations take precedence.
+Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Use `podAnnotations` for Pod template metadata.
 
 Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
