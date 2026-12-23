@@ -32,6 +32,30 @@ backup:
 
 For production, use `backup.s3.existingSecret` instead of inline credentials.
 
+## Change Backup Authentication
+
+The chart supports both S3 Secret credentials and ambient AWS workload identity. The CronJob, backup scripts and credentials are managed as
+part of the Helm release. Before changing `backup.s3.credentialsFromPodIdentity`, changing the associated credentials, or rolling back
+across the change, finish all outstanding backup Jobs using the existing configuration.
+
+1. Suspend the existing backup CronJob before upgrading the release. Find its name using `kubectl get cronjobs -n NAMESPACE`, then run:
+
+   ```bash
+   kubectl patch cronjob BACKUP_CRONJOB -n NAMESPACE --type merge \
+     -p '{"spec":{"suspend":true}}'
+   kubectl get jobs -n NAMESPACE
+   ```
+
+2. Wait for every pending, running or retrying backup Job to reach a terminal state. Check the CronJob and Job ownership, including manually
+   created backup Jobs. Do not start manual backups during this drain. Leave the current Secret, ServiceAccount and external identity
+   bindings in place until those Jobs finish. Resolve unsuccessful backups before relying on the new configuration.
+3. Prepare the new authentication credentials or identity binding, then upgrade using the new mode and `backup.suspend: true`. For ambient
+   AWS authentication, set `backup.s3.credentialsFromPodIdentity: true`, `backup.s3.region` and the backup ServiceAccount configuration.
+4. Trigger a manual Job from the updated CronJob, wait for completion, confirm the archive in S3 and test restoration. Resume the schedule
+   by applying the same Helm values with `backup.suspend: false`.
+5. Before rollback, suspend and drain the currently running generation again. Ensure credentials and bindings required by the target
+   revision exist before applying it; then verify backup and restore with the restored configuration.
+
 ## Restore
 
 ### SQLite
