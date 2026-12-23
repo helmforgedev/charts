@@ -53,6 +53,10 @@ nameOverride: ''
 fullnameOverride: ''
 # -- Additional labels on chart resources; preserve chart ownership labels.
 commonLabels: {}
+# -- Extra annotations applied to chart-owned resources.
+commonAnnotations: {}
+# -- Inject legacy Kubernetes Service environment variables into application pods.
+enableServiceLinks: false
 # -- One replica serializes native migrations and owns the local upload volume.
 replicaCount: 1
 # -- Registry Secret references for pulling mirrored official images.
@@ -289,6 +293,9 @@ database:
     caKey: ca.crt
 # -- HelmForge PostgreSQL dependency; disable when using an external database.
 postgresql:
+  image:
+    # -- Keep PostgreSQL 18 data compatible when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- Application-specific permissions applied after the dependency creates its role.
   initdb:
     # -- Native Drizzle migrations create a dedicated schema in the selected database.

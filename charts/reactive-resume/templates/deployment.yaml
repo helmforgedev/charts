@@ -4,6 +4,7 @@ kind: Deployment
 metadata:
   name: {{ include "reactive-resume.fullname" . }}
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: 1
   strategy: {type: Recreate}
@@ -14,9 +15,10 @@ spec:
       labels: {{ include "reactive-resume.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{- end }}
       annotations:
-        checksum/runtime: {{ include (print $.Template.BasePath "/runtime.yaml") . | sha256sum }}
+        checksum/runtime: {{ (include (print $.Template.BasePath "/runtime.yaml") . | fromYaml).data | toYaml | sha256sum }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "reactive-resume.serviceAccountName" . }}
       automountServiceAccountToken: false
       securityContext: {{ toYaml .Values.podSecurityContext | nindent 8 }}

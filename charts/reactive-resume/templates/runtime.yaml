@@ -4,6 +4,7 @@ kind: ConfigMap
 metadata:
   name: {{ include "reactive-resume.fullname" . }}-runtime
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 data:
   {{- range $path, $_ := .Files.Glob "files/*" }}
   {{ base $path }}: |
