@@ -18,6 +18,21 @@ tests:
       - equal:
           path: spec.template.spec.automountServiceAccountToken
           value: false
+  - it: keeps new claim labels independent of chart and application versions
+    template: templates/statefulset.yaml
+    set:
+      commonLabels.owner: storage
+    asserts:
+      - notExists:
+          path: spec.volumeClaimTemplates[0].metadata.labels["helm.sh/chart"]
+      - notExists:
+          path: spec.volumeClaimTemplates[0].metadata.labels["app.kubernetes.io/version"]
+      - equal:
+          path: spec.volumeClaimTemplates[0].metadata.labels["app.kubernetes.io/name"]
+          value: rustfs
+      - equal:
+          path: spec.volumeClaimTemplates[0].metadata.labels.owner
+          value: storage
   - it: creates distributed endpoints using the configured DNS domain
     template: templates/configmap.yaml
     set:

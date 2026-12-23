@@ -27,7 +27,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
-      enableServiceLinks: {{ .Values.enableServiceLinks }}
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "rustfs.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
@@ -132,11 +132,23 @@ spec:
       {{- end }}
   {{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) }}
   {{- include "rustfs.pvcRetentionPolicy" .Values.persistence.retentionPolicy | nindent 2 }}
+  {{- $claimLabels := omit (include "rustfs.labels" . | fromYaml) "helm.sh/chart" "app.kubernetes.io/version" }}
+  {{- if .Release.IsUpgrade }}
+    {{- /* Preserve labels already stored in the immutable StatefulSet claim template. */}}
+    {{- $existing := default (dict) (lookup "apps/v1" "StatefulSet" .Release.Namespace (include "rustfs.fullname" .)) }}
+    {{- range dig "spec" "volumeClaimTemplates" (list) $existing }}
+      {{- if eq (dig "metadata" "name" "" .) "data" }}
+        {{- $claimLabels = dig "metadata" "labels" (dict) . }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data
+        {{- with $claimLabels }}
         labels:
-          {{- include "rustfs.labels" . | nindent 10 }}
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         {{- include "rustfs.renderAnnotations" (dict "root" . "specific" .Values.persistence.annotations) | nindent 8 }}
       spec:
         accessModes:

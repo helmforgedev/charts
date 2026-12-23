@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 
-const [context, namespace, release] = process.argv.slice(2);
+const [context, namespace, release, action = 'smoke'] = process.argv.slice(2);
+assert.ok(['smoke', 'create', 'verify'].includes(action));
 assert.ok(context?.startsWith('k3d-helmforge-') && namespace && release,
   'Explicit local k3d-helmforge-* context, namespace, and release required');
 const target = ['--context', context, '-n', namespace];
@@ -42,7 +43,8 @@ if (Number.isInteger(consoleContainerPort)) {
 }
 const config = configMaps.find(c => c.data?.['config.json']);
 const replication = config ? JSON.parse(config.data['config.json']) : null;
-const nonce = randomBytes(6).toString('hex');
+assert.ok(action === 'smoke' || !replication, 'Upgrade fixture requires local S3 storage');
+const nonce = action === 'smoke' ? randomBytes(6).toString('hex') : 'upgradefixture';
 const podName = `rustfs-smoke-${nonce}`;
 const q = s => `'${String(s).replaceAll("'", "'\\''")}'`;
 const env = container.env.filter(e => ['RUSTFS_ACCESS_KEY', 'RUSTFS_SECRET_KEY'].includes(e.name));
@@ -79,8 +81,8 @@ if (replication?.mode === 'bucket') {
   }
 } else {
   const bucket = `helmforge-smoke-${nonce}`;
-  script.push(`rc mb local/${bucket}`, `rc object copy /tmp/payload local/${bucket}/forward.txt`,
-    `verify_copy local/${bucket}/forward.txt`);
+  if (action !== 'verify') script.push(`rc mb local/${bucket}`, `rc object copy /tmp/payload local/${bucket}/forward.txt`);
+  script.push(`verify_copy local/${bucket}/forward.txt`);
   if (replication?.mode === 'site') {
     peers.forEach((_, i) => script.push(
       `verify_copy peer${i}/${bucket}/forward.txt`,
@@ -89,7 +91,7 @@ if (replication?.mode === 'bucket') {
     ));
   }
   // Versioned site buckets are left to the isolated scenario namespace teardown.
-  if (!replication) script.push(`rc object remove local/${bucket}/forward.txt`, `rc bucket remove local/${bucket}`);
+  if (!replication && action !== 'create') script.push(`rc object remove local/${bucket}/forward.txt`, `rc bucket remove local/${bucket}`);
 }
 script.push(`echo ${q(`PASS RustFS ${replication?.mode ?? 'S3'} content verification; storage replicas=${set.spec.replicas}`)}`);
 const pod = {
