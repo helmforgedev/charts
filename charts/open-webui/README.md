@@ -47,6 +47,12 @@ Use `podAnnotations` for Pod template metadata.
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
 
+Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
+all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
+resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
+or losing their authentication resources.
+
 ## Installation
 
 Install from the signed OCI registry:
