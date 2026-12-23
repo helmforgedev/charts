@@ -93,6 +93,11 @@ backup:
 Backups stage one compressed archive in ephemeral storage before upload. Read
 [backup and restore](docs/backup-and-restore.md) before enabling the schedule.
 
+## Pod discovery and metadata
+
+Service environment variables are disabled by default. Set `enableServiceLinks: true` for
+legacy workloads that need them. Add annotations to chart-owned resources with `commonAnnotations`.
+
 ## Security
 
 The chart disables Kubernetes API token mounting, applies seccomp, creates a
