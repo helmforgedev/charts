@@ -25,11 +25,8 @@
   {{- end -}}
 {{- end -}}
 {{- if include "ntfy.databaseEnabled" . -}}
-  {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) .Values.ntfy.database.external.existingSecret (empty .Values.ntfy.database.external.host) -}}
-    {{- fail "ntfy.database.external.host is required when ntfy.database.external.existingSecret is set" -}}
-  {{- end -}}
-  {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) (not .Values.ntfy.database.external.existingSecret) (not .Values.ntfy.database.external.host) -}}
-    {{- fail "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, ntfy.database.external.existingSecret, nor ntfy.database.external.host is configured" -}}
+  {{- if and (not .Values.postgresql.enabled) (empty (trim (default "" .Values.ntfy.database.external.host))) -}}
+    {{- fail "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false" -}}
   {{- end -}}
   {{- if and .Values.postgresql.enabled (empty .Values.postgresql.auth.password) (empty .Values.postgresql.auth.existingSecret) -}}
     {{- fail "postgresql.enabled=true requires postgresql.auth.password or postgresql.auth.existingSecret so ntfy can construct the database connection" -}}
@@ -171,7 +168,7 @@ true
 {{- if .Values.postgresql.enabled -}}
 {{- printf "%s-postgresql" .Release.Name -}}
 {{- else -}}
-{{- .Values.ntfy.database.external.host -}}
+{{- .Values.ntfy.database.external.host | trim -}}
 {{- end -}}
 {{- end -}}
 

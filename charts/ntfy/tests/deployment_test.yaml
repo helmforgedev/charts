@@ -143,6 +143,7 @@ tests:
       ntfy.database.enabled: true
       ntfy.database.existingSecret: ntfy-database
       ntfy.database.existingSecretKey: database-url
+      ntfy.database.external.host: postgres.internal
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -159,7 +160,7 @@ tests:
       ntfy.database.mode: postgresql
     asserts:
       - failedTemplate:
-          errorMessage: "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, ntfy.database.external.existingSecret, nor ntfy.database.external.host is configured"
+          errorMessage: "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false"
 
   - it: should expose containerPort metrics in Deployment when metricsListenHttp is set
     template: templates/deployment.yaml
@@ -303,7 +304,57 @@ tests:
       ntfy.database.external.existingSecret: ntfy-database
     asserts:
       - failedTemplate:
-          errorMessage: "ntfy.database.external.host is required when ntfy.database.external.existingSecret is set"
+          errorMessage: "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false"
+
+  - it: rejects a legacy database Secret without the probe host
+    template: templates/validate.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.existingSecret: ntfy-database
+    asserts:
+      - failedTemplate:
+          errorMessage: "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false"
+
+  - it: rejects a legacy enabled flag and both Secrets without the probe host
+    template: templates/validate.yaml
+    set:
+      ntfy.database.enabled: true
+      ntfy.database.existingSecret: legacy-ntfy-secret
+      ntfy.database.external.existingSecret: ntfy-database
+    asserts:
+      - failedTemplate:
+          errorMessage: "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false"
+
+  - it: rejects a whitespace-only database host
+    template: templates/validate.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.external.host: "   "
+      ntfy.database.external.existingSecret: ntfy-database
+    asserts:
+      - failedTemplate:
+          errorMessage: "ntfy.database.external.host is required when PostgreSQL is enabled and postgresql.enabled=false"
+
+  - it: uses a legacy Secret with a valid host and non-default port
+    template: templates/deployment.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.existingSecret: legacy-ntfy-secret
+      ntfy.database.existingSecretKey: connection-url
+      ntfy.database.external.host: postgres.internal
+      ntfy.database.external.port: "5433"
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'nc -z -w2 postgres\.internal 5433'
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NTFY_DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: legacy-ntfy-secret
+                key: connection-url
 
   - it: uses a custom existing external Secret URL key
     template: templates/deployment.yaml
