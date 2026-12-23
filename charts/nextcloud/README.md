@@ -20,6 +20,11 @@ model. Backups and upgrades have scheduled downtime.
 
 ## Upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 Nextcloud 35.0.4 is a maintenance release with corrections to file sharing and database structure checks. See the [upstream
 changelog](https://nextcloud.com/changelog/). Back up the data directory, configuration, and database before upgrading.
 
