@@ -72,6 +72,9 @@ MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 2
 
 Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
+
 ## Installation
 
 ### HTTPS Repository
