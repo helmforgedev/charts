@@ -285,3 +285,19 @@ path: charts/automatisch/README.md
 version: 2.0
 date: 2026-10-24
 -->
+
+## Dependency upgrade considerations
+
+The bundled PostgreSQL subchart upgrades to 3.0.0 with PostgreSQL 18.7 explicitly pinned. The previous published parent
+used PostgreSQL 18.6; the minor upgrade preserves existing PostgreSQL 18 data directories. Keep custom database image
+overrides. For a separate PostgreSQL 19 migration, follow the [major-version migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
+verified logical backup into a new data directory.
+
+The Redis subchart upgrades to 4.0.1, changing the default engine from 8.10.2 to 8.12.2. Retain the existing
+authentication configuration and data PVCs. Verify client authentication and persisted data after the rollout.
+
+With Helm 3.14 or newer, use `helm upgrade --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
+export release overrides and apply them with `helm upgrade --reset-values -f`. Use `commonAnnotations` for resource
+annotations; resource-specific settings take precedence. Enable `enableServiceLinks` only when a workload requires
+legacy Service environment-variable discovery.
