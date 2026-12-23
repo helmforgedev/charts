@@ -95,3 +95,12 @@ app.kubernetes.io/part-of: helmforge
 {{- end }}
 - {name: bootstrap-script, mountPath: /helmforge, readOnly: true}
 {{- end -}}
+
+{{/* Required annotations take precedence over resource-specific and common annotations. */}}
+{{- define "affine.renderAnnotations" -}}
+{{- $annotations := mergeOverwrite (dict) (.root.Values.commonAnnotations | default dict) (.specific | default dict) (.required | default dict) -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | indent 2 }}
+{{- end -}}
+{{- end -}}

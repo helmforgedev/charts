@@ -115,6 +115,13 @@ Application credentials belong in existing Secrets or External Secrets. Keep
 `extraEnv` for non-managed upstream settings; chart-owned connection, identity,
 listener and security variables are rejected to prevent ambiguous configuration.
 
+### Workload compatibility
+
+Common annotations apply to chart-owned resource metadata; resource-specific
+annotations take precedence. The chart disables Kubernetes Service environment
+variables by default. Set `enableServiceLinks: true` only when an integration
+requires them.
+
 ## Dependencies and persistence
 
 Defaults enable PostgreSQL 16 with the official pgvector image and authenticated

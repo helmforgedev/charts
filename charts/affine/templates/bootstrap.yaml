@@ -4,6 +4,7 @@ kind: ConfigMap
 metadata:
   name: {{ include "affine.fullname" . | trunc 53 | trimSuffix "-" }}-bootstrap
   labels: {{ include "affine.labels" . | nindent 4 }}
+  {{- include "affine.renderAnnotations" (dict "root" .) | nindent 2 }}
 data:
   bootstrap.mjs: |
 {{ .Files.Get "files/bootstrap.mjs" | indent 4 }}
