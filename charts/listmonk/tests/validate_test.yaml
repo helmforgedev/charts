@@ -79,6 +79,23 @@ tests:
       - failedTemplate:
           errorPattern: "strategy/rollingUpdate/maxUnavailable"
 
+  - it: rejects both rolling update limits being zero
+    set:
+      strategy.type: RollingUpdate
+      strategy.rollingUpdate.maxSurge: 0
+      strategy.rollingUpdate.maxUnavailable: "0%"
+    asserts:
+      - failedTemplate:
+          errorPattern: "strategy/rollingUpdate"
+
+  - it: rejects unavailable percentages above one hundred
+    set:
+      strategy.type: RollingUpdate
+      strategy.rollingUpdate.maxUnavailable: "101%"
+    asserts:
+      - failedTemplate:
+          errorPattern: "strategy/rollingUpdate/maxUnavailable"
+
   - it: fails when gatewayAPI is enabled without routes
     set:
       gatewayAPI.enabled: true
