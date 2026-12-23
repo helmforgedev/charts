@@ -8,6 +8,12 @@ nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
 
+# -- Common annotations for chart-owned resources
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -222,6 +228,12 @@ securityContext:
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    automountServiceAccountToken: true
   # -- Enable scheduled data backups to S3-compatible storage
   enabled: false
   # -- Cron schedule for backups (default: daily at 03:00 UTC)
@@ -261,6 +273,10 @@ backup:
     # -- Password key in the external PostgreSQL Secret
     existingSecretKey: database-password
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
     # -- Target bucket name
@@ -309,6 +325,9 @@ extraManifests: []
 # =============================================================================
 
 postgresql:
+  # -- Preserve the existing PostgreSQL 18 data directory.
+  image:
+    tag: "18.7-trixie"
   # -- Enable PostgreSQL subchart (recommended for production)
   enabled: false
   architecture: standalone
