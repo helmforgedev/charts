@@ -41,6 +41,12 @@ keeps `replicaCount=1`: increasing replicas does not create a supported HA topol
 for the local identity and blob store. See [DESIGN.md](DESIGN.md) for the complete
 topology, trust boundaries, decisions and non-goals.
 
+## Dependency upgrade considerations
+
+This parent retains its PostgreSQL 16 pgvector image pinned by digest, to keep the data directory and vector extension compatible.
+The [AFFiNE requirements](https://docs.affine.pro/self-host-affine/install/requirements) describe the pgvector dependency. The
+Redis engine moves from 8.10.2 to 8.12.2. Preserve custom engine image overrides and back up persisted data before upgrade.
+
 ## Installation
 
 Create the namespace and an administrator credential through the cluster's approved
