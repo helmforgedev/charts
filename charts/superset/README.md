@@ -303,9 +303,15 @@ The backup workspace must fit the uncompressed and compressed dump during compre
 PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7, previously PostgreSQL 18.6, to preserve
 existing data directory compatibility. Preserve custom engine image overrides. To migrate PostgreSQL 19, follow the [major
 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
-logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
+logical backup onto a fresh claim.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
+Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
 to upgrade. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
 `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
