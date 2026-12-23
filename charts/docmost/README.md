@@ -21,8 +21,8 @@ helm install docmost oci://ghcr.io/helmforgedev/helm/docmost
 ## Features
 
 - **Official Docmost image** based on `docmost/docmost`
-- **PostgreSQL subchart** bundled PostgreSQL `2.2.0` for default installs
-- **Redis subchart** bundled Redis `3.2.1` for default installs
+- **PostgreSQL subchart** bundled PostgreSQL `3.0.0` for default installs
+- **Redis subchart** bundled Redis `4.0.0` for default installs
 - **External services** support for managed PostgreSQL and Redis
 - **Local or S3 storage** for uploaded files
 - **Ingress support** configurable ingress with TLS
@@ -40,7 +40,7 @@ helm install docmost oci://ghcr.io/helmforgedev/helm/docmost
 - Docmost requires PostgreSQL and Redis
 - local storage uses `/app/data/storage`
 - S3 mode uses the official `AWS_S3_*` environment variables documented by Docmost
-- the default image tag is `0.98.1`, validated against the published `docmost/docmost:0.98.1` container image
+- the default image tag is `0.98.2`, validated against the published `docmost/docmost:0.98.2` container image
 - upstream telemetry can be disabled with `docmost.disableTelemetry=true`
 - this chart intentionally does not keep `Chart.lock`; dependencies are resolved by the repository release workflow
 
@@ -56,6 +56,24 @@ uploads use either a local PVC or S3-compatible storage. See
 The pod does not mount a Kubernetes API token by default. Set
 `serviceAccount.automountServiceAccountToken=true` only when a concrete
 integration requires Kubernetes API credentials.
+
+## Upgrade to 0.98.2
+
+Docmost 0.98.2 updates Node.js and application dependencies for security fixes.
+Review the [official release notes](https://github.com/docmost/docmost/releases/tag/v0.98.2).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The standalone Redis endpoint, authentication values and PVC contract are compatible.
+Back up Redis data, PostgreSQL and uploaded files before the upgrade, preserve the
+existing application and database credentials, and verify the application and Redis
+version after rollout. The Redis cluster bus now requires TLS or NetworkPolicy if
+users override the bundled standalone architecture with cluster mode.
+See the [Redis chart upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply the
+new image defaults and preserve existing overrides. For earlier Helm versions,
+export overrides using `helm get values` and apply them with
+`helm upgrade --reset-values -f overrides.yaml`. Restore the pre-upgrade backups
+before returning to the old Redis image if the new instance has written newer data formats.
 
 ## Upgrade to 0.98.1
 
