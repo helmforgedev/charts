@@ -143,7 +143,7 @@ Redis is the bundled task queue. Preserve task queue data, PostgreSQL and media 
 Wait for the application, worker and NodeODM registration to recover after rollout before
 submitting processing tasks.
 
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 Back up Redis data before upgrading and preserve the existing volume and
 credentials when authentication is enabled. Verify that the application and
 Redis recover after rollout. If newer data formats were written, restore the
