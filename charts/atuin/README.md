@@ -176,8 +176,8 @@ connection and egress rule follow the configured `postgresql.service.port`.
 Take and restore-test a backup before
 upgrading. With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values`
 with the reviewed chart and overrides. With earlier Helm versions, export
-release overrides using `helm get values` and apply them with
-`helm upgrade --reset-values -f`. Inspect the data PVC and the effective
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
+and apply them with `helm upgrade --reset-values -f overrides.yaml`. Inspect the data PVC and the effective
 PostgreSQL version after the rollout.
 
 PostgreSQL 19 uses a different major-version data directory. Before moving
@@ -190,5 +190,8 @@ describes the bundled database migration process.
 Use `commonAnnotations` to apply chart-owned resource metadata annotations.
 Resource-specific
 values take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
 Set `enableServiceLinks: true` only for workloads
 requiring legacy Service environment-variable discovery.
