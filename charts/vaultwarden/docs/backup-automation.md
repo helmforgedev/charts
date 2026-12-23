@@ -43,7 +43,7 @@ backup:
     caKey: ca.crt
 ```
 
-The chart mounts that key as `/root/.mc/certs/CAs/ca.crt`, the trust directory used by the MinIO Client (`mc`).
+The chart mounts that key as `/mc-config/certs/CAs/ca.crt`, the trust directory used by the MinIO Client (`mc`).
 The Secret must contain the CA certificate that signed the S3 endpoint certificate, not merely the endpoint leaf certificate.
 
 As an emergency compatibility option, `backup.s3.insecureSkipVerify=true` passes `--insecure` to every `mc` operation.
