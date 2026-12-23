@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backup-s3
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+stringData:
+  access-key: fixtureadmin
+  secret-key: fixture-only-listmonk-backup
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backup-s3
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backup-s3
+  template:
+    metadata:
+      labels:
+        app: backup-s3
+        helmforge.dev/runtime-fixture: "true"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rustfs
+          image: docker.io/rustfs/rustfs:1.0.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backup-s3
+                  key: access-key
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backup-s3
+                  key: secret-key
+          ports:
+            - name: s3
+              containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: s3
+          startupProbe:
+            httpGet:
+              path: /health
+              port: s3
+            periodSeconds: 3
+            failureThreshold: 60
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: logs, mountPath: /logs}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backup-s3
+  labels:
+    helmforge.dev/runtime-fixture: "true"
+spec:
+  selector:
+    app: backup-s3
+  ports:
+    - port: 9000
+      targetPort: s3

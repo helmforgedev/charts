@@ -22,7 +22,22 @@ const verifier = release + '-backup-verifier';
 
 run(['rollout', 'status', 'deployment/backup-s3', '--timeout=120s']);
 try {
-  run(['create', 'job', job, '--from=cronjob/' + cronJob]);
+  const manifest = JSON.parse(run(['create', 'job', job,
+    '--from=cronjob/' + cronJob, '--dry-run=client', '-o', 'json']));
+  const upload = manifest.spec.template.spec.containers.find(container => container.name === 'upload');
+  if (upload.image.includes('aws-cli')) {
+    // Emulate credentials supplied by a workload identity integration in the lab.
+    // The chart itself must not contain these static Secret references.
+    assert.ok(!upload.env.some(env => env.name === 'S3_ACCESS_KEY' || env.name === 'S3_SECRET_KEY'));
+    upload.env.push({
+      name: 'AWS_ACCESS_KEY_ID',
+      valueFrom: { secretKeyRef: { name: 'backup-s3', key: 'access-key' } },
+    }, {
+      name: 'AWS_SECRET_ACCESS_KEY',
+      valueFrom: { secretKeyRef: { name: 'backup-s3', key: 'secret-key' } },
+    });
+  }
+  run(['apply', '-f', '-'], { input: JSON.stringify(manifest) });
   run(['wait', 'job/' + job, '--for=condition=Complete', '--timeout=120s']);
   run(['run', verifier, '--image=docker.io/helmforge/mc:1.0.0',
     '--restart=Never', '--labels=helmforge.dev/runtime-fixture=true',
