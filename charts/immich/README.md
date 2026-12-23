@@ -213,3 +213,11 @@ helm template immich charts/immich -f charts/immich/ci/ci-values.yaml
 | MITRE + NSA + SOC2 | **88.61111%** |
 
 Security posture acceptable.
+
+## Dependency upgrade considerations
+
+This parent retains the existing Immich PostgreSQL 14 VectorChord/pgvecto.rs image for extension and data directory compatibility.
+Preserve the tag and custom image overrides. Redis remains aliased as `valkey` with the same workload names and existing claims.
+Its engine moves from 8.10.3 to 8.12.2. See [Immich database migration guidance](https://docs.immich.app/install/upgrading) before
+performing a separate engine or extension migration. Set `enableServiceLinks: true` only for custom integrations needing legacy
+Service environment variables; default discovery uses DNS.
