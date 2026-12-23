@@ -137,6 +137,24 @@ When an external application, OIDC, database, or Redis Secret is rotated, Helm
 cannot checksum the data it does not own. Restart the consuming Deployments and
 wait for their rollouts after the secret manager updates the Kubernetes Secret.
 
+## Redis 8.12 dependency upgrade
+
+Redis is the bundled task queue. Preserve task queue data, PostgreSQL and media claims.
+Wait for the application, worker and NodeODM registration to recover after rollout before
+submitting processing tasks.
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
+
 ## Upgrading to WebODM 4.1.1
 
 [WebODM 4.1.0](https://github.com/WebODM/WebODM/releases/tag/v4.1.0) adds
