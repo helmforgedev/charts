@@ -5,11 +5,11 @@ kind: PersistentVolumeClaim
 metadata:
   name: {{ include "affine.claimName" . }}
   labels: {{ include "affine.labels" . | nindent 4 }}
-  annotations:
-    {{- if .Values.persistence.retain }}
-    helm.sh/resource-policy: keep
-    {{- end }}
-    {{- with .Values.persistence.annotations }}{{ toYaml . | nindent 4 }}{{- end }}
+  {{- $required := dict }}
+  {{- if .Values.persistence.retain }}
+  {{- $required = dict "helm.sh/resource-policy" "keep" }}
+  {{- end }}
+  {{- include "affine.renderAnnotations" (dict "root" . "specific" .Values.persistence.annotations "required" $required) | nindent 2 }}
 spec:
   accessModes: {{ toYaml .Values.persistence.accessModes | nindent 4 }}
   {{- if eq .Values.persistence.storageClass "-" }}
