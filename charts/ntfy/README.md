@@ -121,7 +121,7 @@ curl -s http://localhost:8080/test/json
 | `ntfy.database.existingSecret` | `""` | Secret containing the PostgreSQL URL |
 | `ntfy.database.existingSecretKey` | `database-url` | Secret key containing the PostgreSQL URL |
 | `ntfy.database.external.existingSecret` | `""` | Secret containing the PostgreSQL URL |
-| `ntfy.database.external.existingSecretKey` | `database-url` | Secret key containing the PostgreSQL URL |
+| `ntfy.database.external.existingSecretUrlKey` | `database-url` | Secret key containing the PostgreSQL URL |
 | `containerPorts.http` | `2586` | ntfy process listener port |
 | `persistence.enabled` | `true` | Enable persistence for cache and auth |
 | `persistence.size` | `2Gi` | PVC size |
@@ -207,6 +207,7 @@ persistence:
 ```yaml
 ntfy:
   database:
+    mode: postgresql
     external:
       existingSecret: "ntfy-database"
       host: postgres
@@ -218,11 +219,11 @@ stores messages, access control, and web push subscriptions. Keep persistence
 enabled if local attachments, the abuse ban-feed, or other file-backed options
 need to survive pod replacement.
 
-_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are 
+_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are
 set, the legacy keys take precedence._
 
-`ntfy.database.external.host` is required for an external PostgreSQL datbase.
-This chart runs an init container that probes the database before the ntfy 
+`ntfy.database.external.host` is required for an external PostgreSQL database.
+This chart runs an init container that probes the database before the ntfy
 container can start. The address is only used by the probe when the connection
 URL is provided through an existing secret.
 

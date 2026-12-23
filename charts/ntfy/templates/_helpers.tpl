@@ -25,6 +25,9 @@
   {{- end -}}
 {{- end -}}
 {{- if include "ntfy.databaseEnabled" . -}}
+  {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) .Values.ntfy.database.external.existingSecret (empty .Values.ntfy.database.external.host) -}}
+    {{- fail "ntfy.database.external.host is required when ntfy.database.external.existingSecret is set" -}}
+  {{- end -}}
   {{- if and (not .Values.postgresql.enabled) (not .Values.ntfy.database.existingSecret) (not .Values.ntfy.database.external.existingSecret) (not .Values.ntfy.database.external.host) -}}
     {{- fail "PostgreSQL is enabled but neither postgresql.enabled, ntfy.database.existingSecret, ntfy.database.external.existingSecret, nor ntfy.database.external.host is configured" -}}
   {{- end -}}

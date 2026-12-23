@@ -81,13 +81,14 @@ persistence:
 ```yaml
 ntfy:
   database:
+    mode: postgresql
     external:
       existingSecret: "ntfy-database"
       host: postgres
 ```
 
-`ntfy.database.external.host` is required for an external PostgreSQL datbase.
-This chart runs an init container that probes the database before the ntfy 
+`ntfy.database.external.host` is required for an external PostgreSQL database.
+This chart runs an init container that probes the database before the ntfy
 container can start. The address is only used by the probe when the connection
 URL is provided through an existing secret.
 
@@ -95,7 +96,7 @@ The Secret must contain a `database-url` key with a PostgreSQL connection URL.
 When PostgreSQL is enabled, the chart omits `cache-file`, `auth-file`, and
 `web-push-file`, as required by ntfy.
 
-_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are 
+_NOTE: When both `database.existingSecret` and `database.external.existingSecret` are
 set, the legacy keys take precedence._
 
 Disabling persistence is appropriate only when no local file-backed features

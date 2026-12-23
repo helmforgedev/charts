@@ -295,3 +295,29 @@ tests:
                 secretKeyRef:
                   name: legacy-ntfy-secret
                   key: legacy-secret-key
+
+  - it: rejects an external database Secret without the probe host
+    template: templates/validate.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.external.existingSecret: ntfy-database
+    asserts:
+      - failedTemplate:
+          errorMessage: "ntfy.database.external.host is required when ntfy.database.external.existingSecret is set"
+
+  - it: uses a custom existing external Secret URL key
+    template: templates/deployment.yaml
+    set:
+      ntfy.database.mode: postgresql
+      ntfy.database.external.host: postgres.internal
+      ntfy.database.external.existingSecret: ntfy-database
+      ntfy.database.external.existingSecretUrlKey: connection-url
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NTFY_DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: ntfy-database
+                key: connection-url
