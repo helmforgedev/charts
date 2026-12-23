@@ -22,6 +22,27 @@ The uploader streams the uploaded ZIP back through SHA-256 verification before w
 successful backup. Checksums detect corruption; they are not signatures against an authorized malicious bucket writer. Protect access and consider bucket
 versioning/immutability according to your retention requirements.
 
+## On-demand backup
+
+For a release with ReadWriteOnce storage, configure the S3 destination and set
+`backup.enabled: true` through the normal Helm upgrade if the CronJob is absent.
+Keep the gateway running and quiesce agent work. Suspend the scheduled CronJob
+through the release values to prevent another scheduled backup from overlapping.
+Choose a fresh Job name and use the actual namespace and release fullname:
+
+```bash
+kubectl -n <namespace> create job hermes-backup-check --from=cronjob/<fullname>-backup
+kubectl -n <namespace> wait --for=condition=complete job/hermes-backup-check --timeout=30m
+kubectl -n <namespace> logs job/hermes-backup-check -c upload
+```
+
+Inspect the uploaded object prefix and verify that both `backup.zip` and
+`manifest.json` exist. Confirm the completed manifest identifies the archive
+and its SHA-256. Preserve that recovery point before stopping the gateway.
+For ReadWriteOncePod or storage where a second Pod cannot mount the claim,
+use a verified storage snapshot or an offline backup after stopping the gateway.
+Do not proceed with the ownership migration until recovery can be verified.
+
 ## Consistency and scope
 
 SQLite snapshots use the native online backup API and include committed WAL state. Full integrity checks run without the native size-based shortcut. Files are

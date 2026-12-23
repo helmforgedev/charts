@@ -61,12 +61,15 @@ Keep a separate collector UID wherever the platform permits it. The defaults pre
 for the gateway on Kubernetes.
 
 When changing `podSecurityContext.runAsUser` for an existing release, suspend scheduled backup jobs and quiesce
-agent work. While the gateway is still running, create and verify an on-demand chart backup as described in
-[backup and restore](docs/backup-restore.md). Then stop the gateway and migrate the retained state directory
-ownership to the new UID and GID using an authorized maintenance pod or storage-admin procedure. Confirm that the new identity can read and
-write the state before restarting the gateway and resuming backups. `fsGroupChangePolicy: OnRootMismatch`
-can skip recursive group permission changes when the volume root already matches. Set it to `Always` for the
-first start if a recursive group update is needed. It does not replace the required UID ownership migration.
+agent work. For a ReadWriteOnce volume, enable and configure chart backups if needed, then create and verify
+an [on-demand backup](docs/backup-restore.md#on-demand-backup) while the gateway is still running. For an
+existing ReadWriteOncePod volume or a release without chart backups, stop the gateway and create a verified
+storage-level snapshot or offline backup of the retained state volume instead. Stop the gateway before
+migrating directory ownership to the new UID and GID using an authorized maintenance pod or storage-admin
+procedure. Confirm that the new identity can read and write the state before restarting the gateway and
+resuming backups. `fsGroupChangePolicy: OnRootMismatch` can skip recursive group permission changes when the
+volume root already matches. Set it to `Always` for the first start if a recursive group update is needed.
+It does not replace the required UID ownership migration.
 
 The chart-owned acceptance fixture drives real Hermes inference orchestration and tool calls without paid external requests. Cloud credentials, live messaging,
 remote execution and OIDC providers still require environment-specific acceptance. See the operational guides below before enabling additional tools.
