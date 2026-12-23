@@ -372,6 +372,11 @@ See `examples/`:
 
 ## Operational notes
 
+Redis 8.12.2 fixes several authorization and availability security issues in scripts, ACL
+handling, Sentinel configuration and vector queries. Back up persistent data and verify
+failover and application connectivity after upgrading.
+See the [upstream release notes](https://github.com/redis/redis/releases/tag/8.12.2).
+
 - `replication` and `sentinel` are different operational contracts.
 - `sentinel` requires Sentinel-compatible clients for automatic primary discovery.
 - Upgrading Sentinel deployments from 1.x is breaking; follow [UPGRADING.md](UPGRADING.md).
