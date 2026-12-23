@@ -98,7 +98,7 @@ Metabase image, so proxy-based environments can mirror both images:
 ```yaml
 image:
   repository: registry.example.com/proxy/metabase/metabase
-  tag: v0.65.8
+  tag: v0.65.10
 
 waitForDatabase:
   image:
@@ -170,7 +170,7 @@ externalSecrets:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/metabase/metabase` | Metabase container image repository |
-| `image.tag` | `v0.65.8` | Metabase container image tag |
+| `image.tag` | `v0.65.10` | Metabase container image tag |
 | `waitForDatabase.image.repository` | `docker.io/library/busybox` | Wait-for-db init container image repository |
 | `waitForDatabase.image.tag` | `1.37` | Wait-for-db init container image tag |
 | `waitForDatabase.image.pullPolicy` | `IfNotPresent` | Wait-for-db init container image pull policy |
@@ -223,6 +223,11 @@ externalSecrets:
 | `externalSecrets.data` | `[]` | Remote key mappings (must include encryption key entry) |
 
 ## Upgrade Notes
+
+Back up the Metabase application database before upgrading to v0.65.10.
+Review the [v0.65.9 changelog](https://www.metabase.com/changelog/65#metabase-659)
+and [v0.65.10 changelog](https://www.metabase.com/changelog/65#metabase-6510)
+for the intervening fixes, and follow the [upstream upgrade guide](https://www.metabase.com/docs/latest/installation-and-operation/upgrading-metabase).
 
 ### Upgrading to v0.65.8
 
