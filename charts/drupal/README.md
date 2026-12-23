@@ -8,7 +8,7 @@ Important runtime note:
 
 - This chart uses `docker.io/library/drupal`.
 - Drupal upstream does not currently publish its own upstream-maintained runtime container image.
-- HelmForge pins the Docker Official Apache image explicitly to `11.4.14-php8.5-apache-bookworm`, which is published by the Docker Official Drupal image repository.
+- HelmForge pins the Docker Official Apache image explicitly to `12.0.1-php8.5-apache-trixie`, which is published by the Docker Official Drupal image repository.
 - The chart prepares runtime, persistence, ingress, backup automation, and database connectivity, then guides the final site installation through Drupal's web installer.
 
 ## Install
@@ -46,7 +46,7 @@ Then:
 
 ## Features
 
-- **Pinned production image** — uses `drupal:11.4.14-php8.5-apache-bookworm`, keeping the Drupal release, PHP runtime, and Debian base explicit
+- **Pinned production image** — uses `drupal:12.0.1-php8.5-apache-trixie`, keeping the Drupal release, PHP runtime, and Debian base explicit
 - **Seeded `sites/` persistence** — preserves installer output and uploads without masking Drupal core files from the image
 - **Built-in backup automation** — archives `sites/` and backs up either MySQL or SQLite to S3-compatible storage
 - **Safe scaling model** — single replica by default, with fail-fast guardrails for multi-replica or HPA use
@@ -71,6 +71,36 @@ See [DESIGN.md](DESIGN.md) for the Mermaid topology, trust boundaries,
 observability boundary, and known limitations.
 
 ## Upstream Version Notes
+
+### Required migration from Drupal 11 to Drupal 12
+
+Drupal 12 requires Drupal 11.5 or later as the upgrade starting point. Take
+a verified backup of the application database, sites volume, custom modules,
+and Composer-managed code. Rehearse the following procedure in staging:
+
+1. Keep the current chart version and upgrade the image to 11.5.1-php8.5-apache-trixie.
+   Apply all pending database updates through the authenticated update.php workflow.
+2. Review the [11.5.0 release notes](https://www.drupal.org/project/drupal/releases/11.5.0).
+   The [11.5.1 security release](https://www.drupal.org/project/drupal/releases/11.5.1)
+   supersedes 11.5.0.
+   Migrate deprecated core extensions (Search, Settings Tray, Shortcut,
+   Toolbar, Text with summary, Claro and Olivero) to supported replacements
+   or their compatible contributed projects before proceeding.
+3. With writers stopped and the site in maintenance mode, upgrade to the new
+   chart using 12.0.1-php8.5-apache-trixie. Apply database updates and verify
+   the site, account access, uploads and custom extensions before restoring traffic.
+4. Keep the database and sites backups for rollback. Restore them together
+   with the previous image and matching extension code if the migration fails.
+
+The Docker Official image now uses Debian Trixie to supply SQLite 3.45 or
+later while retaining PHP 8.5. Drupal 12 also requires MariaDB 10.11 or later
+when using the external MariaDB option; MySQL 8.0 or later is supported.
+Review the [Drupal 12.0.0 release requirements](https://www.drupal.org/project/drupal/releases/12.0.0).
+Drupal 12.0.1 includes security fixes over 12.0.0.
+The chart prepares runtime and persistence; it does not automatically update
+a site's database or remove deprecated extensions.
+
+### Previous release notes
 
 Drupal `11.4.14` is a security release and resolves a theme registry
 regression in the previous patch. Review the
@@ -179,7 +209,7 @@ mysql:
 |-----|---------|-------------|
 | `replicaCount` | `1` | Number of Drupal replicas. |
 | `image.repository` | `docker.io/library/drupal` | Drupal image repository. |
-| `image.tag` | `11.4.14-php8.5-apache-bookworm` | Drupal image tag. |
+| `image.tag` | `12.0.1-php8.5-apache-trixie` | Drupal image tag. |
 | `image.configureApachePort` | `null` | Auto-configure Apache for a non-default port on the official image; custom compatible images must opt in. |
 | `containerPorts.http` | `80` | Actual Apache listener and Pod container port. |
 | `service.port` | `80` | Service-facing port; its named target resolves to `containerPorts.http`. |
