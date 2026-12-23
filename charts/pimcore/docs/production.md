@@ -24,6 +24,10 @@ deployments. Never allow every replica to race the same migration.
 
 ## RabbitMQ dependency upgrade
 
+The RabbitMQ chart upgrade from 1.8.0 to 1.9.0 also updates the broker from
+4.3.6 to 4.4.1. Follow the [RabbitMQ upgrade guide](https://www.rabbitmq.com/docs/upgrade)
+and enable all stable feature flags on the healthy existing broker before upgrading.
+
 RabbitMQ 1.9.0 includes common or persistence annotations in its StatefulSet
 claim templates. Existing releases that set non-empty
 `rabbitmq.commonAnnotations`, `rabbitmq.singleNode.persistence.annotations`, or
