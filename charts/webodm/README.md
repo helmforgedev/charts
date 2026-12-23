@@ -154,6 +154,9 @@ With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
 new image defaults while preserving overrides. For earlier versions, export
 existing overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Create the export as a new file in a private directory (on POSIX, set
+`umask 077` before exporting), since overrides may contain credentials.
+Remove the file when no longer needed, including after an interrupted upgrade.
 
 ## Upgrading to WebODM 4.1.1
 
