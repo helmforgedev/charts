@@ -197,6 +197,8 @@ using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
 [18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
 describes the bundled database migration process.
 
-Use `commonAnnotations` to apply resource annotations with resource-specific
-values taking precedence. Set `enableServiceLinks: true` only for workloads
+Use `commonAnnotations` to apply chart-owned resource metadata annotations.
+Resource-specific
+values take precedence. Use `podAnnotations` to annotate Pods.
+Set `enableServiceLinks: true` only for workloads
 requiring legacy Service environment-variable discovery.
