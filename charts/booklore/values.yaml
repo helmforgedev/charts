@@ -9,6 +9,9 @@ fullnameOverride: ""
 # -- Extra labels applied to all Kubernetes objects rendered by this chart.
 commonLabels: {}
 
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # -- Annotations applied to every chart-owned top-level Kubernetes object.
 commonAnnotations: {}
 
@@ -322,6 +325,10 @@ extraVolumeMounts: []
 extraManifests: []
 
 mariadb:
+  # -- Permit system-table upgrades when the existing data volume is reused.
+  extraEnv:
+    - name: MARIADB_AUTO_UPGRADE
+      value: "1"
   # -- Deploy MariaDB as a subchart for BookLore.
   enabled: true
   auth:

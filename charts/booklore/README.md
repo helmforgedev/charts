@@ -144,3 +144,9 @@ validated independently. See [docs/production.md](docs/production.md) and
 - [HelmForge Documentation](https://helmforge.dev/docs/charts/booklore)
 - [Upstream Source](https://github.com/booklore-app/booklore)
 - [Chart Issues](https://github.com/helmforgedev/charts/issues)
+
+## Dependency upgrade considerations
+
+The MariaDB subchart upgrades from 2.2.2 (13.0.2) to 3.0.1 (13.1.2). Back up the database before upgrade and retain the
+`MARIADB_AUTO_UPGRADE=1` entry if overriding `mariadb.extraEnv`, so the official entrypoint can upgrade system tables. Set
+`enableServiceLinks: true` only for custom integrations needing Service environment variables; the default is DNS discovery.
