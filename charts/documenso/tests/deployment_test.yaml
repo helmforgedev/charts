@@ -11,6 +11,7 @@ tests:
       - equal: { path: 'spec.template.spec.containers[0].readinessProbe.httpGet.path', value: /api/health }
   - it: uses the upstream non-root identity and a read-only root filesystem
     asserts:
+      - equal: { path: spec.template.spec.enableServiceLinks, value: false }
       - equal: { path: 'spec.template.spec.automountServiceAccountToken', value: false }
       - equal: { path: 'spec.template.spec.securityContext.runAsUser', value: 1001 }
       - equal: { path: 'spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem', value: true }
@@ -60,3 +61,13 @@ tests:
     asserts:
       - notExists: { path: spec.replicas }
       - equal: { path: spec.strategy.type, value: RollingUpdate }
+  - it: disables Service environment links when the value is absent in reused release values
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal: { path: spec.template.spec.enableServiceLinks, value: false }
+  - it: honors explicit Service environment link opt-in
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal: { path: spec.template.spec.enableServiceLinks, value: true }
