@@ -177,9 +177,9 @@ overrides. For a separate PostgreSQL 19 migration, follow the [major-version mig
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
 verified logical backup into a new data directory.
 
-With Helm 3.14 or newer, use `helm upgrade --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
 export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
-`helm upgrade --reset-values -f overrides.yaml`. Use `commonAnnotations` for resource metadata
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`. Use `commonAnnotations` for resource metadata
 annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
 Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
 individual resources intended to survive removal. Shared lifecycle annotations
