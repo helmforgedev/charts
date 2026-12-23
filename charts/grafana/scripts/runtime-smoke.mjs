@@ -30,7 +30,7 @@ assert.ok(pod, 'Ready Grafana Pod required');
 
 const container = pod.spec.containers.find((item) => item.name === 'grafana');
 assert.ok(container, 'Grafana container required');
-assert.match(container.image, /grafana\/grafana:13\.3\.2$/, 'Grafana 13.3.2 image must be running');
+assert.match(container.image, /grafana\/grafana:13\.4\.0$/, 'Grafana 13.4.0 image must be running');
 const listener = container.ports?.find((port) => port.name === 'http')?.containerPort;
 assert.ok(Number.isInteger(listener), 'Named Grafana HTTP container port required');
 
@@ -47,13 +47,13 @@ const execGrafana = (...args) => kubectl(
   'exec', pod.metadata.name, '-c', 'grafana', '--', ...args,
 ).trim();
 const version = execGrafana('grafana', 'cli', '--version');
-assert.match(version, /13\.3\.2/, 'Grafana CLI version must match the chart appVersion');
+assert.match(version, /13\.4\.0/, 'Grafana CLI version must match the chart appVersion');
 execGrafana('test', '-w', '/var/lib/grafana');
 
 const health = JSON.parse(execGrafana(
   'wget', '-qO-', `http://${service.metadata.name}:${servicePort.port}/api/health`,
 ));
 assert.equal(health.database, 'ok', 'Grafana database health must be ok');
-assert.equal(health.version, '13.3.2', 'Grafana health version must match the image');
+assert.equal(health.version, '13.4.0', 'Grafana health version must match the image');
 
 console.log(`Grafana ${health.version}: database=${health.database}, listener=${listener}, service=${servicePort.port}.`);
