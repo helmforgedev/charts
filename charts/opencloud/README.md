@@ -1,6 +1,6 @@
 # OpenCloud Helm Chart
 
-OpenCloud file collaboration with the official `opencloudeu/opencloud:9.1.1` image, native identity initialization,
+OpenCloud file collaboration with the official `opencloudeu/opencloud:9.1.2` image, native identity initialization,
 extended-attribute storage checks and retained configuration. The chart runs one monolithic instance with planned
 downtime during upgrades.
 
@@ -147,6 +147,14 @@ issuer before users begin storing files or enrolling clients.
 
 ## Upgrade compatibility
 
+OpenCloud 9.1.2 hardens authentication middleware and updates the web client
+to 8.2.4. See the [official release notes](https://github.com/opencloud-eu/opencloud/releases/tag/v9.1.2).
+
+Chart-owned pods use Kubernetes DNS for Service discovery. Releases upgrading
+from earlier chart versions now disable the Service environment variables that
+Kubernetes previously injected by default. Set `enableServiceLinks: true` before
+upgrading if a companion container requires those legacy variables.
+
 Chart upgrades preserve resource names, the generated claim, native identity configuration and explicit Secret
 references. Back up the workspace with xattrs before every application upgrade. Validate both a normal upgrade and an
 upgrade using retained values because `--reuse-values` may preserve an older image tag or obsolete overrides. Use
@@ -211,5 +219,5 @@ This manifest scan does not replace application review or image vulnerability ma
 
 ## Sources
 
-- [OpenCloud v9.1.1](https://github.com/opencloud-eu/opencloud/tree/v9.1.1)
+- [OpenCloud v9.1.2](https://github.com/opencloud-eu/opencloud/tree/v9.1.2)
 - [PosixFS storage requirements](https://docs.opencloud.eu/docs/admin/configuration/storage/storage-posix)
