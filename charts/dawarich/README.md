@@ -77,7 +77,7 @@ deploying. Review the upgrade log and follow the upstream recovery instructions 
 job cannot be enqueued. Verify Sidekiq job processing before resuming normal imports.
 See the [official upstream release notes](https://github.com/Freika/dawarich/releases/tag/1.25.0).
 
-The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
 Back up Redis data before upgrading and preserve the existing volume and
 credentials when authentication is enabled. Verify that the application and
 Redis recover after rollout. If newer data formats were written, restore the
