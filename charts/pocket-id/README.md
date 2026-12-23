@@ -185,8 +185,12 @@ parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
 existing PostgreSQL 18 data format. Take and restore-test a backup before
 upgrading. With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values`
 with the reviewed chart and overrides. With earlier Helm versions, export
-release overrides using `helm get values` and apply them with
-`helm upgrade --reset-values -f`. Inspect the data PVC and the effective
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
+and apply them with `helm upgrade --reset-values -f overrides.yaml`.
+For a planned database upgrade, stop the Pocket ID Deployment and wait for its
+Pod to terminate before replacing PostgreSQL. The application uses a singleton
+actor lock and may take up to 90 seconds to recover after an unclean stop.
+The Helm upgrade restores the configured replica count. Inspect the data PVC and the effective
 PostgreSQL version after the rollout.
 
 PostgreSQL 19 uses a different major-version data directory. Before moving
@@ -196,8 +200,19 @@ using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
 [18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
 describes the bundled database migration process.
 
+If migrating to a separate PostgreSQL release, preserve the database ingress and
+egress isolation before restoring identity data. Enable the target NetworkPolicy
+and allow only the required application and migration workloads. Configure TLS
+on the target with a certificate matching its database hostname. Before switching
+Pocket ID to the external database, verify certificate and hostname validation
+from the intended application network with the correct CA, credentials, and
+egress policy. Keep the PostgreSQL 18 source recoverable until cutover succeeds.
+
 Use `commonAnnotations` to apply chart-owned resource metadata annotations.
 Resource-specific
 values take precedence. Use `podAnnotations` to annotate Pods.
+Put lifecycle annotations such as `helm.sh/resource-policy: keep` only on the
+individual resources intended to survive removal. A shared lifecycle annotation
+can retain obsolete routing resources after they are disabled.
 Set `enableServiceLinks: true` only for workloads
 requiring legacy Service environment-variable discovery.
