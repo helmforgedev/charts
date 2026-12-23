@@ -64,6 +64,13 @@ spec:
               value: ""
             - name: XPACK_SECURITY_ENABLED
               value: {{ include "elasticsearch.security.enabled" . | quote }}
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 60
           livenessProbe:
             httpGet:
               path: /api/status

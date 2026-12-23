@@ -39,6 +39,22 @@ tests:
           of: Ingress
         documentIndex: 2
 
+  - it: gives Kibana time to start before applying the liveness probe
+    set:
+      kibana:
+        enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe
+          value:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 60
+        documentIndex: 0
+
   - it: kibana uses correct Elasticsearch URL
     set:
       kibana:
@@ -58,7 +74,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: docker.io/library/kibana:9.5.7
+          value: docker.io/library/kibana:9.6.0
         documentIndex: 0
 
   - it: kibana with security uses https url
