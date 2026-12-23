@@ -4,8 +4,8 @@
 
 Helm chart for deploying [Gitea](https://gitea.io/) self-hosted Git service on Kubernetes using the official [`gitea/gitea`](https://hub.docker.com/r/gitea/gitea) rootless Docker image.
 
-- **Current application version** `28.4.0`
-- **Default image** `docker.io/gitea/gitea:28.4.0-rootless`
+- **Current application version** `28.5.0`
+- **Default image** `docker.io/gitea/gitea:28.5.0-rootless`
 - **Chart lock policy** source chart does not commit `Chart.lock`; dependencies are resolved during packaging/validation
 - **Rootless storage** optional initContainer can prepare PVC paths for UID/GID 1000 when required
 
@@ -50,6 +50,21 @@ peer rules.
 | MITRE + NSA + SOC2 | **83.54978%** |
 
 > Security posture acceptable.
+
+## Upgrade considerations
+
+Gitea 28.5.0 fixes 22 security issues, including unauthorized repository access and push-mirror remote code execution. It also repairs pull
+requests, packages and webhooks. Back up the application and database before upgrading. See [the upstream release
+announcement](https://blog.gitea.com/release-of-28.5.0).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.6 to keep the existing PostgreSQL 18 data directory
+compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
+fresh claim.
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 26.10.0.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
 ## Installation
 
@@ -164,7 +179,7 @@ The chart sets `GITEA__server__HTTP_PORT=3100`, exposes that container port as
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `gitea/gitea` | Container image repository |
-| `image.tag` | `"28.4.0-rootless"` | Image tag |
+| `image.tag` | `"28.5.0-rootless"` | Image tag |
 | `replicaCount` | `1` | Number of replicas |
 | `strategy.type` | `Recreate` | Deployment strategy for single-writer local state |
 | `podAnnotations` | `{}` | Additional annotations for the Gitea pod |
@@ -232,12 +247,12 @@ state during an upgrade and avoids `ReadWriteOnce` multi-attach failures. Only
 override `strategy.type` after externalizing every shared-state dependency and
 validating the storage access mode.
 
-This update moves the default rootless image to `28.4.0-rootless`. Back up the
+This update moves the default rootless image to `28.5.0-rootless`. Back up the
 database, repositories, LFS objects, packages, attachments, and the retained
 configuration before upgrading; Gitea runs required database migrations during
 the first startup.
 
-Gitea 28.4.0 is a critical security release that patches multiple CVEs:
+Gitea 28.5.0 is a critical security release that patches multiple CVEs:
 CVE-2026-125423 (remote code execution via repository initialization race),
 CVE-2026-123006 (information exposure in search responses),
 CVE-2026-123002 (TOTP brute-force bypass), CVE-2026-123638 (file protection
@@ -246,7 +261,7 @@ CVE-2026-123065 (release attachment deletion). It also fixes deadlocks in
 language statistics and notification tasks, improves Actions API permission
 checks, and upgrades the Go runtime to 1.27.4. No breaking Helm configuration
 change is required. Review the
-[v28.4.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.4.0)
+[v28.5.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.5.0)
 before production rollout. The rootless UID, ports, work directory, data path,
 and `GITEA_APP_INI` contract remain compatible with this chart.
 
