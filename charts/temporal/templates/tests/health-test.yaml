@@ -8,7 +8,7 @@ metadata:
   {{- $testAnnotations := dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded" }}
   {{- include "temporal.renderAnnotations" (dict "root" . "specific" $testAnnotations) | nindent 2 }}
 spec:
-  enableServiceLinks: {{ .Values.enableServiceLinks }}
+  enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
   restartPolicy: Never
   serviceAccountName: {{ include "temporal.serviceAccountName" . }}
   automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
