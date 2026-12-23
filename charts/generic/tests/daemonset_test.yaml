@@ -16,3 +16,29 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].image
           value: docker.io/library/nginx:1.31.11
+
+  - it: service links defaults false
+    set:
+      workload.type: DaemonSet
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: service links retained missing key is false
+    set:
+      workload.type: DaemonSet
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: service links explicit opt-in true
+    set:
+      workload.type: DaemonSet
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true

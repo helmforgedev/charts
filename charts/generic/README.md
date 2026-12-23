@@ -319,6 +319,15 @@ templated (e.g. `{{ .Release.Namespace }}`) to derive per-environment paths from
 
 ## Operational guidance
 
+Service discovery now defaults to DNS without injected Service environment variables.
+Set `enableServiceLinks: true` for applications that require legacy Service variables.
+Jobs and CronJobs may override the global value with their own `enableServiceLinks`.
+When upgrading an existing release, review retained values: `--reuse-values` can
+retain the old default or an explicit opt-in. Use reviewed overrides with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` on Helm 3.14
+or later, or explicitly set the desired boolean. If an image digest was previously
+set, review it along with the image repository and tag before adopting a new image.
+
 NGINX 1.31.11 fixes multiple vulnerabilities affecting HTTP request processing, TLS,
 HTTP/3, headers and media handling. The default pinned image is updated; existing chart
 workloads retain their configurable container interfaces.
@@ -453,7 +462,7 @@ See the [examples/](examples/) directory for complete, ready-to-use values files
 | `hostPID` | Use node PID namespace | `false` |
 | `hostIPC` | Use node IPC namespace | `false` |
 | `shareProcessNamespace` | Share process namespace between containers | `false` |
-| `enableServiceLinks` | Inject Service env vars into pods | `true` |
+| `enableServiceLinks` | Inject legacy Service environment variables into pods | `false` |
 | `rollout.restartAt` | Explicit restart marker for pod template annotations | `""` |
 | `rollout.podAnnotations` | Rollout-specific pod annotations | `{}` |
 | `rollout.checksum` | ConfigMap/Secret checksum rollout controls | enabled |
