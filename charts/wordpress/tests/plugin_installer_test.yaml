@@ -64,6 +64,34 @@ tests:
           content:
             name: HELMFORGE_PLUGIN_TOKEN_0
 
+  - it: should render each plugin install call on its own line
+    set:
+      plugins.enabled: true
+      plugins.installer.enabled: true
+      plugins.items:
+        - slug: classic-editor
+        - slug: akismet
+      plugins.custom:
+        - name: company-plugin-a
+          url: https://artifacts.example.com/company-plugin-a.zip
+          sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        - name: company-plugin-b
+          url: https://artifacts.example.com/company-plugin-b.zip
+          sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '(?m)^\s*install_plugin "classic-editor" "true" "true"$'
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '(?m)^\s*install_plugin "akismet" "true" "true"$'
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '(?m)^\s*install_custom_plugin "company-plugin-a" "\$HELMFORGE_PLUGIN_URL_0" .* ""$'
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: '(?m)^\s*install_custom_plugin "company-plugin-b" "\$HELMFORGE_PLUGIN_URL_1" .* ""$'
+
   - it: should preserve shell metacharacters in custom plugin URLs
     set:
       plugins.enabled: true
