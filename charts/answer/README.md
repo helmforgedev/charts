@@ -137,6 +137,11 @@ configuration.
 
 ## Upgrade considerations
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
 Apache Answer 2.0.4 adds optional personal access tokens and MCP streamable HTTP, improves AI translation and admin controls, and hardens
 authentication and private-content access. See [upstream 2.0.4 release notes](https://github.com/apache/answer/releases/tag/v2.0.4).
 
