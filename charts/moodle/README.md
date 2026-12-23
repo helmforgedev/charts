@@ -670,6 +670,11 @@ Network isolation; additional external endpoints use explicit extraEgress rules.
 
 ## Upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 Moodle 5.2 supports PHP 8.3 and 8.4. The official 8.6 runtime image is available independently of Moodle release compatibility. Keep the
 default PHP 8.4-bookworm image for Moodle 5.2.2. See [Moodle 5.2 system requirements](https://moodledev.io/general/releases/5.2).
 
