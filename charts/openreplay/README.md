@@ -35,6 +35,11 @@ See [the architecture guide](docs/architecture.md) for component boundaries, dep
 
 ## Dependency upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 The parent upgrades PostgreSQL and Redis subcharts and retains PostgreSQL 18.7 for existing PostgreSQL 18 data directories. Redis
 advances from 8.10.2 to 8.12.2. For a deliberate PostgreSQL 19 migration, back up and restore onto a fresh claim following the
 [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
