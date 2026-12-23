@@ -399,3 +399,6 @@ path: charts/vaultwarden/README.md
 version: 1.0
 date: 2026-03-20
 -->
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
