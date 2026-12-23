@@ -2,10 +2,24 @@
 
 Deploy [MediKeep](https://github.com/afairgiant/MediKeep), a self-hosted personal medical records application built with React and FastAPI.
 
-This chart packages the official `ghcr.io/afairgiant/medikeep:v0.75.0` image with PostgreSQL, persistent uploads and backups,
+This chart packages the official `ghcr.io/afairgiant/medikeep:v0.76.1` image with PostgreSQL, persistent uploads and backups,
 Kubernetes Ingress, Gateway API, NetworkPolicy, and External Secrets Operator integration.
 
 ## Upgrade Notes
+
+MediKeep [0.76.0](https://github.com/afairgiant/MediKeep/releases/tag/v0.76.0)
+and [0.76.1](https://github.com/afairgiant/MediKeep/releases/tag/v0.76.1) introduce
+DICOM imaging studies, optional read-only MCP preview and 11 automatic database
+migrations. Database backups now use `.dump`; older `.sql` backups remain
+supported when the restore client implements restricted mode. Make a tested
+backup of the database and uploads before these migrations. Configure larger
+reverse-proxy upload limits for DICOM imports, and keep MCP disabled unless
+intentionally enabled using `app.env` and the upstream access controls.
+The PostgreSQL subchart advances to 3.0.0 while keeping the established 18.7
+server image and storage. A separate PostgreSQL 19 upgrade must use the
+[major-version migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+The parent Pod uses DNS-based Service discovery by default; set
+`enableServiceLinks: true` if legacy Service environment variables are required.
 
 MediKeep `v0.72.0` adds visit relationships, broader advanced search and report
 controls, and fixes health responses, SSO user identification, user-scoped tag
