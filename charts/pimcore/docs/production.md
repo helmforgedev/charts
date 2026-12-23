@@ -26,12 +26,16 @@ deployments. Never allow every replica to race the same migration.
 
 RabbitMQ 1.9.0 includes common or persistence annotations in its StatefulSet
 claim templates. Existing releases that set non-empty
-`rabbitmq.commonAnnotations` or `rabbitmq.persistence.annotations` can encounter
-an immutable `spec.volumeClaimTemplates` error. Check the rendered claim template
+`rabbitmq.commonAnnotations`, `rabbitmq.singleNode.persistence.annotations`, or
+`rabbitmq.cluster.persistence.annotations` can encounter an immutable
+`spec.volumeClaimTemplates` error. Check the rendered claim template
 against the live StatefulSet before upgrading. If the claim metadata changes,
 back up the queue data, verify that persistent-volume claims are retained, and
-plan a maintenance window to recreate the RabbitMQ StatefulSet while preserving
-its claims. Existing claims must be retained and reused by the replacement
-StatefulSet. Confirm RabbitMQ readiness and queue contents before resuming
-Pimcore workers. Deployments without claim-template annotation changes can
-upgrade normally.
+plan a maintenance window. Quiesce Pimcore workers and publishers, then check
+that the live RabbitMQ StatefulSet retains PVCs on deletion and scale-down.
+Delete only that StatefulSet with `kubectl delete statefulset <name>
+--cascade=orphan -n <namespace>` to preserve its pods and claims. Run the Helm
+upgrade with the same release name and values. Verify the replacement
+StatefulSet adopts the retained claims, RabbitMQ becomes ready, and queues
+remain intact before resuming workers. Deployments without claim-template
+annotation changes can upgrade normally.
