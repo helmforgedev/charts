@@ -5,6 +5,7 @@ metadata:
   name: {{ include "alfio.fullname" . }}
   labels:
     {{- include "alfio.labels" . | nindent 4 }}
+  {{- include "alfio.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: 1
   strategy:
@@ -26,6 +27,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
