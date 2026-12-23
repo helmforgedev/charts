@@ -147,10 +147,10 @@ validated independently. See [docs/production.md](docs/production.md) and
 
 ## Dependency upgrade considerations
 
-With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
 chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
-using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
-`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
 
 The MariaDB subchart upgrades from 2.2.2 (13.0.2) to 3.0.1 (13.1.2). Back up the database before upgrade and retain the
 `MARIADB_AUTO_UPGRADE=1` entry if overriding `mariadb.extraEnv`, so the official entrypoint can upgrade system tables. Set
