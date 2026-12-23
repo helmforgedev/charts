@@ -272,7 +272,13 @@ database-password
   {{- if not .Values.backup.s3.bucket -}}
     {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
+  {{- if and .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.s3.region) -}}
+    {{- fail "backup.s3.region is required when backup.s3.credentialsFromPodIdentity is true" -}}
+  {{- end -}}
+  {{- if and .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+    {{- fail "backup.serviceAccount.name is required when workload identity is enabled and backup.serviceAccount.create is false" -}}
+  {{- end -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
     {{- fail "backup requires either backup.s3.existingSecret or both backup.s3.accessKey and backup.s3.secretKey" -}}
   {{- end -}}
   {{- if and (eq (include "answer.databaseMode" .) "sqlite") (not .Values.persistence.enabled) -}}
@@ -352,4 +358,32 @@ database-password
 {{- fail (printf "answer.extraEnv must not override chart-managed listener variable %s; use containerPorts.http" .name) -}}
 {{- end -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "answer.renderAnnotations" -}}
+{{- $annotations := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- with .specific -}}
+  {{- $annotations = mergeOverwrite $annotations . -}}
+{{- end -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end -}}
+{{- end -}}
+
+
+{{- define "answer.backupServiceAccountName" -}}
+{{- default (printf "%s-backup" (include "answer.fullname" .)) .Values.backup.serviceAccount.name -}}
+{{- end -}}
+
+{{- define "answer.applicationCredentialPayload" -}}
+{{- $payload := dict -}}
+{{- $backup := printf "%s-backup" (include "answer.fullname" .) -}}
+{{- range (splitList "\n---" (include (print $.Template.BasePath "/secret.yaml") .)) -}}
+  {{- $secret := . | fromYaml -}}
+  {{- if and (eq ($secret.kind | default "") "Secret") (ne $secret.metadata.name $backup) -}}
+    {{- $_ := set $payload $secret.metadata.name ($secret.data | default dict) -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $payload -}}
 {{- end -}}

@@ -19,6 +19,12 @@ fullnameOverride: ""
 # -- Labels added to every resource created by this chart
 commonLabels: {}
 
+# -- Common annotations applied to all chart resources
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -27,7 +33,7 @@ image:
   # -- Container image repository
   repository: docker.io/apache/answer
   # -- Container image tag
-  tag: "2.0.3"
+  tag: "2.0.4"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -146,6 +152,9 @@ database:
 # =============================================================================
 
 postgresql:
+  # Keep the existing PostgreSQL 18 data directory compatible across upgrades.
+  image:
+    tag: "18.7-trixie"
   # -- Deploy PostgreSQL as a subchart
   enabled: false
 
@@ -403,6 +412,12 @@ serviceAccount:
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    automountServiceAccountToken: true
   # -- Enable scheduled backups to S3-compatible storage
   enabled: false
 
@@ -441,6 +456,10 @@ backup:
   resources: {}
 
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
 

@@ -9,7 +9,7 @@ databases, secure defaults, and database-aware backups.
 ## Features
 
 - SQLite by default for a small, zero-dependency installation.
-- Optional HelmForge PostgreSQL and MySQL `2.1.1` subcharts.
+- Optional HelmForge PostgreSQL and MySQL 3.0.0 subcharts.
 - External PostgreSQL or MySQL with passwords sourced from an existing Secret.
 - Unattended initial setup using the environment variables supported upstream.
 - A configurable application listener independent from the Kubernetes Service port.
@@ -135,13 +135,34 @@ listener. Do not add `INSTALL_PORT`, `SITE_ADDR`, or `SWAGGER_ADDRESS_PORT` to
 `answer.extraEnv`; the chart rejects those overrides to prevent split-brain port
 configuration.
 
+## Upgrade considerations
+
+Apache Answer 2.0.4 adds optional personal access tokens and MCP streamable HTTP, improves AI translation and admin controls, and hardens
+authentication and private-content access. See [upstream 2.0.4 release notes](https://github.com/apache/answer/releases/tag/v2.0.4).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 (formerly 18.6) for its existing data directory. Keep
+previous custom engine image overrides. For a deliberate PostgreSQL 19 migration, back up the database and restore the logical dump to a new
+PostgreSQL 19 data volume following the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
+directly to PostgreSQL 19.
+
+The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
+finish its system-table upgrade before starting application traffic.
+
+For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
+ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
+
+Use `commonAnnotations` for annotations on chart resources. Resource-specific annotations take precedence.
+
+Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
+
 ## Configuration
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `global` | `{}` | Values shared with chart dependencies. |
 | `image.repository` | `docker.io/apache/answer` | Official Apache Answer image repository. |
-| `image.tag` | `2.0.3` | Pinned Answer image tag. |
+| `image.tag` | `2.0.4` | Pinned Answer image tag. |
 | `answer.siteName` | `Apache Answer` | Site name used during unattended installation. |
 | `answer.siteUrl` | `""` | Public URL; inferred from routing when empty. |
 | `answer.autoInstall` | `true` | Run the supported unattended installation flow. |
