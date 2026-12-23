@@ -213,7 +213,7 @@ database:
 The chart constructs `DATABASE_URL` at process start so passwords remain
 Secret-backed and do not appear in rendered manifests. Set
 `database.serverVersion` to the exact Doctrine-compatible external engine
-version; the default matches the bundled MariaDB 12.3.2 dependency.
+version; the default retains the existing MariaDB 13.0.2 engine.
 
 ## RabbitMQ and workers
 
@@ -452,3 +452,13 @@ deployment.
 - [Networking](docs/networking.md)
 - [Secrets](docs/secrets.md)
 - [Research and differentiation](docs/research.md)
+
+## Dependency upgrade considerations
+
+The existing bundled MariaDB 13.0.2 image is retained explicitly when updating the MariaDB subchart to 3.0.1. Pimcore upstream
+supports MariaDB LTS series only (10.11, 11.4, 11.8, 12.3); rolling MariaDB 13.x versions are outside upstream support. The pin
+preserves existing data while you plan a migration. For a new environment, set `mariadb.image.tag: "12.3.4"` and
+`database.serverVersion: mariadb-12.3.4`. For existing MariaDB 13.x data, create a logical backup, verify restoration and
+application consistency against a separate fresh LTS database, then migrate traffic. Do not attach a MariaDB 13.x data directory
+to MariaDB 12.x. See [Pimcore requirements](https://docs.pimcore.com/platform/Getting_Started/Installation/System_Requirements).
+Redis advances from 8.10.2 to 8.12.2.
