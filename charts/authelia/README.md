@@ -212,11 +212,11 @@ removed. Remove the matching legacy address before changing a listener through
 Do not upgrade from chart 1.5.17 with `--reuse-values` alone. It can omit the
 newer `networkPolicy` parent map and make template rendering fail at
 `.Values.networkPolicy.enabled`. With Helm 3.14 or later, use
-`helm upgrade RELEASE helmforge/authelia --reset-then-reuse-values --dry-run`
+`helm upgrade RELEASE helmforge/authelia -n NAMESPACE --reset-then-reuse-values --dry-run`
 to preview the rendered release, then repeat the command without `--dry-run`.
 With Helm 3.13 or earlier, export the release overrides with
-`helm get values RELEASE -o yaml > retained-values.yaml`, preview with
-`helm upgrade RELEASE helmforge/authelia --reset-values -f retained-values.yaml --dry-run`,
+`helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml`, preview with
+`helm upgrade RELEASE helmforge/authelia -n NAMESPACE --reset-values -f retained-values.yaml --dry-run`,
 then repeat that command without `--dry-run`.
 The preview can contain rendered Kubernetes Secrets. Run it only in a trusted
 environment and keep its output out of logs. Create `retained-values.yaml` with
