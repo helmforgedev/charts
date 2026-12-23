@@ -5,10 +5,7 @@ metadata:
   name: {{ include "automatisch.fullname" . }}
   labels:
     {{- include "automatisch.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "automatisch.renderAnnotations" (dict "root" $ "specific" .Values.service.annotations) | nindent 2 }}
 spec:
   type: {{ .Values.service.type }}
   ports:

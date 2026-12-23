@@ -7,6 +7,10 @@
 nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
+# -- Extra annotations on chart-owned resource metadata. Use podAnnotations for Pods.
+commonAnnotations: {}
+# -- Inject legacy Kubernetes Service environment variables into application pods.
+enableServiceLinks: false
 
 # =============================================================================
 # Image
@@ -223,6 +227,9 @@ extraManifests: []
 # =============================================================================
 
 postgresql:
+  image:
+    # -- Keep PostgreSQL 18 data compatible when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- Deploy PostgreSQL as a subchart
   enabled: true
   architecture: standalone
