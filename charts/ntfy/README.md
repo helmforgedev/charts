@@ -355,6 +355,16 @@ service:
 
 ## Upgrade Notes
 
+### Upgrading to v2.38.4
+
+This security release strengthens authorization for web push subscriptions and
+checks topic read access before each notification. Reload existing web app tabs
+after upgrading so anonymous users can disable notifications. SMTP notifications
+reject line breaks in header values, and e-mail publishing applies visitor
+limits to each sender's own address when proxy handling is disabled. No Helm
+values changes are required. See the
+[official v2.38.4 release notes](https://github.com/binwiederhier/ntfy/releases/tag/v2.38.4).
+
 ### Upgrading to v2.38.3
 
 ntfy `v2.38.2` hardens SMTP e-mail publishing, topic reservations, and
