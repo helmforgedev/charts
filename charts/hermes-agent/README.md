@@ -60,9 +60,10 @@ share the gateway UID, the shared PID namespace may allow it to inspect the gate
 Keep a separate collector UID wherever the platform permits it. The defaults preserve upstream UID/GID 10000
 for the gateway on Kubernetes.
 
-When changing `podSecurityContext.runAsUser` for an existing release, first stop the gateway and suspend backup
-jobs, back up the retained state volume, and migrate the existing state directory ownership to the new UID and
-GID using an authorized maintenance pod or storage-admin procedure. Confirm that the new identity can read and
+When changing `podSecurityContext.runAsUser` for an existing release, suspend scheduled backup jobs and quiesce
+agent work. While the gateway is still running, create and verify an on-demand chart backup as described in
+[backup and restore](docs/backup-restore.md). Then stop the gateway and migrate the retained state directory
+ownership to the new UID and GID using an authorized maintenance pod or storage-admin procedure. Confirm that the new identity can read and
 write the state before restarting the gateway and resuming backups. `fsGroupChangePolicy: OnRootMismatch`
 can skip recursive group permission changes when the volume root already matches. Set it to `Always` for the
 first start if a recursive group update is needed. It does not replace the required UID ownership migration.
