@@ -49,6 +49,9 @@ engine image overrides. For a deliberate PostgreSQL 19 migration, restore a veri
 the [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
 `enableServiceLinks: true` only for custom integrations needing Service environment variables; the default is DNS discovery.
 
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
+
 ## Installation
 
 ### HTTPS Repository
