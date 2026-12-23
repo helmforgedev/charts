@@ -1,6 +1,6 @@
 # ByteStash
 
-Private code snippets using the official `ghcr.io/jordan-dalby/bytestash:1.6.2` image. Linux amd64, arm64 and arm image
+Private code snippets using the official `ghcr.io/jordan-dalby/bytestash:1.6.3` image. Linux amd64, arm64 and arm image
 manifests were verified. The chart preserves SQLite's single-writer contract and closes the upstream first-registration
 window with an administrative init container.
 
@@ -104,6 +104,15 @@ workload/PVC/Job and ingress monitoring. The native MCP endpoint is `/mcp` under
 application API key.
 
 ## Backup and upgrade
+
+ByteStash 1.6.3 rejects anonymous sessions and API keys after account
+registration is enabled. Review Admin > Users for unfamiliar accounts
+created during previous anonymous operation. See the
+[upstream release](https://github.com/jordan-dalby/ByteStash/releases/tag/v1.6.3).
+
+Chart-owned pods use Kubernetes DNS for Service discovery. Set
+`enableServiceLinks: true` only for workloads requiring legacy Service
+environment variables.
 
 Backups use SQLite's online backup API, integrity verification and atomic publication on a separate PVC. A storage-check
 Job ensures the destination binds during Helm installation with delayed provisioning. The backup CronJob uses Forbid
