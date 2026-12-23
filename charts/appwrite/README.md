@@ -138,8 +138,8 @@ were written, restore backups before rolling back the Redis image.
 
 For Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to retain
 explicit overrides while applying new image and worker defaults. For earlier
-versions, export overrides with `helm get values` and apply them using
-`helm upgrade --reset-values -f overrides.yaml`. Review any explicit execution
+versions, export overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`. Review any explicit execution
 worker settings before upgrading.
 
 ### Appwrite 2.7.5
@@ -227,8 +227,8 @@ existing data between engines.
 With Helm 3.14 or newer, use
 `helm upgrade <release> <chart-ref> --reset-then-reuse-values` to apply the new
 chart defaults and retain explicit overrides. With Helm 3.13 or earlier, export
-the overrides with `helm get values <release> -o yaml > appwrite-overrides.yaml`
-and apply them using `helm upgrade <release> <chart-ref> --reset-values -f appwrite-overrides.yaml`.
+the overrides with `helm get values <release> -n <namespace> -o yaml > appwrite-overrides.yaml`
+and apply them using `helm upgrade <release> <chart-ref> -n <namespace> --reset-values -f appwrite-overrides.yaml`.
 Then run `kubectl exec -n <namespace> deploy/<api-deployment> -c api -- migrate`.
 Verify the API, worker logs and existing projects before restoring traffic. To
 roll back to 2.2, stop new queue receives and drain or recover every in-flight
