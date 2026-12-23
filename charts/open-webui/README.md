@@ -184,7 +184,7 @@ Enabling ingress without at least one host fails during rendering.
 
 ### PostgreSQL backups
 
-The backup job streams `pg_dump` output to S3-compatible storage. Use an
+The backup Job completes a `pg_dump`, compresses the verified dump in its shared workspace, and uploads it to S3-compatible storage. Use an
 existing Secret for object-storage credentials:
 
 ```yaml
