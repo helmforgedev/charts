@@ -185,7 +185,8 @@ upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE
 with the reviewed chart and overrides. With earlier Helm versions, export
 release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
 and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
-Store the exported overrides securely because they can contain sensitive values. Inspect the data PVC and the effective
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification. Inspect the data PVC and the effective
 PostgreSQL version after the rollout.
 
 PostgreSQL 19 uses a different major-version data directory. Before moving
