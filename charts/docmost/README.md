@@ -75,7 +75,8 @@ export overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 Create the export as a new file in a private directory (on POSIX, set
 `umask 077` before exporting), since overrides may contain credentials.
-Remove the file when no longer needed, including after an interrupted upgrade. Restore the pre-upgrade backups
+Remove the file when no longer needed, including after an interrupted upgrade.
+Restore the pre-upgrade backups
 before returning to the old Redis image if the new instance has written newer data formats.
 
 ## Upgrade to 0.98.1

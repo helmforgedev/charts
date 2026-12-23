@@ -190,7 +190,8 @@ release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > override
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 Create the export as a new file in a private directory (on POSIX, set
 `umask 077` before exporting), since overrides may contain credentials.
-Remove the file when no longer needed, including after an interrupted upgrade. Inspect the data PVC and the effective
+Remove the file when no longer needed, including after an interrupted upgrade.
+Inspect the data PVC and the effective
 PostgreSQL version after the rollout.
 
 PostgreSQL 19 uses a different major-version data directory. Before moving
