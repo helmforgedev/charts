@@ -184,3 +184,11 @@ kubeconform -strict -summary rendered.yaml
 | MITRE + NSA + SOC2 | **92.85354%** |
 
 Security posture: acceptable.
+
+## Dependency upgrade considerations
+
+PostgreSQL subchart 3.0.0 retains the published PostgreSQL 18.6 engine pin, and Redis advances from 8.10.3 to 8.12.2. Preserve
+custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume
+following the [major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set `enableServiceLinks:
+true` only for custom integrations needing Service environment variables; the default is DNS discovery.
