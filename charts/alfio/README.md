@@ -186,8 +186,8 @@ parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
 existing PostgreSQL 18 data format. Take and restore-test a backup before
 upgrading. With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values`
 with the reviewed chart and overrides. With earlier Helm versions, export
-release overrides using `helm get values` and apply them with
-`helm upgrade --reset-values -f`. Inspect the data PVC and the effective
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`. Inspect the data PVC and the effective
 PostgreSQL version after the rollout.
 
 PostgreSQL 19 uses a different major-version data directory. Before moving
