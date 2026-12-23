@@ -144,7 +144,7 @@ metrics:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `docker.io/pihole/pihole` | Pi-hole container image repository |
-| `image.tag` | `2026.11.0` | Pi-hole container image tag (official upstream release 2026.11.0) |
+| `image.tag` | `2026.12.0` | Pi-hole container image tag (official upstream release 2026.12.0) |
 | `image.digest` | pinned SHA-256 | Immutable Pi-hole image digest |
 | `image.pullPolicy` | `IfNotPresent` | Pi-hole image pull policy |
 | `containerPorts.dns` | `53` | Pi-hole FTL DNS listener port (TCP and UDP) |
@@ -351,6 +351,13 @@ when the Pi-hole listeners must be restricted.
 - [Operations guide](docs/operations.md) — backup, upgrades, runtime verification, and troubleshooting
 
 ## Upgrade Notes
+
+### Upgrading to 2026.12.0
+
+Pi-hole 2026.12.0 bundles FTL 6.9.1, Core 6.7, and Web 6.6.2 with fixes
+for 21 security advisories. Back up persistent data and verify DNS service,
+admin access and enabled DHCP or Unbound integrations after upgrade.
+See the [official Docker release](https://github.com/pi-hole/docker-pi-hole/releases/tag/2026.12.0).
 
 ### Upgrading to 2026.11.0
 
