@@ -62,11 +62,24 @@ SQLite-aware backup or volume-snapshot workflow, then protect the complete `/dat
 
 ### PostgreSQL modes
 
-The CronJob runs `pg_dump`, compresses the dump, and uploads it.
+The CronJob runs `pg_dump` to a temporary SQL file before compression and upload.
+A failed dump or compression prevents the upload container from starting. The
+backup workspace must have enough free space for the uncompressed and compressed
+files during compression.
+
+The default `backup.images.postgresql.tag` matches the chart's bundled PostgreSQL
+18.7 server. For a deliberate PostgreSQL 19 cutover, set it to `19.0-trixie` and
+verify that the archive restores on PostgreSQL 19. For external or custom servers,
+select a backup client matching the database major version. Check any explicit
+`backup.database.*` connection overrides still target the intended database.
+See the [pg_dump documentation](https://www.postgresql.org/docs/current/app-pgdump.html).
 
 ### MySQL modes
 
-The CronJob runs `mysqldump`, compresses the dump, and uploads it.
+The CronJob runs `mysqldump` to a temporary SQL file before compression and upload.
+A failed dump or compression prevents upload. The default backup client is pinned
+to MySQL 26.10.0 to match the bundled MySQL server. Select `backup.images.mysql.tag`
+for a custom or external server and test restoration against that database version.
 
 For MySQL external databases configured only through an opaque `DATABASE_URL` secret, you may need `backup.database.*` overrides so the chart can build a deterministic dump command.
 

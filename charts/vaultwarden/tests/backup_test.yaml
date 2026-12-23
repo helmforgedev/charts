@@ -57,6 +57,28 @@ tests:
             name: DB_HOST
             value: test-postgresql
 
+  - it: should require successful database dumps before compression and upload
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    template: backup-configmap.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["postgres-backup.sh"]
+          pattern: '\| gzip'
+      - notMatchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '\| gzip'
+      - matchRegex:
+          path: data["postgres-backup.sh"]
+          pattern: '(?s)pg_dump.*> "\$\{dump\}".*test -s "\$\{dump\}".*gzip -c.*backup-file'
+      - matchRegex:
+          path: data["mysql-backup.sh"]
+          pattern: '(?s)mysqldump.*> "\$\{dump\}".*test -s "\$\{dump\}".*gzip -c.*backup-file'
+
   - it: should mount a custom S3 CA from the configured Secret key
     set:
       backup.enabled: true

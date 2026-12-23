@@ -22,16 +22,21 @@ data:
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-postgresql-${timestamp}.sql.gz"
     mkdir -p /backup/out
+    dump="${archive%.gz}"
+    rm -f /backup/out/backup-file
+    trap 'rm -f "${dump}"' 0
     if [ -n "${DATABASE_URL:-}" ]; then
-      pg_dump ${PG_DUMP_EXTRA_ARGS:-} "${DATABASE_URL}" | gzip -c > "${archive}"
+      pg_dump ${PG_DUMP_EXTRA_ARGS:-} "${DATABASE_URL}" > "${dump}"
     else
       export PGPASSWORD="${DB_PASSWORD}"
       pg_dump ${PG_DUMP_EXTRA_ARGS:-} \
         --host="${DB_HOST}" \
         --port="${DB_PORT}" \
         --username="${DB_USERNAME}" \
-        --dbname="${DB_NAME}" | gzip -c > "${archive}"
+        --dbname="${DB_NAME}" > "${dump}"
     fi
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
     printf "%s" "${archive}" > /backup/out/backup-file
   mysql-backup.sh: |
     #!/bin/sh
@@ -39,12 +44,17 @@ data:
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-mysql-${timestamp}.sql.gz"
     mkdir -p /backup/out
+    dump="${archive%.gz}"
+    rm -f /backup/out/backup-file
+    trap 'rm -f "${dump}"' 0
     export MYSQL_PWD="${DB_PASSWORD}"
     mysqldump ${MYSQL_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --user="${DB_USERNAME}" \
-      "${DB_NAME}" | gzip -c > "${archive}"
+      "${DB_NAME}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
     printf "%s" "${archive}" > /backup/out/backup-file
   upload-backup.sh: |
     #!/bin/sh

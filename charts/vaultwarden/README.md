@@ -245,8 +245,8 @@ Official reference:
 | `database.external.username` | External database username | `vaultwarden` |
 | `database.external.existingSecret` | Existing secret containing a complete `DATABASE_URL` | `""` |
 | `database.external.existingSecretUrlKey` | Secret key containing the `DATABASE_URL` value | `database-url` |
-| `postgresql.enabled` | Enable the local PostgreSQL subchart (`helmforge/postgresql` `2.1.1`) | `false` |
-| `mysql.enabled` | Enable the local MySQL subchart (`helmforge/mysql` `2.1.1`) | `false` |
+| `postgresql.enabled` | Enable the local PostgreSQL subchart (`helmforge/postgresql` `3.0.0`) | `false` |
+| `mysql.enabled` | Enable the local MySQL subchart (`helmforge/mysql` `3.0.0`) | `false` |
 | `vaultwarden.signupsAllowed` | Allow new user signups | `false` |
 | `vaultwarden.signupsVerify` | Require email verification for new signups | `false` |
 | `vaultwarden.signupsVerifyResendTime` | Seconds before another verification email can be sent | `3600` |
@@ -369,10 +369,12 @@ the Custom role when permissions change. Review [upstream upgrade notes](https:/
 PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep the existing PostgreSQL 18 data directory
 compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
-fresh claim.
+fresh claim. Set `backup.images.postgresql.tag: "19.0-trixie"` when cutting over to PostgreSQL 19 and verify a
+new archive restores successfully to the target database before relying on the scheduled backup.
 
 MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart used MySQL 26.7.0. Back up before upgrading and allow the system table upgrade
-to complete.
+to complete. The bundled backup clients match these default server versions; select the corresponding client tag for a custom or
+external server. See [Backup Automation](docs/backup-automation.md).
 
 Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
