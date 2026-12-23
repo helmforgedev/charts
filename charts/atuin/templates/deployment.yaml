@@ -57,7 +57,7 @@ spec:
               const user = encodeURIComponent(process.env.DB_USER);
               const password = encodeURIComponent(process.env.DB_PASSWORD);
               const database = encodeURIComponent(process.env.DB_NAME);
-              fs.writeFileSync('/runtime/db-uri', `postgres://${user}:${password}@${process.env.DB_HOST}:5432/${database}`);
+              fs.writeFileSync('/runtime/db-uri', `postgres://${user}:${password}@${process.env.DB_HOST}:${process.env.DB_PORT}/${database}`);
           env:
             - name: DB_HOST
               value: {{ include "postgresql.clientServiceName" .Subcharts.postgresql | quote }}
@@ -70,9 +70,47 @@ spec:
                 secretKeyRef:
                   name: {{ include "atuin.postgresqlSecretName" . }}
                   key: {{ .Values.postgresql.auth.existingSecretUserPasswordKey }}
+            - name: DB_PORT
+              value: {{ .Subcharts.postgresql.Values.service.port | quote }}
           volumeMounts:
             - name: database-runtime
               mountPath: /runtime
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.databaseUriHelper.resources | nindent 12 }}
+        - name: wait-for-postgresql
+          image: "{{ .Subcharts.postgresql.Values.image.repository }}:{{ .Subcharts.postgresql.Values.image.tag }}"
+          imagePullPolicy: {{ .Subcharts.postgresql.Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              attempt=0
+              until psql -X -q -tA -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; do
+                attempt=$((attempt + 1))
+                if [ "$attempt" -ge 90 ]; then
+                  echo 'PostgreSQL application database is not ready' >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+          env:
+            - name: PGHOST
+              value: {{ include "postgresql.clientServiceName" .Subcharts.postgresql | quote }}
+            - name: PGPORT
+              value: {{ .Subcharts.postgresql.Values.service.port | quote }}
+            - name: PGDATABASE
+              value: {{ .Values.postgresql.auth.database | quote }}
+            - name: PGUSER
+              value: {{ .Values.postgresql.auth.username | quote }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "atuin.postgresqlSecretName" . }}
+                  key: {{ .Values.postgresql.auth.existingSecretUserPasswordKey }}
+            - name: PGCONNECT_TIMEOUT
+              value: "3"
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
