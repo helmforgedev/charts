@@ -243,10 +243,14 @@ writable data filesystems and independent NetworkPolicy contracts are required.
 
 ## Upgrade considerations
 
-With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
 chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
-using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
-`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+For either Helm upgrade path, inspect retained `image.repository`, `image.tag` and `image.digest` overrides before deploying the new application.
+The digest takes precedence over the tag. Retain intentional custom image pins. To adopt 2.23.1 with `--reset-then-reuse-values`, explicitly set the
+intended image tag and matching verified digest. Alternatively, export the release overrides, remove stale image values from the file, and use
+`--reset-values -f retained-values.yaml` on any supported Helm version to load the new chart defaults.
 
 Documenso 2.23.0 adds grouped signing fields, external two-factor codes, improved admin search and access controls, and fixes envelope
 pagination and cancelled-document visibility. The 2.23.1 release refreshes dependencies. See
