@@ -21,7 +21,6 @@ on Kubernetes with the official
 - **Exposure**: Ingress or Gateway API HTTPRoutes
 - **S3 backups**: scheduled archives of the data volume
 
-
 ## Upgrade considerations
 
 Castopod 1.15.8 includes the December 2026 PHP 8.4.29 security fixes and
