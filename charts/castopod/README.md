@@ -21,6 +21,36 @@ on Kubernetes with the official
 - **Exposure**: Ingress or Gateway API HTTPRoutes
 - **S3 backups**: scheduled archives of the data volume
 
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Castopod 1.15.8 includes the December 2026 PHP 8.4.29 security fixes and
+Alpine 3.25 base image update. See the
+[upstream changelog](https://github.com/ad-aures/castopod/blob/v1.15.8/CHANGELOG.md).
+
+The MariaDB subchart changes from 2.2.2 (MariaDB 13.0.2) to 3.0.1
+(MariaDB 13.1.2). Back up the database before upgrading. The official
+MariaDB entrypoint uses `MARIADB_AUTO_UPGRADE=1` to upgrade existing
+system tables. If you override `mariadb.extraEnv`, retain that entry
+during the migration. Allow the database upgrade to complete before
+serving production traffic.
+
+The optional Redis subchart changes from 3.2.2 (Redis 8.10.3) to 4.0.1
+(Redis 8.12.2). The upstream [bootstrap script](https://github.com/ad-aures/castopod/blob/v1.15.8/docker/production/s6-rc.d/bootstrap/prepare-environment.sh)
+clears Castopod's configured cache database (database 0 by default) on every
+application startup. Cache entries are regenerated as needed. Redis storage
+and other logical databases retain their normal persistence behavior; use a
+dedicated Redis instance for Castopod and back up any durable data before
+upgrading.
+
+Set `enableServiceLinks: true` only for custom integrations using the
+legacy Kubernetes Service environment variables. The default is DNS-based
+service discovery.
+
 ## Installation
 
 **HTTPS repository:**
