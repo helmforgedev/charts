@@ -1,7 +1,7 @@
 # Papra Helm Chart
 
 Deploy [Papra](https://github.com/papra-hq/papra), a private document archive with extraction, full-text search and
-organization-based access control. The chart uses the official `ghcr.io/papra-hq/papra:26.7.1-rootless` image.
+organization-based access control. The chart uses the official `ghcr.io/papra-hq/papra:26.8.0-rootless` image.
 
 ## Features and production defaults
 
@@ -143,6 +143,16 @@ S3/libSQL/mail/identity-provider destinations. A compatible CNI is required for 
 [operations](docs/operations.md).
 
 ## Upgrade and recovery
+
+Papra 26.8.0 fixes a crash during interrupted uploads, retains empty ingestion
+files until data is written, and applies Node.js security fixes. Check upload
+and ingestion workflows after upgrading. See the
+[official release](https://github.com/papra-hq/papra/releases/tag/%40papra%2Fapp%4026.8.0).
+
+Chart-owned pods use Kubernetes DNS for Service discovery. Releases upgrading
+from earlier chart versions now disable the Service environment variables that
+Kubernetes previously injected by default. Set `enableServiceLinks: true` before
+upgrading if a companion container requires those legacy variables.
 
 Take a consistent database and original-document backup before upgrades. Native migrations run before readiness; Helm
 rollback does not reverse data migrations. For local state, stop the writer, archive the database directory including
