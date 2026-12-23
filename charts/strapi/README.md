@@ -238,6 +238,14 @@ finish its system-table upgrade before starting application traffic.
 For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
 ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
 
+Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
+all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
+resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
+or losing their authentication resources.
+
+See the [backup and restore guide](docs/backup.md) for the cutover steps.
+
 Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
 Use `podAnnotations` for Pod template metadata.
 
