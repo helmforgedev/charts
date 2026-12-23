@@ -73,6 +73,11 @@ external provider for long-lived self-hosted installations.
 
 ## Dependency upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 The PostgreSQL subchart upgrades to 3.0.0 while keeping the published PostgreSQL 18.7 image pin to preserve existing data.
 Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh
 volume following the [major migration
