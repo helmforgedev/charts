@@ -57,6 +57,9 @@ With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
 new image defaults and retain overrides. For earlier Helm versions, export the
 overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Create the export as a new file in a private directory (on POSIX, set
+`umask 077` before exporting), since overrides may contain credentials.
+Remove the file when no longer needed, including after an interrupted upgrade.
 
 DocuSeal 3.4.1 adds document content search and 3.4.2 changes how titles
 are displayed on older completed documents. Review the official
