@@ -218,6 +218,11 @@ Security posture: acceptable.
 
 ## Dependency upgrade considerations
 
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
 MySQL subchart 3.0.0 retains the published MySQL 26.10.0 engine. Existing SQL mode configuration, database credentials and
 persistent data remain compatible. Back up the database before upgrading. Set `enableServiceLinks: true` only for custom
 integrations needing Service environment variables; the default is DNS discovery.
