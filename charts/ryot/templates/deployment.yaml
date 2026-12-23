@@ -4,6 +4,7 @@ kind: Deployment
 metadata:
   name: {{ include "ryot.fullname" . }}
   labels: {{ include "ryot.labels" . | nindent 4 }}
+  {{- include "ryot.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   strategy: {type: Recreate}
@@ -18,6 +19,7 @@ spec:
         checksum/config: {{ printf "%s%s%s" (.Files.Get "files/database.mjs") (.Files.Get "files/database-guard.sh") (.Files.Get "files/bootstrap.mjs") | sha256sum }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks }}
       serviceAccountName: {{ include "ryot.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext: {{ toYaml .Values.podSecurityContext | nindent 8 }}

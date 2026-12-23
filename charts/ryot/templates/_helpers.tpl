@@ -88,3 +88,13 @@ app.kubernetes.io/part-of: helmforge
 {{- define "ryot.httpRouteName" -}}
 {{- if .route.name -}}{{ .route.name | trunc 63 | trimSuffix "-" }}{{- else if gt (int .index) 0 -}}{{ printf "%s-%v" (include "ryot.fullname" .root | trunc 55 | trimSuffix "-") .index }}{{- else -}}{{ include "ryot.fullname" .root }}{{- end -}}
 {{- end -}}
+
+{{- define "ryot.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
