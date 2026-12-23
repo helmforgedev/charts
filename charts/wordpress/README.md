@@ -4,6 +4,15 @@ A Helm chart for deploying [WordPress](https://wordpress.org/) on Kubernetes wit
 HelmForge MySQL, external database support, backups, metrics, Gateway API, dual-stack Services, NetworkPolicy,
 and External Secrets Operator integration.
 
+## Upgrade considerations
+
+WordPress 7.2 includes a new default theme, improved editorial collaboration, and updated block design and developer tools. Test existing
+themes and plugins before upgrading. See the [upstream 7.2 release notes](https://wordpress.org/news/2026/12/wordpress-vince).
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 26.10.0.
+
+Optional Redis subchart 4.0.1 uses Redis 8.12.2. Back up Redis persistent data before the upgrade.
+
 ## Installation
 
 ```bash
