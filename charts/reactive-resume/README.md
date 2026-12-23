@@ -178,6 +178,7 @@ guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/m
 verified logical backup into a new data directory.
 
 With Helm 3.14 or newer, use `helm upgrade --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
-export release overrides and apply them with `helm upgrade --reset-values -f`. Use `commonAnnotations` for resource
-annotations; resource-specific settings take precedence. Enable `enableServiceLinks` only when a workload requires
+export release overrides and apply them with `helm upgrade --reset-values -f`. Use `commonAnnotations` for resource metadata
+annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
+Enable `enableServiceLinks` only when a workload requires
 legacy Service environment-variable discovery.
