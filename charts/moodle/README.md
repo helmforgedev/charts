@@ -667,3 +667,34 @@ Network isolation; additional external endpoints use explicit extraEgress rules.
 - [MariaDB](../mariadb/README.md)
 - [Redis](../redis/README.md)
 - [Research](docs/research.md)
+
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Moodle 5.2 supports PHP 8.3 and 8.4. The official 8.6 runtime image is available independently of Moodle release compatibility. Keep the
+default PHP 8.4-bookworm image for Moodle 5.2.2. See [Moodle 5.2 system requirements](https://moodledev.io/general/releases/5.2).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep existing PostgreSQL 18 data directories
+compatible. Preserve custom image overrides. For a deliberate engine major migration, follow the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a logical dump onto a
+fresh claim.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
+
+Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
+
+Bundled database connections use the Service port. NetworkPolicy egress to bundled database Pods uses their process listener port,
+including MySQL and MariaDB `containerPorts` overrides. MySQL 3.0.0 separates its Service and listener ports; set
+`mysql.containerPorts.mysql` explicitly to preserve a custom legacy listener when required. Bundled Redis sessions follow
+`redis.service.ports.redis`, while the policy follows `redis.containerPorts.redis`; `sessions.port` applies to external Redis.
+
+MySQL subchart 3.0.0 retains MySQL 26.10.0. The MariaDB subchart advances from 2.2.2 (MariaDB 13.0.2) to 3.0.1 (MariaDB 13.1.2). Back up
+MariaDB before migration. Retain the `MARIADB_AUTO_UPGRADE=1` entry when overriding `mariadb.extraEnv` to allow the official entrypoint to
+upgrade system tables.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.

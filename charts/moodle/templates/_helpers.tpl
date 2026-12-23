@@ -55,11 +55,15 @@ annotations:
 {{- define "moodle.dbPort" -}}
 {{- if .Values.postgresql.enabled }}{{ .Subcharts.postgresql.Values.service.port }}{{ else if .Values.mysql.enabled }}{{ .Subcharts.mysql.Values.service.port }}{{ else if .Values.mariadb.enabled }}{{ .Subcharts.mariadb.Values.service.port }}{{ else }}{{ default (ternary 5432 3306 (eq .Values.database.type "postgresql")) .Values.database.port }}{{ end -}}
 {{- end -}}
+{{- define "moodle.dbListenerPort" -}}
+{{- if .Values.mysql.enabled -}}{{ .Subcharts.mysql.Values.containerPorts.mysql }}{{- else if .Values.mariadb.enabled -}}{{ include "mariadb.listenerPort" .Subcharts.mariadb }}{{- else -}}{{ include "moodle.dbPort" . }}{{- end -}}
+{{- end -}}
 {{- define "moodle.dbName" -}}{{ if include "moodle.dbBundled" . }}{{ (index .Values .Values.database.type).auth.database }}{{ else }}{{ .Values.database.name }}{{ end }}{{- end -}}
 {{- define "moodle.dbUser" -}}{{ if include "moodle.dbBundled" . }}{{ (index .Values .Values.database.type).auth.username }}{{ else }}{{ .Values.database.username }}{{ end }}{{- end -}}
 {{- define "moodle.dbSecret" -}}{{ if include "moodle.dbBundled" . }}{{ include (printf "%s.secretName" .Values.database.type) (index .Subcharts .Values.database.type) }}{{ else }}{{ .Values.database.existingSecret }}{{ end }}{{- end -}}
 {{- define "moodle.dbKey" -}}{{ if include "moodle.dbBundled" . }}{{ (index .Values .Values.database.type).auth.existingSecretUserPasswordKey }}{{ else }}{{ .Values.database.existingSecretPasswordKey }}{{ end }}{{- end -}}
 {{- define "moodle.redisHost" -}}{{ if .Values.redis.enabled }}{{ include "redis.clientServiceName" .Subcharts.redis }}{{ else }}{{ .Values.sessions.host }}{{ end }}{{- end -}}
+{{- define "moodle.redisPort" -}}{{ if .Values.redis.enabled }}{{ .Subcharts.redis.Values.service.ports.redis }}{{ else }}{{ .Values.sessions.port }}{{ end }}{{- end -}}
 {{- define "moodle.redisSecret" -}}{{ if .Values.redis.enabled }}{{ include "redis.secretName" .Subcharts.redis }}{{ else }}{{ .Values.sessions.existingSecret }}{{ end }}{{- end -}}
 {{- define "moodle.redisKey" -}}{{ if .Values.redis.enabled }}{{ .Values.redis.auth.existingSecretPasswordKey }}{{ else }}{{ .Values.sessions.existingSecretPasswordKey }}{{ end }}{{- end -}}
 {{- define "moodle.externalSecretName" -}}{{ if .item.fullnameOverride }}{{ .item.fullnameOverride }}{{ else if .item.name }}{{ include "moodle.nameWithSuffix" (dict "base" (include "moodle.fullname" .root) "suffix" (printf "-%s" .item.name)) }}{{ else }}{{ include "moodle.secretName" .root }}{{ end }}{{- end -}}

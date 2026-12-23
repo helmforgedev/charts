@@ -7,6 +7,9 @@ fullnameOverride: ""
 commonLabels: {}
 # -- Additional resource annotations added to all resources created by this chart.
 commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 # -- Number of web pods; multiple replicas require RWX and Redis sessions.
 replicaCount: 1
 # -- Official PHP/Apache runtime, separately pinned from the Moodle code.
@@ -103,6 +106,9 @@ database:
   connectTimeout: 180
 # -- Bundled HelmForge PostgreSQL; full subchart values may be overridden.
 postgresql:
+  # -- Preserve the PostgreSQL 18 data directory.
+  image:
+    tag: "18.7-trixie"
   # -- Deploy PostgreSQL.
   enabled: true
   # -- Standalone or replication; external database is recommended for managed HA.
@@ -139,6 +145,10 @@ mysql:
     existingSecretUserPasswordKey: mysql-user-password
 # -- Bundled HelmForge MariaDB; full subchart values may be overridden.
 mariadb:
+  # -- Allow the official MariaDB entrypoint to upgrade existing system tables.
+  extraEnv:
+    - name: MARIADB_AUTO_UPGRADE
+      value: "1"
   # -- Deploy MariaDB; requires database.type=mariadb and the other database subcharts disabled.
   enabled: false
   # -- Standalone or replication; the Moodle connection always targets the writable Service.

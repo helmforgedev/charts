@@ -20,6 +20,8 @@
 {{- if .Values.sessions.enabled }}
 - name: REDIS_HOST
   value: {{ include "moodle.redisHost" . | quote }}
+- name: REDIS_PORT
+  value: {{ include "moodle.redisPort" . | quote }}
 {{- if include "moodle.redisSecret" . }}
 - name: REDIS_PASSWORD
   valueFrom:

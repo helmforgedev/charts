@@ -53,3 +53,15 @@ tests:
               - port: 587
                 protocol: TCP
     template: templates/networkpolicy.yaml
+  - it: grants Redis egress only to the selected Redis Pods and listener
+    template: templates/networkpolicy.yaml
+    set:
+      sessions.enabled: true
+      redis.enabled: true
+      redis.nameOverride: learning-cache
+      redis.service.ports.redis: 6380
+      redis.containerPorts.redis: 6381
+      networkPolicy.enabled: true
+    asserts:
+      - equal: {path: "spec.egress[3].ports[0].port", value: 6381}
+      - equal: {path: "spec.egress[3].to[0].podSelector.matchLabels['app.kubernetes.io/name']", value: learning-cache}
