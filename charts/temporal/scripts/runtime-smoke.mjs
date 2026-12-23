@@ -51,8 +51,21 @@ try {
   assert.equal(response.status, 200);
 } finally {
   if (child.exitCode === null && child.signalCode === null) {
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-    else child.kill();
+    if (process.platform === 'win32') {
+      try {
+        execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      } catch (cleanupError) {
+        // The forwarder may already have exited while Node is awaiting its exit event.
+        let exists = true;
+        try {
+          process.kill(child.pid, 0);
+        } catch (error) {
+          if (error.code === 'ESRCH') exists = false;
+          else throw error;
+        }
+        if (exists) throw cleanupError;
+      }
+    } else child.kill();
   }
 }
 console.log('PASS Temporal cluster gRPC health, all server roles, admin tools, and Web UI /healthz');
