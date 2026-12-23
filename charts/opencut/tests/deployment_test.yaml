@@ -576,3 +576,23 @@ tests:
       - failedTemplate:
           errorMessage: redisHttp.enabled requires redis.enabled=true or redis.external.host to be set
         template: templates/redis-http.yaml
+
+  - it: disables Service environment links when the value is absent in reused release values
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: null
+      opencut.betterAuthSecret: test-secret
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: honors explicit Service environment link opt-in
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+      opencut.betterAuthSecret: test-secret
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
