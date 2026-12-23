@@ -302,7 +302,10 @@ uncommissioned Matter bridge.
 
 ## Upgrades
 
-Matterbridge 3.11.7 corrects device color transitions, smoke and carbon monoxide alarm events, and free-port selection. Review custom plugins and commissioned device behavior after upgrading. The chart service and storage interface remains compatible.
+Matterbridge 3.11.7 corrects device color transitions, smoke and carbon
+monoxide alarm events, and free-port selection. Review custom plugins and
+commissioned device behavior after upgrading. The chart service and storage
+interface remains compatible.
 See the [upstream release notes](https://github.com/Luligu/matterbridge/releases/tag/3.11.7).
 
 Matterbridge 3.11.5 updates mDNS and CoAP discovery. Users invoking the
