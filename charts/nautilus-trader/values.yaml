@@ -8,6 +8,10 @@ nameOverride: ""
 fullnameOverride: ""
 # -- Additional labels applied to every chart resource.
 commonLabels: {}
+# -- Extra annotations applied to chart-owned resources.
+commonAnnotations: {}
+# -- Inject legacy Kubernetes Service environment variables into application pods.
+enableServiceLinks: false
 
 image:
   # -- Official NautilusTrader image repository.
@@ -142,6 +146,9 @@ messageBus:
     passwordKey: password
 
 postgresql:
+  image:
+    # -- Keep PostgreSQL 18 data compatible when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- Deploy the HelmForge PostgreSQL subchart for non-production evaluation.
   enabled: false
   architecture: standalone

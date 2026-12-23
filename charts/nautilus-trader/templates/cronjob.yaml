@@ -6,6 +6,7 @@ metadata:
   name: {{ include "nautilus-trader.nameWithSuffix" (dict "base" (include "nautilus-trader.fullname" .) "suffix" "-backtest") | trunc 52 | trimSuffix "-" }}
   labels:
     {{- include "nautilus-trader.labels" . | nindent 4 }}
+  {{- include "nautilus-trader.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   schedule: {{ .Values.scheduledBacktest.schedule | quote }}
   {{- with .Values.scheduledBacktest.timeZone }}
@@ -25,6 +26,7 @@ spec:
             {{- include "nautilus-trader.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: scheduled-backtest
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks }}
           restartPolicy: Never
           serviceAccountName: {{ include "nautilus-trader.serviceAccountName" . }}
           automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
