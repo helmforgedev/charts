@@ -6,6 +6,9 @@ nameOverride: ""
 fullnameOverride: ""
 # -- Labels added to all chart resources.
 commonLabels: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 # -- Common annotations applied to all chart resources.
 commonAnnotations: {}
 # -- Annotations added to Deployment/StatefulSet metadata.
@@ -27,7 +30,7 @@ server:
     # -- Official Temporal Server image.
     repository: docker.io/temporalio/server
     # -- Pinned Temporal Server tag.
-    tag: "1.32.2"
+    tag: "1.32.3"
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   # -- History shards. This value is immutable after the database is initialized.
@@ -235,7 +238,7 @@ adminTools:
     # -- Official Temporal admin-tools image.
     repository: docker.io/temporalio/admin-tools
     # -- Pinned admin-tools tag matching the server.
-    tag: "1.32.2"
+    tag: "1.32.3"
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   resources:
@@ -332,6 +335,9 @@ test:
 
 # Bundled HelmForge PostgreSQL subchart values.
 postgresql:
+  # Keep the existing PostgreSQL 18 data directory compatible across upgrades.
+  image:
+    tag: "18.7-trixie"
   enabled: true
   auth:
     database: temporal
