@@ -1,0 +1,353 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: MongoDB legacy Service links
+release:
+  name: test
+  namespace: default
+templates:
+  - templates/*.yaml
+tests:
+  - it: renders StatefulSet Service links for legacy missing (templates/statefulset.yaml )
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false (templates/statefulset.yaml )
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true (templates/statefulset.yaml )
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders StatefulSet Service links for legacy missing (templates/arbiter-statefulset.yaml )
+    template: templates/arbiter-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/arbiter-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false (templates/arbiter-statefulset.yaml )
+    template: templates/arbiter-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/arbiter-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true (templates/arbiter-statefulset.yaml )
+    template: templates/arbiter-statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/arbiter-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Job Service links for legacy missing (templates/job-rs-init.yaml )
+    template: templates/job-rs-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replicaset-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit false (templates/job-rs-init.yaml )
+    template: templates/job-rs-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replicaset-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit true (templates/job-rs-init.yaml )
+    template: templates/job-rs-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replicaset-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders CronJob Service links for legacy missing (templates/backup-cronjob.yaml )
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit false (templates/backup-cronjob.yaml )
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit true (templates/backup-cronjob.yaml )
+    template: templates/backup-cronjob.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    values:
+      - ../ci/backup-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders StatefulSet Service links for legacy missing (templates/sharded-configsvr.yaml )
+    template: templates/sharded-configsvr.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false (templates/sharded-configsvr.yaml )
+    template: templates/sharded-configsvr.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true (templates/sharded-configsvr.yaml )
+    template: templates/sharded-configsvr.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Deployment Service links for legacy missing (templates/sharded-mongos.yaml )
+    template: templates/sharded-mongos.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit false (templates/sharded-mongos.yaml )
+    template: templates/sharded-mongos.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit true (templates/sharded-mongos.yaml )
+    template: templates/sharded-mongos.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Job Service links for legacy missing (templates/job-sharded-init.yaml )
+    template: templates/job-sharded-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit false (templates/job-sharded-init.yaml )
+    template: templates/job-sharded-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit true (templates/job-sharded-init.yaml )
+    template: templates/job-sharded-init.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders StatefulSet Service links for legacy missing (templates/sharded-shard.yaml 0)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard0
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false (templates/sharded-shard.yaml 0)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard0
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true (templates/sharded-shard.yaml 0)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard0
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders StatefulSet Service links for legacy missing (templates/sharded-shard.yaml 1)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard1
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false (templates/sharded-shard.yaml 1)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard1
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true (templates/sharded-shard.yaml 1)
+    template: templates/sharded-shard.yaml
+    documentSelector:
+      path: metadata.name
+      value: test-mongodb-shard1
+    values:
+      - ../ci/sharded-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
