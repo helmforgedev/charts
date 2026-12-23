@@ -29,6 +29,25 @@ PostgreSQL stores relational data, Redis provides cache/coordination, and the
 `/shared` PVC stores uploads, backups, logs, and runtime state. See
 [DESIGN.md](DESIGN.md) for the complete trust and production boundaries.
 
+## Redis 8.12 dependency upgrade
+
+Redis is bundled in standalone mode; the current experimental Discourse runtime supports
+the default unauthenticated connection only. Keep Redis isolated with the chart network
+policy. Preserve the shared application claim, database credentials, and Redis PVC.
+Validate the Discourse startup and worker connection after rollout.
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.0 (Redis 8.12.1).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values` and apply them using
+`helm upgrade --reset-values -f overrides.yaml`.
+
 ## Upgrade to 2026.7.7
 
 Discourse 2026.7.7 stays on the ESR 2026.7 track and includes fixes for
