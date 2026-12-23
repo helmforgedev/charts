@@ -21,6 +21,15 @@ queue workers backed by PostgreSQL, Redis, and S3-compatible storage.
 - Scheduled PostgreSQL backups to S3-compatible object storage.
 - JSON Schema validation, Helm unit tests, examples, and runtime smoke tests.
 
+## Dependency upgrade considerations
+
+The previously published PostgreSQL subchart 2.2.2 used PostgreSQL 19.0 by default when enabled. The parent retains that engine
+explicitly with subchart 3.0.0 and updates the backup pg_dump client to PostgreSQL 19.0. If you use a custom PostgreSQL 18 image,
+keep that pin and migrate with [the PostgreSQL major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) before changing the engine.
+Redis advances from 8.10.3 to 8.12.2. Back up data before upgrading. Set `enableServiceLinks: true` only for custom integrations
+needing legacy Service environment variables; default discovery uses DNS.
+
 ## Installation
 
 From the HTTPS repository:

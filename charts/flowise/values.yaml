@@ -15,6 +15,9 @@ commonLabels: {}
 # -- Annotations added to every resource created by this chart
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 image:
   # -- Flowise container image repository
   repository: docker.io/flowiseai/flowise
@@ -120,6 +123,9 @@ database:
 
 # -- Deploy PostgreSQL as a subchart
 postgresql:
+  # -- Preserve the existing data directory engine major across subchart upgrades.
+  image:
+    tag: "19.0-trixie"
   enabled: false
   architecture: standalone
   auth:
@@ -400,7 +406,7 @@ backup:
 
   images:
     # -- Image used for PostgreSQL backup (must have pg_dump)
-    postgresql: docker.io/library/postgres:18.6-alpine
+    postgresql: docker.io/library/postgres:19.0-alpine
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
 
