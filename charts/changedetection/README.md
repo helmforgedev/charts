@@ -261,7 +261,7 @@ probes:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `ghcr.io/dgtlmoon/changedetection.io` | changedetection.io image repository |
-| `image.tag` | `0.71.1` | changedetection.io image tag |
+| `image.tag` | `0.71.3` | changedetection.io image tag |
 | `image.pullPolicy` | `IfNotPresent` | Image pull policy |
 | `changedetection.port` | `5000` | Application port |
 | `changedetection.baseUrl` | `""` | Public base URL |
@@ -309,6 +309,13 @@ probes:
 | `extraManifests` | `[]` | Additional manifests rendered with the release |
 
 ## Upgrade Notes
+
+Versions 0.71.2 and 0.71.3 strengthen target address restrictions at connection time,
+remove FTP from the default allowed schemes, restrict redirected credentials, harden
+backup restore and escape untrusted content. Review existing private-address watches and
+saved browser or proxy endpoints. The loopback browser sidecar is tested with the new
+image.
+See the [upstream release notes](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.3).
 
 Version 0.71.1 tightens session authentication, adds a disk-backed
 notification queue with retries, and improves browser screenshot capture.
