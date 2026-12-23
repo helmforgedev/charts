@@ -682,6 +682,9 @@ PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains Postgre
 compatible. Preserve custom image overrides. For a deliberate engine major migration, follow the [migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a logical dump onto a
 fresh claim.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
 
 Redis subchart 4.0.1 uses Redis 8.12.2. Back up persisted cache data before upgrading.
 
