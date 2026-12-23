@@ -58,6 +58,11 @@ Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
 for a sidecar or integration that still requires Kubernetes Service environment
 variables.
 
+## Upgrade to Heimdall 2.8.6
+
+Heimdall 2.8.6 applies login rate limits per user across HTTP Basic authentication and form logins. No Helm values changes are needed. Verify representative login flows following the upgrade.
+See the [upstream release notes](https://github.com/linuxserver/Heimdall/releases/tag/v2.8.6).
+
 ## Upgrade to Heimdall 2.8.5
 
 When `AUTH_ROLES_ENABLE=true`, Heimdall now applies item roles in the Categories
