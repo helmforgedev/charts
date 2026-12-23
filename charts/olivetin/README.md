@@ -118,6 +118,12 @@ See the
 
 ## Upgrade Notes
 
+OliveTin 3000.24.1 rejects local credentials whose environment templates cannot be
+expanded, rebuilds configuration on reload, restricts custom web files to their intended
+directory and enforces action enable expressions during execution. Verify credential
+sources and configured actions after upgrading.
+See the [upstream release notes](https://github.com/OliveTin/OliveTin/releases/tag/3000.24.1).
+
 Before upgrading from 3000.22.0, review the
 [3000.23.0 upgrade notes](https://docs.olivetin.app/upgrade/upgrade_notes.html).
 When `authRequireGuestsToLogin` is enabled, guest callers of action APIs
