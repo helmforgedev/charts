@@ -84,6 +84,8 @@ configure its TLS Secret or an external TLS terminator, and configure that contr
 credentials. A generic Ingress has no portable redirect field, so the chart does not inject controller-specific annotations or require a local TLS Secret when
 termination occurs upstream. Ingress stays disabled and inbound traffic denied by default.
 
-The gateway and administrative dashboard use UID 10000 in a shared PID namespace. The metrics collector uses UID/GID 10001 with all capabilities dropped; it
-cannot read the gateway's process environment. It has no state-volume or credential Secret mount. The production example budgets 120Gi of node staging for its
+By default, the gateway and administrative dashboard use UID 10000 in a shared PID namespace. The metrics collector uses UID/GID 10001 with all capabilities
+dropped. This separate identity prevents the collector from reading the gateway's process environment under the default configuration. If both containers use
+the same UID, the shared PID namespace can allow process-environment reads. Retain distinct UIDs whenever possible. The collector has no state-volume or
+credential Secret mount. The production example budgets 120Gi of node staging for its
 50Gi persistent state and raises restore bounds accordingly; verify node ephemeral-storage capacity before scheduling backup or recovery.

@@ -33,6 +33,36 @@ tests:
           path: spec.template.spec.containers[0].securityContext.capabilities.drop
           value:
             - ALL
+  - it: reconfigures the shared pod security context
+    template: statefulset.yaml
+    set:
+      podSecurityContext.runAsUser: 20000
+      podSecurityContext.runAsGroup: 20000
+      podSecurityContext.fsGroup: 20000
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 20000
+      - equal:
+          path: spec.template.spec.securityContext.runAsGroup
+          value: 20000
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 20000
+  - it: defers identity assignment to the platform when IDs are null
+    template: statefulset.yaml
+    set:
+      podSecurityContext.runAsUser: null
+      podSecurityContext.runAsGroup: null
+      podSecurityContext.fsGroup: null
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
   - it: uses semantic authenticated readiness
     template: statefulset.yaml
     asserts:

@@ -99,6 +99,21 @@ resources:
     cpu: "2"
     # -- Memory quantity.
     memory: 2Gi
+# -- Pod security context shared by the gateway StatefulSet and the backup CronJob, which mount one state volume.
+podSecurityContext:
+  # -- Run all containers as a non-root user.
+  runAsNonRoot: true
+  # -- UID for all containers; null defers assignment to the platform or an OpenShift/OKD SCC.
+  runAsUser: 10000
+  # -- GID for all containers; null defers assignment to the platform or an OpenShift/OKD SCC.
+  runAsGroup: 10000
+  # -- Group ownership for mounted volumes; null defers assignment to the platform or an OpenShift/OKD SCC.
+  fsGroup: 10000
+  # -- Policy for applying volume group ownership and permissions.
+  fsGroupChangePolicy: OnRootMismatch
+  # -- Seccomp profile for all containers.
+  seccompProfile:
+    type: RuntimeDefault
 # -- node selector setting for the gateway.
 nodeSelector:
   # -- kubernetes.io/os setting for nodeSelector.
@@ -246,6 +261,20 @@ metrics:
         cpu: 500m
         # -- Memory quantity.
         memory: 256Mi
+    # -- Collector container security context; a dedicated identity by default, isolated from the gateway.
+    securityContext:
+      # -- Collector UID; null inherits the Pod security context identity.
+      runAsUser: 10001
+      # -- Collector GID; null inherits the Pod security context identity.
+      runAsGroup: 10001
+      # -- Disallow privilege escalation.
+      allowPrivilegeEscalation: false
+      # -- Read-only collector root filesystem.
+      readOnlyRootFilesystem: true
+      # -- Drop all Linux capabilities.
+      capabilities:
+        drop:
+          - ALL
   # -- service monitor setting for metrics.
   serviceMonitor:
     # -- Enable this optional integration.

@@ -176,3 +176,18 @@ tests:
       - equal:
           path: spec.template.spec.containers[1].securityContext.runAsGroup
           value: 10001
+  - it: lets operators reassign the collector identity
+    template: statefulset.yaml
+    set:
+      metrics.enabled: true
+      metrics.collector.securityContext.runAsUser: null
+      metrics.collector.securityContext.runAsGroup: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

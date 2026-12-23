@@ -51,6 +51,26 @@ This chart runs one trusted agent, with one gateway writer. There is no horizont
 Separate untrusted agents into separate releases and credentials. The optional dashboard is a full administrative surface in the same trust boundary. No default
 host socket, privileged container or Kubernetes API token is granted.
 
+On OpenShift/OKD, SCCs such as `restricted-v2` require `runAsUser`, `runAsGroup` and `fsGroup` to fall inside the
+namespace-assigned UID/GID range; fixed values outside it are rejected at admission. Set
+`podSecurityContext.runAsUser`, `podSecurityContext.runAsGroup` and `podSecurityContext.fsGroup` to `null` to let the
+platform assign them, or set in-range values. Set `metrics.collector.securityContext.runAsUser` and
+`metrics.collector.securityContext.runAsGroup` to `null` to inherit the Pod identity. If this makes the collector
+share the gateway UID, the shared PID namespace may allow it to inspect the gateway process environment.
+Keep a separate collector UID wherever the platform permits it. The defaults preserve upstream UID/GID 10000
+for the gateway on Kubernetes.
+
+When changing `podSecurityContext.runAsUser` for an existing release, suspend scheduled backup jobs and quiesce
+agent work. For a ReadWriteOnce volume, enable and configure chart backups if needed, then create and verify
+an [on-demand backup](docs/backup-restore.md#on-demand-backup) while the gateway is still running. For an
+existing ReadWriteOncePod volume or a release without chart backups, stop the gateway and create a verified
+storage-level snapshot or offline backup of the retained state volume instead. Stop the gateway before
+migrating directory ownership to the new UID and GID using an authorized maintenance pod or storage-admin
+procedure. Confirm that the new identity can read and write the state before restarting the gateway and
+resuming backups. `fsGroupChangePolicy: OnRootMismatch` can skip recursive group permission changes when the
+volume root already matches. Set it to `Always` for the first start if a recursive group update is needed.
+It does not replace the required UID ownership migration.
+
 The chart-owned acceptance fixture drives real Hermes inference orchestration and tool calls without paid external requests. Cloud credentials, live messaging,
 remote execution and OIDC providers still require environment-specific acceptance. See the operational guides below before enabling additional tools.
 
@@ -116,6 +136,13 @@ All default values are listed below; upstream pass-through configuration remains
 | `resources.limits` | Object | Enforced container resource limits. |
 | `resources.limits.cpu` | `"2"` | CPU quantity. |
 | `resources.limits.memory` | `"2Gi"` | Memory quantity. |
+| `podSecurityContext` | Object | Pod security context shared by the gateway StatefulSet and the backup CronJob. |
+| `podSecurityContext.runAsNonRoot` | `true` | Run all containers as a non-root user. |
+| `podSecurityContext.runAsUser` | `10000` | UID for all containers; null defers assignment to the platform or an OpenShift/OKD SCC. |
+| `podSecurityContext.runAsGroup` | `10000` | GID for all containers; null defers assignment to the platform or an OpenShift/OKD SCC. |
+| `podSecurityContext.fsGroup` | `10000` | Group ownership for mounted volumes; null defers assignment to the platform or an OpenShift/OKD SCC. |
+| `podSecurityContext.fsGroupChangePolicy` | `"OnRootMismatch"` | Policy for applying volume group ownership and permissions. |
+| `podSecurityContext.seccompProfile` | Object | Seccomp profile for all containers. |
 | `nodeSelector` | Object | node selector setting for the gateway. |
 | `nodeSelector.kubernetes.io/os` | `"linux"` | See the values contract. |
 | `tolerations` | `[]` | tolerations setting for the gateway. |
@@ -186,6 +213,12 @@ All default values are listed below; upstream pass-through configuration remains
 | `metrics.collector.resources.limits` | Object | Enforced container resource limits. |
 | `metrics.collector.resources.limits.cpu` | `"500m"` | CPU quantity. |
 | `metrics.collector.resources.limits.memory` | `"256Mi"` | Memory quantity. |
+| `metrics.collector.securityContext` | Object | Collector container security context; a dedicated identity by default, isolated from the gateway. |
+| `metrics.collector.securityContext.runAsUser` | `10001` | Collector UID; null inherits the Pod security context identity. |
+| `metrics.collector.securityContext.runAsGroup` | `10001` | Collector GID; null inherits the Pod security context identity. |
+| `metrics.collector.securityContext.allowPrivilegeEscalation` | `false` | Disallow privilege escalation. |
+| `metrics.collector.securityContext.readOnlyRootFilesystem` | `true` | Read-only collector root filesystem. |
+| `metrics.collector.securityContext.capabilities.drop` | `["ALL"]` | Drop all Linux capabilities. |
 | `metrics.serviceMonitor` | Object | service monitor setting for metrics. |
 | `metrics.serviceMonitor.enabled` | `false` | Enable this optional integration. |
 | `metrics.serviceMonitor.labels` | `{}` | Additional Kubernetes labels. |
