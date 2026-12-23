@@ -35,7 +35,12 @@ during the migration. Allow the database upgrade to complete before
 serving production traffic.
 
 The optional Redis subchart changes from 3.2.2 (Redis 8.10.3) to 4.0.1
-(Redis 8.12.2). Back up its persistent data before upgrading.
+(Redis 8.12.2). The upstream [bootstrap script](https://github.com/ad-aures/castopod/blob/v1.15.8/docker/production/s6-rc.d/bootstrap/prepare-environment.sh)
+clears Castopod's configured cache database (database 0 by default) on every
+application startup. Cache entries are regenerated as needed. Redis storage
+and other logical databases retain their normal persistence behavior; use a
+dedicated Redis instance for Castopod and back up any durable data before
+upgrading.
 
 Set `enableServiceLinks: true` only for custom integrations using the
 legacy Kubernetes Service environment variables. The default is DNS-based
