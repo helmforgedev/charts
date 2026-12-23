@@ -184,6 +184,7 @@ The complete value contract and migration guidance are in
 [`docs/configuration.md`](docs/configuration.md).
 
 ## Upgrade Notes
+
 Dreeve `v5.9.5` adds admin logs and activity collection sharing. `v5.9.6`
 updates PHP for critical security fixes, throttles admin login, and fixes
 file import behavior. `v5.9.7` prevents forged remember-me cookies and
