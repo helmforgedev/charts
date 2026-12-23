@@ -97,6 +97,8 @@ spec:
                     - ALL
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -122,6 +124,8 @@ spec:
                   value: {{ .Values.backup.s3.region | quote }}
                 {{- end }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: backup-out
                   mountPath: /backup/out
                 - name: backup-scripts
@@ -132,6 +136,8 @@ spec:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
           volumes:
+            - name: mc-config
+              emptyDir: {}
             - name: backup-out
               emptyDir: {}
             - name: backup-scripts
