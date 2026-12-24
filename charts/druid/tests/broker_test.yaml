@@ -49,3 +49,21 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.path
           value: /status/selfDiscovered
+
+  - it: disables Service environment links when the value is absent in reused release values
+    template: templates/broker-deployment.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: honors explicit Service environment link opt-in
+    template: templates/broker-deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
