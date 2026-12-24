@@ -387,7 +387,7 @@ DNS or temporarily set `enableServiceLinks: true`.
 
 The bundled PostgreSQL chart is now 3.0.0. This parent chart pins its server and
 backup client to PostgreSQL 18.7 so existing PostgreSQL 18 volumes stay on the
-same major. The MySQL chart moves to 2.4.2. The Keycloak image remains 26.8.2.
+same major. That earlier release moved the MySQL chart to 2.4.2 and retained Keycloak 26.8.2.
 See the [transport, realm bootstrap and rollback guide](docs/private-bootstrap.md).
 
 ## MySQL dependency upgrade
@@ -406,6 +406,11 @@ subchart and its existing 18.7 server pin are preserved. On Helm 3.14 or newer, 
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`; on earlier releases export release overrides using
 `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and pass them using
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
 
 MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
 Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. MySQL egress policy uses the bundled listener port.
