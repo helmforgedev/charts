@@ -123,9 +123,17 @@ creates and reuses a dedicated jobs Secret, separate from the existing
 application encryption Secret. If integrating an external orchestrator, provide
 the same value with `appwrite.jobsSecret.existingSecret` and
 `appwrite.jobsSecret.key`. An explicitly configured `_APP_JOBS_SECRET` in the
-existing extra environment values takes precedence. Releases without the new
+existing extra environment values takes precedence when nonempty. Blank legacy
+entries are ignored. Releases without the new
 jobs Secret settings receive the generated credential under the default key
 appwrite-jobs-secret.
+
+The generated Secret is kept when Helm removes it from the release, including
+during rollback or transition to an existing Secret. Back it up with the other
+application credentials and remove it deliberately when retiring the release.
+Renaming the key of a generated Secret reuses its retained credential when it
+contains a single data entry. If the retained Secret has multiple keys, select
+the current credential key explicitly before changing the configuration.
 
 Back up MariaDB, shared volumes, Redis and application credentials, pause
 traffic, and run the documented Appwrite `migrate` command after updating the

@@ -174,3 +174,61 @@ tests:
           content:
             name: _APP_LOGGING_PROVIDER
             value: sentry
+
+  - it: should ignore blank legacy jobs values and preserve other environment entries
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+        - name: APPWRITE_CUSTOM
+          value: retained
+      extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-appwrite-jobs
+                key: appwrite-jobs-secret
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            value: ""
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: APPWRITE_CUSTOM
+            value: retained
+
+  - it: should preserve nonempty legacy Secret references with a blank global entry
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.extraEnv:
+        - name: _APP_JOBS_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: external-jobs
+              key: api-key
+      extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: external-jobs
+                key: api-key
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            value: ""

@@ -113,7 +113,7 @@ annotations:
 
 {{/* A user-supplied legacy jobs environment entry takes precedence. */}}
 {{- define "appwrite.jobsEnvConfigured" -}}
-{{- range concat .Values.appwrite.extraEnv .Values.extraEnv -}}
+{{- range concat (.Values.appwrite.extraEnv | default list) (.Values.extraEnv | default list) -}}
 {{- if and (eq .name "_APP_JOBS_SECRET") (or .value .valueFrom) -}}
 true
 {{- end -}}
@@ -481,11 +481,10 @@ localhost
 - name: _APP_FUNCTIONS_RUNTIMES
   value: {{ .Values.appwrite.functions.runtimes | quote }}
 {{- end }}
-{{- with .Values.appwrite.extraEnv }}
-{{ toYaml . }}
+{{- range concat (.Values.appwrite.extraEnv | default list) (.Values.extraEnv | default list) }}
+{{- if or (ne .name "_APP_JOBS_SECRET") .value .valueFrom }}
+{{ toYaml (list .) }}
 {{- end }}
-{{- with .Values.extraEnv }}
-{{ toYaml . }}
 {{- end }}
 {{- end -}}
 
