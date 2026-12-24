@@ -69,7 +69,7 @@ tests:
           value: postgres-backup
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].image
-          value: "docker.io/library/postgres:18.4-alpine"
+          value: "docker.io/library/postgres:18.7-trixie"
 
   - it: should use mysql init container for mysql
     template: templates/backup-cronjob.yaml
@@ -87,7 +87,32 @@ tests:
           value: mysql-backup
       - equal:
           path: spec.jobTemplate.spec.template.spec.initContainers[0].image
-          value: "docker.io/library/mysql:8.4"
+          value: "docker.io/library/mysql:26.10.0"
+
+  - it: should use the external database password key for the backup
+    template: templates/backup-cronjob.yaml
+    set:
+      database.mode: external
+      database.external.vendor: postgres
+      database.external.host: postgres
+      database.external.name: answer
+      database.external.username: answer
+      database.external.existingSecret: external-db
+      database.external.existingSecretPasswordKey: custom-db-key
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: test-bucket
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: custom-db-key
 
   - it: should use minio mc for upload container
     template: templates/backup-cronjob.yaml
@@ -160,3 +185,43 @@ tests:
           content:
             name: data
           any: true
+ 
+  - it: should configure workload identity without static S3 credentials
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: test-answer-backup
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: AWS_REGION
+            value: us-east-1
+      - notContains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: S3_ACCESS_KEY
+          any: true
+
+  - it: should honor an explicit backup API token opt-in
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+      backup.serviceAccount.automountServiceAccountToken: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: true

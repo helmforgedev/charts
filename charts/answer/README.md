@@ -9,7 +9,7 @@ databases, secure defaults, and database-aware backups.
 ## Features
 
 - SQLite by default for a small, zero-dependency installation.
-- Optional HelmForge PostgreSQL and MySQL `2.1.1` subcharts.
+- Optional HelmForge PostgreSQL and MySQL 3.0.0 subcharts.
 - External PostgreSQL or MySQL with passwords sourced from an existing Secret.
 - Unattended initial setup using the environment variables supported upstream.
 - A configurable application listener independent from the Kubernetes Service port.
@@ -135,13 +135,65 @@ listener. Do not add `INSTALL_PORT`, `SITE_ADDR`, or `SWAGGER_ADDRESS_PORT` to
 `answer.extraEnv`; the chart rejects those overrides to prevent split-brain port
 configuration.
 
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
+
+Apache Answer 2.0.4 adds optional personal access tokens and MCP streamable HTTP, improves AI translation and admin controls, and hardens
+authentication and private-content access. See [upstream 2.0.4 release notes](https://github.com/apache/answer/releases/tag/v2.0.4).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 (formerly 18.6) for its existing data directory. Keep
+previous custom engine image overrides. For a deliberate PostgreSQL 19 migration, back up the database and restore the logical dump to a new
+PostgreSQL 19 data volume following the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
+directly to PostgreSQL 19.
+
+The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
+finish its system-table upgrade before starting application traffic.
+Keep a pre-upgrade logical backup and the previous server/client images. To recover to MySQL 26.7.0,
+restore that backup on a separately provisioned 26.7.0 server and claim. Preserve the upgraded 26.10.0
+claim and reconcile any writes accepted after the snapshot before switching traffic. See the
+[MySQL recovery procedure](docs/backup.md#mysql-version-recovery).
+
+For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
+ServiceAccount via `backup.serviceAccount`. The Kubernetes API token is disabled by default; AWS IRSA and EKS Pod Identity use their own
+projected tokens. Ambient identity covers the backup Pod, including dump containers. Restrict the role to the required bucket prefix and use trusted
+backup images. Existing static S3 credentials remain supported. See the [identity configuration guidance](docs/backup.md#workload-identity).
+
+Before any chart upgrade or rollback that changes the backup script, client or uploader image, credentials, or workload identity,
+suspend the existing backup CronJob and wait for all previously created backup Jobs, including manual Jobs and retries, to finish. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the target chart revision with `backup.suspend: true`, verify a manual backup and its restore, then
+resume scheduled backups. Drain outstanding Jobs and keep the target revision's schedule suspended during rollback. This prevents retries from using a changed backup script
+or losing their authentication resources.
+
+See the [backup and restore guide](docs/backup.md) for the cutover steps.
+
+Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
+Use `podAnnotations` for Pod template metadata.
+
+Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
+
 ## Configuration
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `global` | `{}` | Values shared with chart dependencies. |
 | `image.repository` | `docker.io/apache/answer` | Official Apache Answer image repository. |
-| `image.tag` | `2.0.3` | Pinned Answer image tag. |
+| `image.tag` | `2.0.4` | Pinned Answer image tag. |
 | `answer.siteName` | `Apache Answer` | Site name used during unattended installation. |
 | `answer.siteUrl` | `""` | Public URL; inferred from routing when empty. |
 | `answer.autoInstall` | `true` | Run the supported unattended installation flow. |

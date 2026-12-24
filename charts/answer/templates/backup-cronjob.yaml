@@ -3,6 +3,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
+  {{- include "answer.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "answer.fullname" . }}-backup
   labels:
     {{- include "answer.labels" . | nindent 4 }}
@@ -20,7 +21,14 @@ spec:
           labels:
             {{- include "answer.selectorLabels" . | nindent 12 }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
+          {{- if .Values.backup.s3.credentialsFromPodIdentity }}
+          serviceAccountName: {{ include "answer.backupServiceAccountName" . }}
+          automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken | default false }}
+          {{- else }}
+          automountServiceAccountToken: false
+          {{- end }}
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
             {{- toYaml . | nindent 12 }}
@@ -41,6 +49,11 @@ spec:
             {{- if eq (include "answer.databaseMode" .) "sqlite" }}
             - name: sqlite-backup
               image: {{ .Values.backup.images.sqlite | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
               command: ["/bin/sh", "/scripts/sqlite-backup.sh"]
               env:
                 - name: BACKUP_ARCHIVE_PREFIX
@@ -58,6 +71,11 @@ spec:
             {{- else if eq (include "answer.databaseVendor" .) "postgres" }}
             - name: postgres-backup
               image: {{ .Values.backup.images.postgresql | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
               command: ["/bin/sh", "/scripts/postgres-backup.sh"]
               env:
                 - name: BACKUP_ARCHIVE_PREFIX
@@ -87,6 +105,11 @@ spec:
             {{- else if eq (include "answer.databaseVendor" .) "mysql" }}
             - name: mysql-backup
               image: {{ .Values.backup.images.mysql | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
               command: ["/bin/sh", "/scripts/mysql-backup.sh"]
               env:
                 - name: BACKUP_ARCHIVE_PREFIX
@@ -117,8 +140,15 @@ spec:
           containers:
             - name: upload
               image: {{ .Values.backup.images.uploader | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -127,6 +157,12 @@ spec:
                   value: {{ .Values.backup.s3.prefix | quote }}
                 - name: S3_CREATE_BUCKET_IF_NOT_EXISTS
                   value: {{ ternary "true" "false" .Values.backup.s3.createBucketIfNotExists | quote }}
+                {{- if .Values.backup.s3.credentialsFromPodIdentity }}
+                - name: AWS_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                {{- else }}
                 - name: S3_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
@@ -137,14 +173,19 @@ spec:
                     secretKeyRef:
                       name: {{ include "answer.backupSecretName" . }}
                       key: {{ .Values.backup.s3.existingSecretSecretKeyKey }}
+                {{- end }}
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: scripts
                   mountPath: /scripts
                 - name: backup-workdir
                   mountPath: /backup/out
           volumes:
+            - name: mc-config
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: {{ include "answer.fullname" . }}-backup-scripts

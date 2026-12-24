@@ -3,6 +3,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  {{- include "answer.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "answer.fullname" . }}-backup-scripts
   labels:
     {{- include "answer.labels" . | nindent 4 }}
@@ -22,11 +23,15 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-postgresql-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export PGPASSWORD="${DB_PASSWORD}"
+    dump="${archive%.gz}"
+    trap 'rm -f "${dump}"' 0
     pg_dump ${PG_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --username="${DB_USERNAME}" \
-      --dbname="${DB_NAME}" | gzip -c > "${archive}"
+      --dbname="${DB_NAME}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
     printf "%s" "${archive}" > /backup/out/backup-file
   mysql-backup.sh: |
     #!/bin/sh
@@ -35,11 +40,15 @@ data:
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-mysql-${timestamp}.sql.gz"
     mkdir -p /backup/out
     export MYSQL_PWD="${DB_PASSWORD}"
+    dump="${archive%.gz}"
+    trap 'rm -f "${dump}"' 0
     mysqldump ${MYSQL_DUMP_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --user="${DB_USERNAME}" \
-      "${DB_NAME}" | gzip -c > "${archive}"
+      "${DB_NAME}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${archive}"
     printf "%s" "${archive}" > /backup/out/backup-file
   upload-backup.sh: |
     #!/bin/sh
@@ -49,7 +58,16 @@ data:
     if [ -n "${S3_PREFIX:-}" ]; then
       target="${target}/${S3_PREFIX}"
     fi
-    mc alias set backup "${S3_ENDPOINT}" "${S3_ACCESS_KEY}" "${S3_SECRET_KEY}"
+    {{- if .Values.backup.s3.credentialsFromPodIdentity }}
+    export MC_HOST_backup="${S3_ENDPOINT}"
+    sts_domain="amazonaws.com"
+    case "${AWS_REGION}" in
+      cn-*) sts_domain="amazonaws.com.cn" ;;
+    esac
+    export MC_STS_ENDPOINT_backup="https://sts.${AWS_REGION}.${sts_domain}"
+    {{- else }}
+    mc alias set backup "${S3_ENDPOINT}" "${S3_ACCESS_KEY}" "${S3_SECRET_KEY}" --api S3v4
+    {{- end }}
     if [ "${S3_CREATE_BUCKET_IF_NOT_EXISTS}" = "true" ]; then
       mc mb --ignore-existing "backup/${S3_BUCKET}"
     fi
