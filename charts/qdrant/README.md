@@ -2,7 +2,7 @@
 
 Qdrant is a vector database and similarity search engine for embeddings, payload filters, semantic search, retrieval-augmented generation,
 recommendation, and matching workloads.
-This HelmForge chart deploys the official `docker.io/qdrant/qdrant:v1.20.3` image with persistent storage, HTTP and gRPC services,
+This HelmForge chart deploys the official `docker.io/qdrant/qdrant:v1.21.0` image with persistent storage, HTTP and gRPC services,
 optional API key authentication, snapshot storage, Prometheus scraping, and guarded distributed-mode settings.
 
 ## Features
@@ -64,7 +64,7 @@ Key defaults are summarized below. `values.yaml` and `values.schema.json` remain
 | Parameter | Default | Purpose |
 | --- | --- | --- |
 | `image.repository` | `docker.io/qdrant/qdrant` | Official image repository |
-| `image.tag` | `v1.20.3` | Pinned Qdrant version |
+| `image.tag` | `v1.21.0` | Pinned Qdrant version |
 | `enableServiceLinks` | `false` | Inject legacy Service environment variables |
 | `replicaCount` | `1` | StatefulSet replicas |
 | `app.port` | `6333` | Real Qdrant HTTP listener |
@@ -169,6 +169,13 @@ Authentication is disabled until an API key is configured. Never expose that def
 ServiceAccount token remains disabled because Qdrant does not need Kubernetes API access.
 
 ## Upgrade compatibility
+
+Qdrant 1.21 changes indexing and snapshot safeguards. Rollback of collections
+created in 1.21 requires at least 1.20.2. Review payload and prefetch nesting
+limits, HNSW settings for indexed payload fields and Greek full-text stemming.
+The new image retains the shell used by the chart; upstream plans to remove it
+in 1.22. See the [1.21 upgrade guide](https://qdrant.tech/documentation/upgrades/#upgrading-to-v121)
+and [release notes](https://github.com/qdrant/qdrant/releases/tag/v1.21.0).
 
 Back up native snapshots outside the source PVC before application upgrades. A normal upgrade adopts the verified
 non-root profile when security contexts were empty; existing non-empty custom contexts are rendered unchanged. The
