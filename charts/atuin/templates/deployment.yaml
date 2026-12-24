@@ -39,7 +39,11 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
-      {{- with .Values.imagePullSecrets }}
+      {{- $imagePullSecrets := .Values.imagePullSecrets | default list }}
+      {{- if .Values.postgresql.enabled }}
+      {{- $imagePullSecrets = concat $imagePullSecrets (.Subcharts.postgresql.Values.imagePullSecrets | default list) | uniq }}
+      {{- end }}
+      {{- with $imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}

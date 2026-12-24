@@ -173,6 +173,9 @@ parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
 existing PostgreSQL 18 data format. Atuin waits for the bundled database to accept
 an authenticated query before starting each application replica. The database
 connection and egress rule follow the configured `postgresql.service.port`.
+When the bundled database is enabled, the Atuin Pod also uses
+`postgresql.imagePullSecrets` to pull the PostgreSQL startup-check image.
+Its own `imagePullSecrets` remain in effect.
 Take and restore-test a backup before
 upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`
 with the reviewed chart and overrides. With earlier Helm versions, export

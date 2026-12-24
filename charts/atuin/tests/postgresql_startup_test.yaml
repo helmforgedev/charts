@@ -41,3 +41,35 @@ tests:
       - equal:
           path: spec.egress[1].ports[0].port
           value: 5433
+  - it: merges bundled PostgreSQL pull secrets with the Atuin pull secrets
+    template: templates/deployment.yaml
+    values:
+      - ../ci/postgresql-custom-port-values.yaml
+    set:
+      imagePullSecrets:
+        - name: atuin-registry
+        - name: shared-registry
+      postgresql.imagePullSecrets:
+        - name: shared-registry
+        - name: postgresql-registry
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: atuin-registry
+            - name: shared-registry
+            - name: postgresql-registry
+  - it: keeps only Atuin pull secrets when bundled PostgreSQL is disabled
+    template: templates/deployment.yaml
+    set:
+      imagePullSecrets:
+        - name: atuin-registry
+      postgresql.imagePullSecrets:
+        - name: postgresql-registry
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: atuin-registry
+      - notExists:
+          path: spec.template.spec.initContainers
