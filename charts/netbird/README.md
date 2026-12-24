@@ -4,7 +4,7 @@ Deploy [NetBird](https://github.com/netbirdio/netbird), a self-hosted WireGuard 
 
 This chart packages the current upstream combined architecture:
 
-- `netbirdio/netbird-server:0.85.0` for the management API, gRPC endpoint, signal, relay, metrics, health, and UDP STUN service
+- `netbirdio/netbird-server:0.85.1` for the management API, gRPC endpoint, signal, relay, metrics, health, and UDP STUN service
 - `netbirdio/dashboard:v2.90.10` for the web UI
 - a generated or externally supplied `config.yaml`
 - HelmForge PostgreSQL subchart as the default production store
@@ -199,6 +199,16 @@ repository security gate. Remaining findings are tracked as hardening trade-offs
 for optional NetworkPolicy enablement, upstream dashboard startup model, and
 operator-owned resource limit tuning across the database-backed topology.
 
+## Upgrade to 0.85.1
+
+NetBird 0.85.1 rejects private and internal destinations in Enterprise event
+streaming, EDR and IdP integrations by default. For intentionally private
+integrations configure the respective `NB_EVENT_STREAMING_ALLOW_PRIVATE_DESTINATIONS`,
+`NB_EDR_ALLOW_PRIVATE_DESTINATIONS` or `NB_IDP_ALLOW_PRIVATE_DESTINATIONS` option
+through server extra environment values; event streaming also requires the
+setting on a separately managed traffic enricher. Review the
+[upstream release notes](https://github.com/netbirdio/netbird/releases/tag/v0.85.1).
+
 ## Upgrade to 0.85.0
 
 Back up the database, persisted NetBird data, and configuration before upgrading.
@@ -273,7 +283,7 @@ helm upgrade netbird helmforge/netbird \
 ```
 
 Using `--reuse-values` alone retains the previous default image tag. Remove any
-explicit `server.image.tag` override if you want the chart default `0.85.0`.
+explicit `server.image.tag` override if you want the chart default `0.85.1`.
 
 The combined server's port-9000 `/health` endpoint checks the advertised public
 relay address and standalone listener list. It can return 503 in a private
