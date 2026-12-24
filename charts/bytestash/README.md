@@ -105,14 +105,16 @@ application API key.
 
 ## Backup and upgrade
 
-ByteStash 1.6.3 rejects anonymous sessions and API keys after account
-registration is enabled. Review Admin > Users for unfamiliar accounts
+ByteStash 1.6.3 rejects anonymous sessions and anonymous API keys in every
+chart installation because the chart enables user accounts independently of
+`auth.allowNewAccounts`. Review Admin > Users for unfamiliar accounts
 created during previous anonymous operation. See the
 [upstream release](https://github.com/jordan-dalby/ByteStash/releases/tag/v1.6.3).
 
-Chart-owned pods use Kubernetes DNS for Service discovery. Set
-`enableServiceLinks: true` only for workloads requiring legacy Service
-environment variables.
+Chart-owned pods use Kubernetes DNS for Service discovery. Releases upgrading
+from earlier chart versions now disable the Service environment variables that
+Kubernetes previously injected by default. Set `enableServiceLinks: true` before
+upgrading if a companion container requires those legacy variables.
 
 Backups use SQLite's online backup API, integrity verification and atomic publication on a separate PVC. A storage-check
 Job ensures the destination binds during Helm installation with delayed provisioning. The backup CronJob uses Forbid
