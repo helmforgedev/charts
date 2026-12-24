@@ -83,6 +83,16 @@ for a custom or external server and test restoration against that database versi
 
 For MySQL external databases configured only through an opaque `DATABASE_URL` secret, you may need `backup.database.*` overrides so the chart can build a deterministic dump command.
 
+Before any chart upgrade or rollback that changes the backup script, client or
+uploader image, credentials, or workload identity, suspend the existing backup
+CronJob and wait for all pending or running backup Jobs, including manual Jobs
+and retries, to reach terminal states. Keep their credentials and identity
+bindings available until the Jobs finish. Apply the target chart revision with
+`backup.suspend: true`. A Helm rollback can restore an unsuspended schedule;
+use `helm upgrade` with the target chart version and retained values, or set
+`backup.enabled: false` if that version lacks suspension. Verify a manually
+controlled backup and isolated restore before resuming the schedule.
+
 ## Example
 
 ```yaml
