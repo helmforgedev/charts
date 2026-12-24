@@ -94,3 +94,18 @@ tests:
       networkPolicy.management.allowSameNamespace: false
     asserts:
       - equal: {path: spec.ingress, value: []}
+
+  - it: permits egress to the bundled MySQL Pod listener instead of its Service port
+    set:
+      mysql.enabled: true
+      mysql.auth.password: devpass
+      mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
+      networkPolicy.enabled: true
+      networkPolicy.egress.enabled: true
+      networkPolicy.egress.databaseTo:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mysql
+    asserts:
+      - equal: {path: "spec.egress[1].ports[0].port", value: 3308}

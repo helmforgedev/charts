@@ -297,9 +297,9 @@ mysql
     {{- if eq $vendor "postgres" -}}5432{{- else -}}3306{{- end -}}
   {{- end -}}
 {{- else if eq $mode "postgresql" -}}
-5432
+{{- .Subcharts.postgresql.Values.service.port -}}
 {{- else if eq $mode "mysql" -}}
-3306
+{{- .Subcharts.mysql.Values.service.port -}}
 {{- else -}}
 {{- "" -}}
 {{- end -}}

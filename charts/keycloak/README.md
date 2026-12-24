@@ -96,7 +96,8 @@ Relevant 26.8.x operational changes to account for during rollout:
 - multi-cluster v1 (`multi-site`) is deprecated in favor of the `stateless` feature used by multi-cluster v2
 - Kubernetes pods expose their pod name as `KC_CACHE_EMBEDDED_NODE_NAME` for stable cache-node observability
 - large-table indexes skipped during schema migration can now be created automatically in the background on supported databases
-- zero-downtime patch releases are supported within the same minor stream, but still require readiness, proxy, and database validation
+- compatible patch releases within the same minor stream can support rolling updates; consult the
+  [rolling update compatibility guide](https://www.keycloak.org/server/update-compatibility) before using that path
 - the HTTP stack supports graceful shutdown, so keep `terminationGracePeriodSeconds` aligned with connection draining at the proxy layer
 - Kubernetes and OpenShift truststore initialization improved upstream; keep custom `truststore` and database CA mounts explicit when the platform uses private CAs
 - database operations and timeout behavior changed in the 26.6 stream; validate startup, migration, and failover logs before widening traffic
@@ -373,6 +374,11 @@ The `ci/` scenarios validate the main chart behaviors:
 
 ## Upgrade from chart 3.1.1
 
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql.tag: "19.0-trixie"`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
 Forwarded headers and Kubernetes Service environment injection are disabled by
 default. Existing installations that terminate TLS at a proxy should explicitly
 set `proxy.headers`, restrict `proxy.trustedAddresses` to their proxy addresses
@@ -381,8 +387,57 @@ DNS or temporarily set `enableServiceLinks: true`.
 
 The bundled PostgreSQL chart is now 3.0.0. This parent chart pins its server and
 backup client to PostgreSQL 18.7 so existing PostgreSQL 18 volumes stay on the
-same major. The MySQL chart moves to 2.4.2. The Keycloak image remains 26.8.2.
+same major. That earlier release moved the MySQL chart to 2.4.2 and retained Keycloak 26.8.2.
 See the [transport, realm bootstrap and rollback guide](docs/private-bootstrap.md).
+
+## MySQL dependency upgrade
+
+The MySQL subchart advances from 2.4.2 to 3.0.0, both using the MySQL 26.10.0
+engine. Existing bundled installations retain their server image and data directory.
+Keycloak upstream supports MySQL 8.4 LTS and 8.0; use an upstream-supported
+external database for new production installations. Do not run an older MySQL
+server against an existing 26.10.0 data directory. Retain database credentials and
+claims and make a tested database backup. Before upgrading the database dependency,
+stop all Keycloak Pods according to the upstream
+[database migration procedure](https://www.keycloak.org/docs/latest/upgrading/#migrating-the-database).
+Verify token issuance and existing realms after the upgrade. The Keycloak server stays on 26.8.2;
+plan any separate application upgrade using the upstream compatibility guidance. The PostgreSQL
+subchart and its existing 18.7 server pin are preserved. On Helm 3.14 or newer, use
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`; on earlier releases export release overrides using
+`helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and pass them using
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. MySQL egress policy uses the bundled listener port.
+
+The default MySQL backup client now matches the bundled server at 26.10.0. For an external MySQL 8.4 LTS server,
+set `backup.images.mysql.tag: "8.4"` and verify a restore before the upgrade. The database backup Job fails
+before upload if the SQL dump or compression fails. The backup workspace must fit both the uncompressed
+and compressed dump during compression. MySQL application database dumps omit server-wide GTID history
+with `--set-gtid-purged=OFF` while using application-scoped credentials.
+
+### Suspend backup Jobs before changing revisions
+
+If backups are enabled, suspend the CronJob for `RELEASE` in `NAMESPACE` before changing the backup scripts,
+client images, credentials, or workload identity. Find the CronJob by release label and select its actual name,
+including any resource name override.
+
+```bash
+kubectl get cronjobs -n NAMESPACE -l app.kubernetes.io/instance=RELEASE
+kubectl patch cronjob BACKUP_CRONJOB -n NAMESPACE --type merge -p '{"spec":{"suspend":true}}'
+kubectl get jobs -n NAMESPACE
+```
+
+Wait for all pending, running, retrying, and manually started backup Jobs for that release to reach a terminal
+state. Keep their Secrets, ServiceAccounts, and identity bindings until they finish. Apply the target chart with
+`backup.suspend: true` and verify a manual backup and isolated restore before upgrading again with
+`backup.suspend: false`. Use this procedure for rollback as well. A `helm rollback` can restore an unsuspended
+CronJob, so apply the desired chart version and retained values with `helm upgrade` while keeping the schedule suspended.
 
 ## Rollout guidance
 
