@@ -213,3 +213,16 @@ helm template immich charts/immich -f charts/immich/ci/ci-values.yaml
 | MITRE + NSA + SOC2 | **88.61111%** |
 
 Security posture acceptable.
+
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+This parent retains the existing Immich PostgreSQL 14 VectorChord/pgvecto.rs image for extension and data directory compatibility.
+Preserve the tag and custom image overrides. Redis remains aliased as `valkey` with the same workload names and existing claims.
+Its engine moves from 8.10.3 to 8.12.2. See [Immich database migration guidance](https://docs.immich.app/install/upgrading) before
+performing a separate engine or extension migration. Set `enableServiceLinks: true` only for custom integrations needing legacy
+Service environment variables; default discovery uses DNS.
