@@ -197,6 +197,11 @@ serviceAccount:
 
 See [examples/production.yaml](examples/production.yaml) for a fuller production-oriented values file.
 
+The backup Job stages the complete SQL dump in its temporary workspace
+before compression and upload. Size available ephemeral storage for the
+uncompressed dump and its compressed archive. A failed dump stops the
+Job before uploading an object.
+
 External Secrets Operator example:
 
 ```yaml
