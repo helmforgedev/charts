@@ -27,9 +27,13 @@ spec:
       command: [/bin/bash, -ec]
       args:
         - |
-          curl --fail --silent --show-error "http://{{ include "webodm.fullname" . }}:{{ .Values.service.port }}/" >/dev/null
+          probe() {
+            curl --fail --silent --show-error --connect-timeout 3 --max-time 5 \
+              --retry 8 --retry-connrefused --retry-delay 2 --retry-max-time 25 "$@" >/dev/null
+          }
+          probe "http://{{ include "webodm.fullname" . }}:{{ .Values.service.port }}/"
           {{- if .Values.processing.enabled }}
-          curl --fail --silent --show-error --header "Authorization: Bearer $PROCESSOR_TOKEN" "http://{{ include "webodm.processingServiceName" . }}:{{ .Values.processingService.port }}/info" >/dev/null
+          probe --header "Authorization: Bearer $PROCESSOR_TOKEN" "http://{{ include "webodm.processingServiceName" . }}:{{ .Values.processingService.port }}/info"
           {{- end }}
       {{- if .Values.processing.enabled }}
       env:
