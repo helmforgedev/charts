@@ -16,7 +16,7 @@ one cluster-scoped `Pomerium` custom resource per controller configuration.
 Use the upstream CRD kustomization without deploying its workload twice.
 
 ```bash
-kubectl apply -k 'github.com/pomerium/ingress-controller/config/crd?ref=v0.34.2'
+kubectl apply -k 'github.com/pomerium/ingress-controller/config/crd?ref=v0.34.3'
 kubectl wait --for=condition=Established crd/pomerium.ingress.pomerium.io --timeout=60s
 kubectl wait --for=condition=Established crd/policyfilters.gateway.pomerium.io --timeout=60s
 ```
@@ -209,10 +209,10 @@ For a controller architecture using file-backed storage or the upstream MCP
 preset, mount an externally owned PVC using `extraVolumes` and
 `extraVolumeMounts`, and set the corresponding file path on the global
 Pomerium resource. Keep a single writer and review the
-[upstream MCP shape](https://github.com/pomerium/ingress-controller/tree/v0.34.2/config/pomerium-mcp).
+[upstream MCP shape](https://github.com/pomerium/ingress-controller/tree/v0.34.3/config/pomerium-mcp).
 
 For clustered Raft storage, use the
-[pinned upstream controller variants](https://github.com/pomerium/ingress-controller/tree/v0.34.2/config).
+[pinned upstream controller variants](https://github.com/pomerium/ingress-controller/tree/v0.34.3/config).
 Raft requires stable identities, per-member storage, peer TLS, stable DNS and
 quorum-safe upgrades. It is not equivalent to increasing the Deployment replica
 count, and the Helm chart does not own that native Raft topology.

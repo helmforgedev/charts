@@ -22,7 +22,7 @@ does not make protected applications public.
 
 The HelmForge chart and the upstream source use Apache-2.0. Official Pomerium
 images from v0.34 use the Pomerium Community Edition License. Review the
-[upstream license](https://github.com/pomerium/pomerium/blob/v0.34.2/licenses/POMERIUM-COMMUNITY-LICENSE-1.0.txt)
+[upstream license](https://github.com/pomerium/pomerium/blob/v0.34.3/licenses/POMERIUM-COMMUNITY-LICENSE-1.0.txt)
 and the [publisher's announcement](https://www.pomerium.com/blog/we-are-changing-how-we-license-pomerium-builds)
 before choosing the prebuilt images. Enterprise or hosted service terms and
 entitlements are separate from installing this chart.
@@ -147,6 +147,14 @@ sessions together with the database.
 
 ## Upgrade and migration
 
+Pomerium 0.34.3 hardens internal gRPC authorization and upstream MCP OAuth
+callbacks. In split-service installations, upgrade every Proxy before
+Authorize. MCP clients must authorize again, and explicitly configured HTTP
+and gRPC listener addresses must differ. PostgreSQL storage now serializes
+record-change writes to prevent missed synchronization events. See the
+[upstream release](https://github.com/pomerium/pomerium/releases/tag/v0.34.3)
+and the [upgrade guide](https://www.pomerium.com/docs/deploy/upgrading).
+
 Move from the archived upstream Helm chart by creating and testing a new
 release. Confirm which upstream resources have existing owners and map the
 old routes, authentication settings, and database references to the new
@@ -164,7 +172,7 @@ PostgreSQL, Secret rotation, and Gateway reconciliation.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `image.tag` | `nonroot-v0.34.2` | Pinned official Core image |
+| `image.tag` | `nonroot-v0.34.3` | Pinned official Core image |
 | `enableServiceLinks` | `false` | Re-enable legacy Kubernetes Service environment variables |
 | `containerPorts.http` | `8443` | Client-facing listener inside the Pod |
 | `containerPorts.health` | `28080` | Kubelet health listener |
