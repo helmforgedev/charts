@@ -52,6 +52,10 @@ you intend upstream to regenerate it.
 
 ## Upgrade
 
+The [10.54.1b release](https://github.com/gnzsnz/ib-gateway-docker/releases/tag/v10.54.1b-latest) uses the existing IBC contract.
+Track the upstream IB Controller transition and test paper-mode login and API
+connectivity before adopting it.
+
 Review both IB Gateway Docker and IBC release notes, verify the image manifest,
 and test paper mode before live use. `Recreate` intentionally creates downtime
 so old and new account sessions never overlap.

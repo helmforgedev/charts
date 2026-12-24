@@ -55,10 +55,10 @@ endorsed by Interactive Brokers.
 
 ## Image provenance
 
-The default image is `ghcr.io/gnzsnz/ib-gateway:10.53`, pinned to the
-[10.53.1b latest-channel build](https://github.com/gnzsnz/ib-gateway-docker/releases/tag/v10.53.1b-latest)
-at digest `sha256:88c0ea5289518544f50b46af5f121f9d438c0af2d62572b9fc79c2a4f489512b`.
-The `10.53.1b` image tag resolves to the same index, which includes Linux amd64
+The default image is `ghcr.io/gnzsnz/ib-gateway:10.54`, pinned to the
+[10.54.1b latest-channel build](https://github.com/gnzsnz/ib-gateway-docker/releases/tag/v10.54.1b-latest)
+at digest `sha256:f06d8f2d2ae13b869fe3797fbecb4b79aa0f628969e1480e406da5d4f4484cc5`.
+The `10.54.1b` image tag resolves to the same index, which includes Linux amd64
 and arm64.
 
 Chart-owned pods use DNS for Service discovery. Set `enableServiceLinks: true`
@@ -119,7 +119,7 @@ uses `minAvailable: 1`; it does not make the workload highly available.
 
 | Value | Default | Purpose |
 | --- | --- | --- |
-| `image.tag` | `10.53` | Release channel paired with an immutable digest |
+| `image.tag` | `10.54` | Release channel paired with an immutable digest |
 | `replicaCount` | `1` | Enforced singleton session owner |
 | `gateway.tradingMode` | `paper` | `paper`, `live`, or `both` |
 | `gateway.readOnlyApi` | `true` | Disable order-changing API calls |
