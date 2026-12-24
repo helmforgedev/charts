@@ -46,6 +46,10 @@ affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata. Set `enableServiceLinks: true` only for
 custom integrations needing Service environment variables; the default is DNS discovery.
 
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
 ## Installation
 
 Using the HTTPS repository:
