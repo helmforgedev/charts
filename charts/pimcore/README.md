@@ -472,3 +472,6 @@ preserves existing data while you plan a migration. For a new environment, set `
 application consistency against a separate fresh LTS database, then migrate traffic. Do not attach a MariaDB 13.x data directory
 to MariaDB 12.x. See [Pimcore requirements](https://docs.pimcore.com/platform/Getting_Started/Installation/System_Requirements).
 Redis advances from 8.10.2 to 8.12.2.
+
+If you enable the optional MariaDB subchart backup, keep `mariadb.backup.images.mariadb.tag` aligned with `mariadb.image.tag`.
+For the LTS profile, use `12.3.4` for both images. Verify a fresh archive in an isolated database before resuming scheduled backups.
