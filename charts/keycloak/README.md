@@ -421,6 +421,24 @@ before upload if the SQL dump or compression fails. The backup workspace must fi
 and compressed dump during compression. MySQL application database dumps omit server-wide GTID history
 with `--set-gtid-purged=OFF` while using application-scoped credentials.
 
+### Suspend backup Jobs before changing revisions
+
+If backups are enabled, suspend the CronJob for `RELEASE` in `NAMESPACE` before changing the backup scripts,
+client images, credentials, or workload identity. Find the CronJob by release label and select its actual name,
+including any resource name override.
+
+```bash
+kubectl get cronjobs -n NAMESPACE -l app.kubernetes.io/instance=RELEASE
+kubectl patch cronjob BACKUP_CRONJOB -n NAMESPACE --type merge -p '{"spec":{"suspend":true}}'
+kubectl get jobs -n NAMESPACE
+```
+
+Wait for all pending, running, retrying, and manually started backup Jobs for that release to reach a terminal
+state. Keep their Secrets, ServiceAccounts, and identity bindings until they finish. Apply the target chart with
+`backup.suspend: true` and verify a manual backup and isolated restore before upgrading again with
+`backup.suspend: false`. Use this procedure for rollback as well. A `helm rollback` can restore an unsuspended
+CronJob, so apply the desired chart version and retained values with `helm upgrade` while keeping the schedule suspended.
+
 ## Rollout guidance
 
 - treat image updates and chart updates as production changes that require a rollback plan
