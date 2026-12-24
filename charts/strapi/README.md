@@ -234,14 +234,19 @@ directly to PostgreSQL 19.
 
 The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
 finish its system-table upgrade before starting application traffic.
+Keep the pre-upgrade logical dump, previous application version and engine image. If recovery requires MySQL 26.7.0,
+restore the dump on a separately provisioned old-version server and claim, retain the upgraded claim, and reconcile
+post-upgrade writes before cutover. See the [MySQL recovery procedure](docs/backup.md#mysql-version-recovery).
 
 For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
-ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
+ServiceAccount via `backup.serviceAccount`. The Kubernetes API token is disabled by default; AWS IRSA and EKS Pod Identity use their own
+projected tokens. Ambient identity covers the backup Pod, including dump and archive containers. Scope the role to the required bucket prefix and use
+trusted backup images. Existing static S3 credentials remain supported. See [workload identity guidance](docs/backup.md#workload-identity).
 
 Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
 all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
 available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
-resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
+resume scheduled backups. Drain outstanding Jobs and keep the target revision's schedule suspended during rollback. This prevents retries from using a changed backup script
 or losing their authentication resources.
 
 See the [backup and restore guide](docs/backup.md) for the cutover steps.
