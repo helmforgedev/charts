@@ -117,7 +117,7 @@ through Ghost's environment-based configuration:
 ```yaml
 image:
   repository: registry.example.com/ghost-with-adapters
-  tag: "6.81.2"
+  tag: "6.84.0"
 
 ghost:
   extraEnv:
@@ -134,7 +134,7 @@ adapters when the container starts.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `ghost.url` | `""` | Public URL of the Ghost instance |
-| `image.tag` | `6.81.2` | Ghost image tag |
+| `image.tag` | `6.84.0` | Ghost image tag |
 | `containerPorts.http` | `2368` | Ghost process listener and container port |
 | `commonAnnotations` | `{}` | Annotations added to chart-owned resources; resource-specific annotations take precedence |
 | `mysql.enabled` | `true` | Deploy MySQL subchart |
@@ -160,6 +160,11 @@ adapters when the container starts.
 | `externalSecrets.items` | `[]` | Complete ExternalSecret definitions |
 
 ## Upgrade Notes
+
+Ghost 6.82 through 6.84 introduce editor leases and updates to Admin API
+behavior. Back up the content volume and MySQL database before upgrading,
+and review [the official release](https://github.com/TryGhost/Ghost/releases/tag/v6.84.0)
+and [intervening changes](https://github.com/TryGhost/Ghost/compare/v6.81.2...v6.84.0).
 
 The bundled MySQL chart moves from 2.4.2 to 3.0.0 with the server image still
 pinned to MySQL 8.4.11. The default Service and server ports both remain 3306.
