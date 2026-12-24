@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: bytestash Service links
+templates:
+  - templates/*.yaml
+tests:
+  - it: renders Deployment Service links for legacy missing
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit false
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Deployment Service links for explicit true
+    template: templates/deployment.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders CronJob Service links for legacy missing
+    template: templates/backup.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    set:
+      backup.enabled: true
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit false
+    template: templates/backup.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    set:
+      backup.enabled: true
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders CronJob Service links for explicit true
+    template: templates/backup.yaml
+    documentSelector:
+      path: kind
+      value: CronJob
+    set:
+      backup.enabled: true
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Job Service links for legacy missing
+    template: templates/backup-storage-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      backup.enabled: true
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit false
+    template: templates/backup-storage-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      backup.enabled: true
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit true
+    template: templates/backup-storage-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      backup.enabled: true
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
