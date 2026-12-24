@@ -473,6 +473,9 @@ application consistency against a separate fresh LTS database, then migrate traf
 to MariaDB 12.x. See [Pimcore requirements](https://docs.pimcore.com/platform/Getting_Started/Installation/System_Requirements).
 Redis advances from 8.10.2 to 8.12.2.
 
+RabbitMQ subchart 1.9.1 updates the bundled broker from 4.4.1 to 4.4.2 within the same maintenance series.
+Keep the existing RabbitMQ claim and verify durable queues after the rollout.
+
 If you enable the optional MariaDB subchart backup, keep `mariadb.backup.images.mariadb.tag` aligned with `mariadb.image.tag`.
 For the LTS profile, use `12.3.4` for both images. Verify a fresh archive in an isolated database before resuming scheduled backups.
 
