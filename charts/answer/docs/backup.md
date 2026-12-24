@@ -51,11 +51,11 @@ endpoint traffic in the cluster's egress policy, including the applicable IPv4 a
 See the AWS [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
 and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) documentation.
 
-## Change Backup Authentication
+## Upgrade and rollback backup Jobs
 
 The chart supports both S3 Secret credentials and ambient AWS workload identity. The CronJob, backup scripts and credentials are managed as
-part of the Helm release. Before changing `backup.s3.credentialsFromPodIdentity`, changing the associated credentials, or rolling back
-across the change, finish all outstanding backup Jobs using the existing configuration.
+part of the Helm release. Before an upgrade or rollback that changes the backup script, client or uploader image, credentials, or workload identity,
+finish all outstanding backup Jobs using the existing configuration.
 
 1. Suspend the existing backup CronJob before upgrading the release. Find its name using `kubectl get cronjobs -n NAMESPACE`, then run:
 
@@ -68,7 +68,7 @@ across the change, finish all outstanding backup Jobs using the existing configu
 2. Wait for every pending, running or retrying backup Job to reach a terminal state. Check the CronJob and Job ownership, including manually
    created backup Jobs. Do not start manual backups during this drain. Leave the current Secret, ServiceAccount and external identity
    bindings in place until those Jobs finish. Resolve unsuccessful backups before relying on the new configuration.
-3. Prepare the new authentication credentials or identity binding, then upgrade using the new mode and `backup.suspend: true`. For ambient
+3. Prepare any changed authentication credentials or identity binding, then apply the target chart with `backup.suspend: true`. For ambient
    AWS authentication, set `backup.s3.credentialsFromPodIdentity: true`, `backup.s3.region` and the backup ServiceAccount configuration.
 4. Trigger a manual Job from the updated CronJob, wait for completion, confirm the archive in S3 and test restoration. Resume the schedule
    by applying the same Helm values with `backup.suspend: false`.
