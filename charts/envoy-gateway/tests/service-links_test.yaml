@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: Service links compatibility
+templates:
+  - deployment-controller.yaml
+  - configmap.yaml
+  - certgen-job.yaml
+  - gatewayclass-cleanup-job.yaml
+  - examples/httproute.yaml
+tests:
+  - it: should default to false when the previous release did not store the value
+    set:
+      enableServiceLinks: null
+      gatewayAPI.examples.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: deployment-controller.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: certgen-job.yaml
+        documentIndex: 3
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: gatewayclass-cleanup-job.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: examples/httproute.yaml
+        documentIndex: 2
+  - it: should preserve an explicit false value
+    set:
+      enableServiceLinks: false
+      gatewayAPI.examples.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: deployment-controller.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: certgen-job.yaml
+        documentIndex: 3
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: gatewayclass-cleanup-job.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: examples/httproute.yaml
+        documentIndex: 2
+  - it: should preserve an explicit legacy opt-in
+    set:
+      enableServiceLinks: true
+      gatewayAPI.examples.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+        template: deployment-controller.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+        template: certgen-job.yaml
+        documentIndex: 3
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+        template: gatewayclass-cleanup-job.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+        template: examples/httproute.yaml
+        documentIndex: 2

@@ -1,7 +1,7 @@
 # Envoy Gateway
 
 A Helm chart for deploying [Envoy Gateway](https://gateway.envoyproxy.io/)
-v1.10.0 on Kubernetes 1.34 through 1.37. Envoy Gateway is a **Kubernetes
+v1.10.1 on Kubernetes 1.34 through 1.37. Envoy Gateway is a **Kubernetes
 operator** — it manages Envoy proxy pods automatically in response to Gateway
 API resources.
 
@@ -70,7 +70,7 @@ helm upgrade --install envoy-gateway \
 
 ## Quick Start
 
-Envoy Gateway v1.10.0 requires Gateway API v1.6.1 Experimental and supports
+Envoy Gateway v1.10.1 requires Gateway API v1.6.1 Experimental and supports
 Kubernetes 1.34 through 1.37. New installations use the standalone
 `envoy-gateway-crds` release first, wait for discovery, then install this chart
 with `crds.enabled=false`. This makes the first `helm diff` work with Kubernetes
@@ -224,7 +224,8 @@ highAvailability:
 |-----|---------|-------------|
 | `controller.replicaCount` | `1` | Number of controller replicas (overridden by profile) |
 | `controller.image.repository` | `docker.io/envoyproxy/gateway` | Controller image repository |
-| `controller.image.tag` | `v1.10.0` | Controller image tag |
+| `controller.image.tag` | `v1.10.1` | Controller image tag |
+| `enableServiceLinks` | `false` | Enable legacy Kubernetes Service environment variables in chart-owned Pods |
 | `controller.image.pullPolicy` | `IfNotPresent` | Image pull policy |
 | `controller.resources.requests.cpu` | `100m` | CPU request (overridden by profile) |
 | `controller.resources.requests.memory` | `128Mi` | Memory request (overridden by profile) |
@@ -243,7 +244,7 @@ The certgen Job always runs as a pre-install and pre-upgrade hook to create the 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `certgen.image.repository` | `docker.io/envoyproxy/gateway` | Certgen image (same as controller) |
-| `certgen.image.tag` | `v1.10.0` | Certgen image tag |
+| `certgen.image.tag` | `v1.10.1` | Certgen image tag |
 | `certgen.image.pullPolicy` | `IfNotPresent` | Certgen image pull policy |
 
 ### Proxy (EnvoyProxy CRD)
@@ -259,7 +260,7 @@ The certgen Job always runs as a pre-install and pre-upgrade hook to create the 
 | `proxy.image.tag` | `distroless-v1.40.2` | Proxy image tag |
 | `proxy.image.pullPolicy` | `IfNotPresent` | Image pull policy |
 | `proxy.shutdownManager.image.repository` | `docker.io/envoyproxy/gateway` | Shutdown manager sidecar image repository |
-| `proxy.shutdownManager.image.tag` | `v1.10.0` | Shutdown manager sidecar image tag |
+| `proxy.shutdownManager.image.tag` | `v1.10.1` | Shutdown manager sidecar image tag |
 | `proxy.shutdownManager.image.pullPolicy` | `IfNotPresent` | Shutdown manager image pull policy |
 | `proxy.resources.requests.cpu` | `100m` | CPU request (overridden by profile) |
 | `proxy.resources.requests.memory` | `512Mi` | Memory request (overridden by profile) |
@@ -351,7 +352,7 @@ Proxy listener ports come from the Gateway listeners (`gateway.listeners.*.port`
 |-----|---------|-------------|
 | `rateLimiting.enabled` | `false` | Enable rate limiting |
 | `rateLimiting.service.image.repository` | `docker.io/envoyproxy/ratelimit` | Rate limit service image repository |
-| `rateLimiting.service.image.tag` | `17b1956c` | Rate limit service image tag aligned with Envoy Gateway v1.9.0 |
+| `rateLimiting.service.image.tag` | `a7a61514` | Rate limit service image tag aligned with Envoy Gateway v1.10.1 |
 | `rateLimiting.externalRedis.host` | `""` | External Redis host |
 | `rateLimiting.externalRedis.port` | `6379` | External Redis port |
 | `rateLimiting.externalRedis.auth.enabled` | `false` | Enable Redis authentication |
@@ -528,6 +529,34 @@ Major architectural redesign to align with the EG operator model.
 
 ## Upgrade Notes
 
+### Envoy Gateway v1.10.1 and Redis chart 4.0.1
+
+The [upstream patch release](https://gateway.envoyproxy.io/news/releases/notes/v1.10.1/)
+protects dynamic resolver backends from reaching loopback and cloud metadata
+endpoints (rejected with HTTP 503), hardens Secret reference authorization,
+and binds xDS snapshots to the Gateway's service account. Review affected
+routes and identity grants before deploying. The secure upstream protection
+is enabled by default. The rate-limit image moves to `a7a61514` for the Go
+security fixes. The existing CRD lifecycle contract remains based on Gateway
+API v1.6.1 Experimental and the Envoy Gateway v1.9.0 bundle.
+
+The optional bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1
+(Redis 8.12.2). Preserve its authentication and PVC when persistence is enabled;
+back up rate-limit state before deploying, verify rate limiting afterward, and
+restore the old data backup if rolling back after newer data formats were written.
+See the [Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+updated image defaults and preserve overrides. For earlier versions, export
+existing overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and use
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Create the export as a new file in a private directory (on POSIX, set
+`umask 077` before exporting), since overrides may contain credentials.
+Remove the file when no longer needed, including after an interrupted upgrade.
+
+Chart-owned Pods discover Services by DNS. Set `enableServiceLinks: true`
+only where a legacy integration needs injected Service environment variables.
+
 ### Mandatory CRD Migration From 1.10.1 to 2.0.0
 
 Chart 2.0.0 is a major release because it raises the Kubernetes minimum from
@@ -563,11 +592,11 @@ are discoverable. A server-connected install, upgrade, or server-side diff also
 checks Gateway API bundle `v1.6.1`/`experimental` and Envoy Gateway bundle
 `v1.9.0` annotations.
 
-`docker.io/envoyproxy/gateway:v1.10.0` is the canonical upstream patch image for
+`docker.io/envoyproxy/gateway:v1.10.1` is the canonical upstream patch image for
 the v1.10 release line. This chart pins the managed Envoy proxy image to
 `docker.io/envoyproxy/envoy:distroless-v1.40.2`, aligned with the upstream v1.10
-compatibility matrix. The rate limit deployment uses the upstream v1.9.0
-default `docker.io/envoyproxy/ratelimit:17b1956c` and honors the
+compatibility matrix. The rate limit deployment uses the upstream v1.10.1
+default `docker.io/envoyproxy/ratelimit:a7a61514` and honors the
 `rateLimiting.service.image` override through the EnvoyGateway configuration.
 When rate limiting is enabled, the chart also uses the upstream-required
 `envoy-gateway` names for the controller Deployment and ServiceAccount. If the
