@@ -93,6 +93,29 @@ use `helm upgrade` with the target chart version and retained values, or set
 `backup.enabled: false` if that version lacks suspension. Verify a manually
 controlled backup and isolated restore before resuming the schedule.
 
+Earlier chart revisions could omit the backup ServiceAccount in Secret
+credential mode. A Job blocked by a missing ServiceAccount can stay pending
+indefinitely without creating a Pod. After suspending the release's CronJob,
+inspect the affected Job and its Pods in the release namespace.
+
+```bash
+kubectl describe job BACKUP_JOB -n NAMESPACE
+kubectl get pods -n NAMESPACE -l batch.kubernetes.io/job-name=BACKUP_JOB
+```
+
+Confirm the Job belongs to the release, `FailedCreate` events name the missing
+ServiceAccount, its status records no active, succeeded, or failed Pods, and
+no associated Pod exists. Cancel only a Job that never started a Pod before
+upgrading. This prevents the upgrade from creating the missing ServiceAccount
+and starting that old Job with new scripts or credentials.
+
+```bash
+kubectl delete job BACKUP_JOB -n NAMESPACE
+```
+
+Wait for Jobs that started Pods to reach a terminal state. If in doubt, inspect
+the Job and Pod history before canceling it.
+
 ## Example
 
 ```yaml
