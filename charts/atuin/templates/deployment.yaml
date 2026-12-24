@@ -90,8 +90,12 @@ spec:
             - /bin/sh
             - -ec
             - |
+              if ! command -v timeout >/dev/null; then
+                echo 'The PostgreSQL startup-check image must provide timeout' >&2
+                exit 1
+              fi
               attempt=0
-              until psql -X -q -tA -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; do
+              until timeout -k 2 10 psql -X -q -tA -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; do
                 attempt=$((attempt + 1))
                 if [ "$attempt" -ge 90 ]; then
                   echo 'PostgreSQL application database is not ready' >&2

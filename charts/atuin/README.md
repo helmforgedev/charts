@@ -176,6 +176,8 @@ connection and egress rule follow the configured `postgresql.service.port`.
 When the bundled database is enabled, the Atuin Pod also uses
 `postgresql.imagePullSecrets` to pull the PostgreSQL startup-check image.
 Its own `imagePullSecrets` remain in effect.
+Custom PostgreSQL images used for this check must provide `psql` and
+`timeout`. Each authenticated query has a 10-second deadline.
 Take and restore-test a backup before
 upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`
 with the reviewed chart and overrides. With earlier Helm versions, export

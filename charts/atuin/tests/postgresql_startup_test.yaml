@@ -3,6 +3,8 @@ suite: PostgreSQL startup and custom listener
 templates:
   - templates/deployment.yaml
   - templates/networkpolicy.yaml
+release:
+  name: startup
 tests:
   - it: waits for an authenticated database before starting Atuin
     template: templates/deployment.yaml
@@ -24,9 +26,26 @@ tests:
       - contains:
           path: spec.template.spec.initContainers[1].env
           content: { name: PGPORT, value: "5433" }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGHOST, value: startup-postgresql }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGDATABASE, value: atuin }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGUSER, value: atuin }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: PGPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: startup-postgresql-auth
+                key: user-password
       - matchRegex:
           path: spec.template.spec.initContainers[1].command[2]
-          pattern: "psql.*SELECT 1"
+          pattern: "timeout -k 2 10 psql.*SELECT 1"
       - equal:
           path: spec.template.spec.initContainers[1].securityContext.readOnlyRootFilesystem
           value: true
