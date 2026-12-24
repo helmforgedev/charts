@@ -70,7 +70,10 @@ try {
   rejected.metadata.name = rejectedJob;
   rejected.spec.backoffLimit = 0;
   const dumpContainer = rejected.spec.template.spec.initContainers.find(container => container.name === 'postgres-backup');
-  dumpContainer.env.find(env => env.name === 'DB_NAME').value = 'absent_backup_database';
+  // Exercise the dump failure before upload without producing an expected FATAL
+  // message in the healthy database's log stream.
+  dumpContainer.env.find(env => env.name === 'DB_HOST').value = '127.0.0.1';
+  dumpContainer.env.find(env => env.name === 'DB_PORT').value = '1';
   run(['apply', '-f', '-'], { input: JSON.stringify(rejected) });
   run(['wait', 'job/' + rejectedJob, '--for=condition=Failed', '--timeout=120s']);
   const failed = JSON.parse(run(['get', 'pods', '-l', 'job-name=' + rejectedJob, '-o', 'json'])).items;
