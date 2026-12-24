@@ -31,6 +31,11 @@ ports without blocking external identity, mail or storage dependencies.
 
 ## Dependency upgrade considerations
 
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
 For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql.tag: "19.0-trixie"`
 and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
 The database backup Job fails before upload if the SQL dump or compression fails.
@@ -207,9 +212,9 @@ The chart uses HelmForge-maintained subcharts for optional stateful services:
 
 | Dependency | Version | Usage |
 |------------|---------|-------|
-| PostgreSQL | `2.1.1` | Production storage backend |
-| MySQL | `2.1.1` | Production storage backend alternative |
-| Redis | `3.1.1` | Session storage for distributed/HA deployments |
+| PostgreSQL | `3.0.0` | Production storage backend |
+| MySQL | `3.0.0` | Production storage backend alternative |
+| Redis | `4.0.1` | Session storage for distributed/HA deployments |
 
 `containerPorts.http` and `containerPorts.metrics` are the listener source of
 truth. The chart generates `server.address` and `telemetry.metrics.address` from
