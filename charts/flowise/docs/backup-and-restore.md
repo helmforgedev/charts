@@ -47,6 +47,29 @@ Legacy releases accepted a space-delimited string for `pgDumpArgs`. That form
 remains supported for upgrades, but new configurations should use the array
 form so every argument boundary is explicit.
 
+## Upgrade and rollback backup Jobs
+
+Backup Jobs use the release-managed script ConfigMap. A pending or retrying Job
+may start after that ConfigMap has changed. Before any upgrade or rollback that
+changes the dump or upload script, image, credentials, or workload identity, suspend
+the active CronJob and wait for all its pending and running Jobs, including manual
+Jobs and retries, to reach terminal states. Preserve their credentials and identity
+bindings until they finish.
+
+```bash
+kubectl patch cronjob RELEASE-flowise-backup -n NAMESPACE --type merge \
+  -p '{"spec":{"suspend":true}}'
+kubectl get jobs -n NAMESPACE
+```
+
+Use the correct CronJob name from `kubectl get cronjobs -n NAMESPACE` if the release
+uses name overrides. Keep the target chart configuration at `backup.suspend: true`
+while changing the chart revision. A Helm rollback can restore an unsuspended
+schedule; instead install the previous chart with `helm upgrade` and its retained
+values plus `backup.suspend: true`. If the target chart has no suspend setting,
+disable its CronJob with `backup.enabled: false` during recovery. Verify a manually
+controlled backup and an isolated restore before resuming the schedule.
+
 ## Verify a backup
 
 Create an ad-hoc Job from the CronJob and inspect the result:

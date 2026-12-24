@@ -21,6 +21,31 @@ queue workers backed by PostgreSQL, Redis, and S3-compatible storage.
 - Scheduled PostgreSQL backups to S3-compatible object storage.
 - JSON Schema validation, Helm unit tests, examples, and runtime smoke tests.
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+Before upgrading or rolling back backup scripts, suspend scheduled Jobs and drain outstanding Jobs,
+including retries, as described in the [backup revision cutover procedure](docs/backup-and-restore.md#upgrade-and-rollback-backup-jobs).
+
+The previously published PostgreSQL subchart 2.2.2 used PostgreSQL 19.0 by default when enabled. The parent retains that engine
+explicitly with subchart 3.0.0 and updates the backup pg_dump client to PostgreSQL 19.0. If you use a custom PostgreSQL 18 image,
+keep that pin and migrate with [the PostgreSQL major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) before changing the engine.
+Redis advances from 8.10.3 to 8.12.2. Back up data before upgrading. Set `enableServiceLinks: true` only for custom integrations
+needing legacy Service environment variables; default discovery uses DNS.
+
 ## Installation
 
 From the HTTPS repository:
