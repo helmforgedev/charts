@@ -7,7 +7,7 @@ Production-oriented Apache Tomcat chart for Kubernetes using the official
 
 ## Features
 
-- Official Tomcat image pinned to `11.0.27-jdk17-temurin-noble` by default.
+- Official Tomcat image pinned to `11.0.30-jdk17-temurin-noble` by default.
 - Deterministic default ROOT application for probes and Helm tests.
 - Preservation of WARs and exploded applications baked into immutable images.
 - Non-root execution with a read-only root filesystem and explicit writable
@@ -156,7 +156,15 @@ For authentication or TLS, mount the required files with `extraVolumes` and
 
 ## Upgrading
 
-Tomcat `11.0.27` contains bug fixes, dependency updates, and stability
+Tomcat `11.0.30` improves HTTP/2, Servlet asynchronous processing, and HTTP
+upgrade request validation. See the [official changelog](https://tomcat.apache.org/tomcat-11.0-doc/changelog.html).
+
+Chart-owned pods use Kubernetes DNS for Service discovery. Releases upgrading
+from earlier chart versions now disable the Service environment variables that
+Kubernetes previously injected by default. Set `enableServiceLinks: true` before
+upgrading if a companion container requires those legacy variables.
+
+Earlier releases contain bug fixes, dependency updates, and stability
 improvements without a chart values migration. Review the
 [official Tomcat 11 changelog](https://tomcat.apache.org/tomcat-11.0-doc/changelog.html)
 and application compatibility before rollout.
@@ -172,7 +180,7 @@ operator's responsibility.
 | --- | --- | --- |
 | `replicaCount` | `1` | Pod count when HPA is disabled |
 | `image.repository` | `docker.io/library/tomcat` | Official image repository |
-| `image.tag` | `11.0.27-jdk17-temurin-noble` | Pinned image tag |
+| `image.tag` | `11.0.30-jdk17-temurin-noble` | Pinned image tag |
 | `containerPorts.http` | `8080` | Fixed official HTTP Connector port |
 | `service.ports.http` | `80` | Client-facing Service port |
 | `webapps.defaultRoot.enabled` | `true` | Seed deterministic ROOT health app |
