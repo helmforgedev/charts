@@ -10,7 +10,8 @@ const run = args => execFileSync('kubectl', ['--context', context, '-n', namespa
 });
 
 const pods = JSON.parse(run(['get', 'pods', '-l', `app.kubernetes.io/instance=${release}`, '-o', 'json'])).items;
-const pod = pods.find(item => item.status.conditions?.some(condition => condition.type === 'Ready' && condition.status === 'True'));
+const pod = pods.find(item => item.spec.containers.some(container => container.name === 'atuin')
+  && item.status.conditions?.some(condition => condition.type === 'Ready' && condition.status === 'True'));
 assert.ok(pod, 'Ready Atuin pod required');
 
 const container = pod.spec.containers.find(item => item.name === 'atuin');
@@ -33,8 +34,12 @@ if (configVolume.persistentVolumeClaim) {
   const databasePods = JSON.parse(run(['get', 'pods', '-l', `app.kubernetes.io/instance=${release},app.kubernetes.io/name=postgresql`, '-o', 'json'])).items;
   const databasePod = databasePods.find(item => item.status.conditions?.some(condition => condition.type === 'Ready' && condition.status === 'True'));
   assert.ok(databasePod, 'Ready bundled PostgreSQL pod required');
+  const databaseContainer = databasePod.spec.containers.find(item => item.name === 'postgresql');
+  const databasePort = databaseContainer?.ports?.find(item => item.name === 'postgres')?.containerPort;
+  assert.ok(Number.isInteger(databasePort), 'PostgreSQL listener port required');
   const migrations = run(['exec', databasePod.metadata.name, '-c', 'postgresql', '--', '/bin/sh', '-ec',
-    'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from _sqlx_migrations"']);
+    'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -p "$1" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from _sqlx_migrations"',
+    'atuin-smoke', String(databasePort)]);
   assert.ok(Number.parseInt(migrations.trim(), 10) > 0, 'Atuin PostgreSQL migrations must exist');
 }
 
