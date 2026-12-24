@@ -475,3 +475,7 @@ Redis advances from 8.10.2 to 8.12.2.
 
 If you enable the optional MariaDB subchart backup, keep `mariadb.backup.images.mariadb.tag` aligned with `mariadb.image.tag`.
 For the LTS profile, use `12.3.4` for both images. Verify a fresh archive in an isolated database before resuming scheduled backups.
+
+The bundled database endpoint and credentials use the MariaDB subchart values. Choose different names for the Pimcore and
+MariaDB Services. For new releases with a name collision, set `mariadb.fullnameOverride` to a unique name. Preserve existing
+MariaDB resource names and claims when upgrading a working release.

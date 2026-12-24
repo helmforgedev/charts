@@ -49,11 +49,11 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: mariadb
+              app.kubernetes.io/name: {{ include "mariadb.name" .Subcharts.mariadb }}
               app.kubernetes.io/instance: {{ .Release.Name }}
       ports:
         - protocol: TCP
-          port: 3306
+          port: {{ include "mariadb.listenerPort" .Subcharts.mariadb }}
     {{- end }}
     {{- if eq .Values.queue.mode "rabbitmq" }}
     - to:
