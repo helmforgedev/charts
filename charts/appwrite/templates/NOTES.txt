@@ -81,7 +81,10 @@ Appwrite is deployed.
 
     helm upgrade {{ .Release.Name }} oci://ghcr.io/helmforgedev/helm/appwrite -n {{ .Release.Namespace }} --reset-then-reuse-values
 
-  With Helm 3.13 or earlier, export the overrides before upgrading:
+  With Helm 3.13 or earlier, export the overrides before upgrading. Create a
+  new file in a private directory (on POSIX, set umask 077 before exporting).
+  Overrides may contain credentials. Remove the file when no longer needed,
+  including after an interrupted upgrade:
 
     helm get values {{ .Release.Name }} -n {{ .Release.Namespace }} -o yaml > appwrite-overrides.yaml
     helm upgrade {{ .Release.Name }} oci://ghcr.io/helmforgedev/helm/appwrite -n {{ .Release.Namespace }} --reset-values -f appwrite-overrides.yaml

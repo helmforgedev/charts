@@ -111,6 +111,25 @@ annotations:
 {{- end -}}
 {{- end -}}
 
+{{/* A user-supplied legacy jobs environment entry takes precedence. */}}
+{{- define "appwrite.jobsEnvConfigured" -}}
+{{- range concat (.Values.appwrite.extraEnv | default list) (.Values.extraEnv | default list) -}}
+{{- if and (eq .name "_APP_JOBS_SECRET") (or .value .valueFrom) -}}
+true
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "appwrite.jobsSecretName" -}}
+{{- $jobsSecret := .Values.appwrite.jobsSecret | default dict -}}
+{{- $jobsSecret.existingSecret | default (printf "%s-jobs" (include "appwrite.fullname" .)) -}}
+{{- end -}}
+
+{{- define "appwrite.jobsSecretKey" -}}
+{{- $jobsSecret := .Values.appwrite.jobsSecret | default dict -}}
+{{- $jobsSecret.key | default "appwrite-jobs-secret" -}}
+{{- end -}}
+
 {{/* ---- Database helpers ---- */}}
 {{- define "appwrite.databaseMode" -}}
 {{- $mode := .Values.database.mode | default "auto" -}}
@@ -371,6 +390,13 @@ localhost
   value: {{ include "appwrite.domain" . | quote }}
 - name: _APP_CONSOLE_WHITELIST_ROOT
   value: "enabled"
+{{- if not (include "appwrite.jobsEnvConfigured" .) }}
+- name: _APP_JOBS_SECRET
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "appwrite.jobsSecretName" . | quote }}
+      key: {{ include "appwrite.jobsSecretKey" . | quote }}
+{{- end }}
 - name: _APP_OPENSSL_KEY_V1
   valueFrom:
     secretKeyRef:
@@ -455,11 +481,10 @@ localhost
 - name: _APP_FUNCTIONS_RUNTIMES
   value: {{ .Values.appwrite.functions.runtimes | quote }}
 {{- end }}
-{{- with .Values.appwrite.extraEnv }}
-{{ toYaml . }}
+{{- range concat (.Values.appwrite.extraEnv | default list) (.Values.extraEnv | default list) }}
+{{- if or (ne .name "_APP_JOBS_SECRET") .value .valueFrom }}
+{{ toYaml (list .) }}
 {{- end }}
-{{- with .Values.extraEnv }}
-{{ toYaml . }}
 {{- end }}
 {{- end -}}
 

@@ -16,12 +16,41 @@ tests:
           path: spec.template.spec.automountServiceAccountToken
           value: false
 
+  - it: should reference the generated jobs Secret when legacy values omit jobsSecret
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.jobsSecret: null
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-appwrite-jobs
+                key: appwrite-jobs-secret
+
+  - it: should use an existing jobs Secret with its explicit key
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.jobsSecret.existingSecret: external-jobs
+      appwrite.jobsSecret.key: api-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: external-jobs
+                key: api-key
+
   - it: should use appwrite image with appVersion
     template: templates/deployment-api.yaml
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/appwrite/appwrite:2.7.5"
+          value: "docker.io/appwrite/appwrite:2.8.0"
 
   - it: should run http.php entrypoint
     template: templates/deployment-api.yaml
@@ -145,3 +174,61 @@ tests:
           content:
             name: _APP_LOGGING_PROVIDER
             value: sentry
+
+  - it: should ignore blank legacy jobs values and preserve other environment entries
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+        - name: APPWRITE_CUSTOM
+          value: retained
+      extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-appwrite-jobs
+                key: appwrite-jobs-secret
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            value: ""
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: APPWRITE_CUSTOM
+            value: retained
+
+  - it: should preserve nonempty legacy Secret references with a blank global entry
+    template: templates/deployment-api.yaml
+    set:
+      appwrite.extraEnv:
+        - name: _APP_JOBS_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: external-jobs
+              key: api-key
+      extraEnv:
+        - name: _APP_JOBS_SECRET
+          value: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: external-jobs
+                key: api-key
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: _APP_JOBS_SECRET
+            value: ""

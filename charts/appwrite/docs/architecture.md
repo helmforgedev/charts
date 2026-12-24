@@ -3,7 +3,10 @@
 
 ## Overview
 
-Appwrite is deployed as a set of Kubernetes Deployments sharing a common container image (`appwrite/appwrite`) differentiated by entrypoint commands. The console uses a separate image (`appwrite/new`).
+Appwrite is deployed as Kubernetes Deployments. PHP components use
+`appwrite/appwrite` with role-specific entrypoints, while the native mails and
+execution workers use official role-specific Rust images. The console uses
+`appwrite/new`. The execution worker requires external ClickHouse configuration.
 
 ## Components
 

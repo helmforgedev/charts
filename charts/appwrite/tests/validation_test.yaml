@@ -90,3 +90,10 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "_APP_EXECUTIONS_DUAL_WRITE was removed in Appwrite 2.2; use the supported ClickHouse usage/executions connections"
+
+  - it: rejects the native execution worker without a ClickHouse DSN
+    set:
+      workers.executions.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "workers.executions.enabled=true requires _APP_CONNECTIONS_DB_EXECUTIONS or _APP_CONNECTIONS_DB_USAGE in appwrite.extraEnv or extraEnv (ClickHouse HTTP DSN)"

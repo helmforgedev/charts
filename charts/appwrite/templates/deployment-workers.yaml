@@ -26,6 +26,7 @@
 -}}
 {{- range $name, $worker := $workers }}
 {{- if $worker.values.enabled }}
+{{- $rust := has $name (list "mails" "executions") }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -58,9 +59,11 @@ spec:
       {{- include "appwrite.waitForServicesInitContainers" (dict "root" $root "waitForSchema" true) | nindent 6 }}
       containers:
         - name: worker
-          image: {{ $image }}
+          image: {{ if $rust }}{{ printf "%s-%s" $image $worker.entrypoint }}{{ else }}{{ $image }}{{ end }}
           imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          {{- if not $rust }}
           command: ["{{ $worker.entrypoint }}"]
+          {{- end }}
           env:
             {{- include "appwrite.commonEnv" $root | nindent 12 }}
           volumeMounts:
