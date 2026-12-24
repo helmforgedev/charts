@@ -133,7 +133,17 @@ kubectl cp "$RESTORE_DIR/archive.tar.gz" NAMESPACE/answer-restore-check:/scratch
 kubectl exec -n NAMESPACE answer-restore-check -- sh -ec \
   'mkdir /scratch/restored && tar -xzf /scratch/archive.tar.gz -C /scratch/restored'
 kubectl cp NAMESPACE/answer-restore-check:/scratch/restored "$RESTORE_DIR/restored"
-sqlite3 "$RESTORE_DIR/restored/answer.db" 'PRAGMA integrity_check;'
+# Set this to the effective database.sqlite.file for the archived release.
+SQLITE_FILE=/data/answer.db
+case "$SQLITE_FILE" in
+  /data/*) RESTORED_DB="$RESTORE_DIR/restored/${SQLITE_FILE#/data/}" ;;
+  *) printf '%s\n' 'The database file must be under /data to be included in the archive.' >&2; exit 1 ;;
+esac
+if [ ! -f "$RESTORED_DB" ]; then
+  printf 'Restored database file not found: %s\n' "$RESTORED_DB" >&2
+  exit 1
+fi
+sqlite3 --readonly "$RESTORED_DB" 'PRAGMA integrity_check;'
 kubectl delete pod answer-restore-check -n NAMESPACE
 ```
 
