@@ -111,12 +111,19 @@ replaces the PHP mails and execution workers with two Rust worker images. The
 chart retains its MariaDB engine and existing data layout, and updates the
 Console image to 1.2.401-self-hosted. When using a custom image repository, mirror
 both `2.8.0-worker-mails` and `2.8.0-worker-executions` alongside the server image.
+If you explicitly pinned `image.repository` or `image.tag`, update those pins for
+2.8.0 or remove them to use the defaults. Both upgrade commands below retain
+explicit pins. Verify the rendered server and worker image references exist
+before the upgrade.
 The executions worker requires an external ClickHouse HTTP DSN. It is disabled
 by default and can be enabled via `workers.executions.enabled=true` with either
 `_APP_CONNECTIONS_DB_EXECUTIONS` or `_APP_CONNECTIONS_DB_USAGE` in
 `appwrite.extraEnv` or `extraEnv`. An explicitly enabled worker without a DSN
-fails validation. Previously retained worker settings must be updated during
-migration.
+fails validation. If the previous release relied on the old enabled default, the
+upgrade removes the executions worker Deployment unless you explicitly enable
+it and configure the external ClickHouse HTTP DSN. Check the previous effective
+`workers.executions.enabled` with `helm get values RELEASE -n NAMESPACE --all`
+before choosing the new settings.
 
 Appwrite 2.8 requires `_APP_JOBS_SECRET` for the external orchestrator. The chart
 creates and reuses a dedicated jobs Secret, separate from the existing
@@ -124,16 +131,21 @@ application encryption Secret. If integrating an external orchestrator, provide
 the same value with `appwrite.jobsSecret.existingSecret` and
 `appwrite.jobsSecret.key`. An explicitly configured `_APP_JOBS_SECRET` in the
 existing extra environment values takes precedence when nonempty. Blank legacy
-entries are ignored. Releases without the new
-jobs Secret settings receive the generated credential under the default key
-appwrite-jobs-secret.
+entries are ignored. Releases without the new jobs Secret settings receive the
+generated credential under the default key `appwrite-jobs-secret`.
+
+Argo CD and other template-only renderers must set `appwrite.jobsSecret.existingSecret`
+to a Secret managed outside the chart. A local render cannot read the live
+Secret to preserve the generated value.
 
 The generated Secret is kept when Helm removes it from the release, including
 during rollback or transition to an existing Secret. Back it up with the other
 application credentials and remove it deliberately when retiring the release.
-Renaming the key of a generated Secret reuses its retained credential when it
-contains a single data entry. If the retained Secret has multiple keys, select
-the current credential key explicitly before changing the configuration.
+Renaming the key of a generated Secret adds the new key with the same retained
+credential and keeps the previous aliases so Pods from an incomplete rollout
+can still start. If existing entries have different credentials and the new
+key does not already exist, select the current credential key explicitly or
+supply an externally managed Secret.
 
 Back up MariaDB, shared volumes, Redis and application credentials, pause
 traffic, and run the documented Appwrite `migrate` command after updating the
