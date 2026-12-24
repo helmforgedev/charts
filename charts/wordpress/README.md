@@ -4,6 +4,28 @@ A Helm chart for deploying [WordPress](https://wordpress.org/) on Kubernetes wit
 HelmForge MySQL, external database support, backups, metrics, Gateway API, dual-stack Services, NetworkPolicy,
 and External Secrets Operator integration.
 
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+The application database dump omits server-wide MySQL GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
+
+WordPress 7.2 includes a new default theme, improved editorial collaboration, and updated block design and developer tools. Test existing
+themes and plugins before upgrading. See the [upstream 7.2 release notes](https://wordpress.org/news/2026/12/wordpress-vince).
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 26.10.0.
+
+Optional Redis subchart 4.0.1 uses Redis 8.12.2. Back up Redis persistent data before the upgrade.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. Match `networkPolicy.egress.databasePort` to the MySQL listener if customizing it.
+
 ## Installation
 
 ```bash

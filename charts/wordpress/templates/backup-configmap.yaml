@@ -17,12 +17,16 @@ data:
     mkdir -p "${OUT_DIR}"
 
     echo "Dumping database ${MYSQL_DATABASE} from ${MYSQL_HOST}:${MYSQL_PORT}..."
+    dump="${OUT_DIR}/${ARCHIVE%.gz}"
+    trap 'rm -f "${dump}"' 0
     MYSQL_PWD="${MYSQL_PASSWORD}" mysqldump \
       -h "${MYSQL_HOST}" \
       -P "${MYSQL_PORT}" \
       -u "${MYSQL_USER}" \
       ${MYSQL_DUMP_EXTRA_ARGS} \
-      "${MYSQL_DATABASE}" | gzip > "${OUT_DIR}/${ARCHIVE}"
+      "${MYSQL_DATABASE}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${OUT_DIR}/${ARCHIVE}"
 
     echo "Database dump complete: ${ARCHIVE} ($(du -h "${OUT_DIR}/${ARCHIVE}" | cut -f1))"
     echo "${OUT_DIR}/${ARCHIVE}" > "${OUT_DIR}/db-backup-file"
