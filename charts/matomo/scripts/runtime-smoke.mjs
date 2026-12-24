@@ -30,7 +30,7 @@ const pod = pods.find((item) => !item.metadata.deletionTimestamp
 assert.ok(pod, 'Ready Matomo web Pod required');
 
 const matomoContainer = pod.spec.containers.find((container) => container.name === 'matomo');
-assert.match(matomoContainer.image, /:6\.0\.0-/, 'Matomo 6.0.0 image must be running');
+assert.match(matomoContainer.image, /:6\.0\.1-/, 'Matomo 6.0.1 image must be running');
 const httpPort = matomoContainer.ports?.find((port) => port.name === 'http')?.containerPort;
 assert.ok(Number.isInteger(httpPort), 'Named Matomo HTTP container port required');
 
@@ -51,7 +51,7 @@ const appVersion = execMatomo(
   'php', '-r',
   'require "/var/www/html/core/Version.php"; echo Piwik\\Version::VERSION;',
 );
-assert.equal(appVersion, '6.0.0', 'Persisted application code must match the image version');
+assert.equal(appVersion, '6.0.1', 'Persisted application code must match the image version');
 
 const phpVersion = execMatomo('php', '-r', 'echo PHP_VERSION;');
 const phpVersionId = Number(execMatomo('php', '-r', 'echo PHP_VERSION_ID;'));

@@ -16,7 +16,7 @@ helm install matomo oci://ghcr.io/helmforgedev/helm/matomo
 
 ## Features
 
-- Official Matomo Apache image pinned to `6.0.0-apache`.
+- Official Matomo Apache image pinned to `6.0.1-apache`.
 - Bundled HelmForge MySQL `3.0.0` subchart for simple deployments.
 - External MySQL/MariaDB mode for production.
 - CronJob-based `core:archive` execution.
@@ -25,6 +25,12 @@ helm install matomo oci://ghcr.io/helmforgedev/helm/matomo
 - Ingress and Gateway API HTTPRoute support.
 - NetworkPolicy, ServiceMonitor, dual-stack Service fields.
 - External Secrets integration for database passwords.
+
+## Upgrade to Matomo 6.0.1
+
+Matomo 6.0.1 adds SMTP OAuth 2.0 client credentials, improves notifications
+and fixes Tag Manager and security issues. Upstream reports no major database
+upgrade. Review [the changelog](https://matomo.org/changelog/matomo-6-0-1/).
 
 ## Upgrade to Matomo 6.0.0
 
@@ -149,7 +155,7 @@ port. See `ci/fpm-sidecar-values.yaml` for the maintained nginx example.
 | --- | --- | --- |
 | `replicaCount` | Matomo web replicas | `1` |
 | `image.repository` | Official Matomo image repository | `docker.io/library/matomo` |
-| `image.tag` | Official Matomo image tag | `6.0.0-apache` |
+| `image.tag` | Official Matomo image tag | `6.0.1-apache` |
 | `webServer.mode` | HTTP runtime owner: `apache` or `external` | `apache` |
 | `database.mode` | `auto`, `external`, or `mysql` | `auto` |
 | `database.waitForConnection.securityContext` | Container security context for the `wait-for-db` init container | Non-root drop ALL |
