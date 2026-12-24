@@ -53,6 +53,9 @@ The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
 `postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
 Verify a restore into a separate database cluster before resuming the backup schedule.
 
+ClickHouse subchart 2.2.2 updates the bundled server from 26.11.13 to 26.11.20 within the same stable series.
+Retain a verified ClickHouse backup and keep the existing data volume during the rollout.
+
 ## Installation
 
 ```bash
