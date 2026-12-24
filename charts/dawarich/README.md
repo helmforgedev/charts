@@ -69,6 +69,29 @@ If an existing Secret or
 explicit password is omitted, the chart generates and retains an initial
 credential. It does not reset an existing account when the credential changes.
 
+## Redis 8.12 dependency upgrade
+
+Dawarich 1.25.0 adds security updates and background jobs to rebuild French regional
+achievements and remove points without coordinates. Back up PostgreSQL and Redis before
+deploying. Review the upgrade log and follow the upstream recovery instructions if either
+job cannot be enqueued. Verify Sidekiq job processing before resuming normal imports.
+See the [official upstream release notes](https://github.com/Freika/dawarich/releases/tag/1.25.0).
+
+The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
+Back up Redis data before upgrading and preserve the existing volume and
+credentials when authentication is enabled. Verify that the application and
+Redis recover after rollout. If newer data formats were written, restore the
+pre-upgrade backup before returning to the previous Redis image. See the
+[Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
+
+With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply
+new image defaults while preserving overrides. For earlier versions, export
+existing overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them using
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Create the export as a new file in a private directory (on POSIX, set
+`umask 077` before exporting), since overrides may contain credentials.
+Remove the file when no longer needed, including after an interrupted upgrade.
+
 ## Upgrade to 1.24.0
 
 Dawarich 1.24.0 runs background jobs to re-evaluate imported points that
@@ -285,6 +308,6 @@ manifests; it does not replace image vulnerability management or application rev
 
 ## Sources
 
-- [Dawarich 1.24.0](https://github.com/Freika/dawarich/tree/1.24.0)
+- [Dawarich 1.25.0](https://github.com/Freika/dawarich/tree/1.25.0)
 - [Official PostGIS image](https://github.com/postgis/docker-postgis)
 - [Official unprivileged NGINX image](https://github.com/nginx/docker-nginx-unprivileged)
