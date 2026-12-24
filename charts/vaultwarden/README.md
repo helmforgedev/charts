@@ -236,7 +236,7 @@ Official reference:
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `image.repository` | Vaultwarden image repository | `docker.io/vaultwarden/server` |
-| `image.tag` | Vaultwarden image tag | `1.37.5` |
+| `image.tag` | Vaultwarden image tag | `1.38.0` |
 | `domain` | Public Vaultwarden domain | `""` |
 | `database.mode` | `auto`, `sqlite`, `external`, `postgresql`, or `mysql` | `auto` |
 | `database.external.vendor` | External database vendor | `postgres` |
@@ -245,8 +245,8 @@ Official reference:
 | `database.external.username` | External database username | `vaultwarden` |
 | `database.external.existingSecret` | Existing secret containing a complete `DATABASE_URL` | `""` |
 | `database.external.existingSecretUrlKey` | Secret key containing the `DATABASE_URL` value | `database-url` |
-| `postgresql.enabled` | Enable the local PostgreSQL subchart (`helmforge/postgresql` `2.1.1`) | `false` |
-| `mysql.enabled` | Enable the local MySQL subchart (`helmforge/mysql` `2.1.1`) | `false` |
+| `postgresql.enabled` | Enable the local PostgreSQL subchart (`helmforge/postgresql` `3.0.0`) | `false` |
+| `mysql.enabled` | Enable the local MySQL subchart (`helmforge/mysql` `3.0.0`) | `false` |
 | `vaultwarden.signupsAllowed` | Allow new user signups | `false` |
 | `vaultwarden.signupsVerify` | Require email verification for new signups | `false` |
 | `vaultwarden.signupsVerifyResendTime` | Seconds before another verification email can be sent | `3600` |
@@ -360,6 +360,37 @@ See `examples/`:
 
 > Local default-manifest scan, 2026-09-15 (Kubescape 4.0.14). Production deployments should configure resource limits and NetworkPolicy and use an existing Secret for sensitive settings.
 
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Vaultwarden 1.38.0 requires clients 2026.10.1 or newer for new accounts and V2-encrypted accounts. Upgrade the server for clients 2026.12.0
+or newer. The account recovery setting `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` now defaults to true. Existing Managers are converted to
+the Custom role when permissions change. Review [upstream upgrade notes](https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 to keep the existing PostgreSQL 18 data directory
+compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
+fresh claim. Set `backup.images.postgresql.tag: "19.0-trixie"` for Vaultwarden application backups when cutting over to PostgreSQL 19.
+If you also enable the PostgreSQL subchart's separate cluster-wide backup, match its client to the engine using
+`postgresql.backup.images.postgresql.tag`. Verify an archive from each enabled backup restores successfully before resuming its schedule.
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart used MySQL 26.7.0. Back up before upgrading and allow the system table upgrade
+to complete. The bundled backup clients match these default server versions; select the corresponding client tag for a custom or
+external server. Application database dumps omit server-wide MySQL GTID history with
+`--set-gtid-purged=OFF` to keep backup credentials scoped to the application database. See [Backup Automation](docs/backup-automation.md).
+
+Before the MySQL engine upgrade, quiesce Vaultwarden writers and retain a logical dump from the 26.7.0 server, the previous chart and
+application image, private release values and the `/data` backup. Recovery to 26.7.0 requires a separate old-version database instance
+with a new persistent claim and a tested import of that dump. Retain the upgraded 26.10.0 claim and reconcile any newer writes,
+including attachment metadata and corresponding `/data` files, before redirecting traffic. A Helm rollback does not convert the upgraded
+database files to an older engine.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
+
 <!-- @AI-METADATA
 type: chart-readme
 title: Vaultwarden Helm Chart
@@ -380,3 +411,6 @@ path: charts/vaultwarden/README.md
 version: 1.0
 date: 2026-03-20
 -->
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.

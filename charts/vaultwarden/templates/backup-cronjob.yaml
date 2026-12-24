@@ -21,6 +21,7 @@ spec:
           labels:
             {{- include "vaultwarden.selectorLabels" . | nindent 12 }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           serviceAccountName: {{ include "vaultwarden.backupServiceAccountName" . }}
           automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken }}
           restartPolicy: Never
@@ -154,6 +155,8 @@ spec:
                     - ALL
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -183,16 +186,20 @@ spec:
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: scripts
                   mountPath: /scripts
                 - name: backup-workdir
                   mountPath: /backup/out
                 {{- if .Values.backup.s3.caSecret }}
                 - name: s3-ca
-                  mountPath: /root/.mc/certs/CAs
+                  mountPath: /mc-config/certs/CAs
                   readOnly: true
                 {{- end }}
           volumes:
+            - name: mc-config
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: {{ include "vaultwarden.fullname" . }}-backup-scripts

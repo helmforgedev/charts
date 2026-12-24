@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: PostgreSQL subchart backup
+templates:
+  - charts/postgresql/templates/backup-cronjob.yaml
+tests:
+  - it: should match the bundled PostgreSQL major for subchart backup restores
+    set:
+      database.mode: postgresql
+      postgresql.enabled: true
+      postgresql.auth.password: test-password
+      postgresql.backup.enabled: true
+      postgresql.backup.s3.endpoint: https://minio.example.com
+      postgresql.backup.s3.bucket: test-backups
+      postgresql.backup.s3.accessKey: test-access
+      postgresql.backup.s3.secretKey: test-secret
+    asserts:
+      - isKind:
+          of: CronJob
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].image
+          value: docker.io/library/postgres:18.7-trixie

@@ -8,6 +8,9 @@ nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
 commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 clusterDomain: cluster.local
 
 # =============================================================================
@@ -18,7 +21,7 @@ image:
   # -- Vaultwarden image repository
   repository: docker.io/vaultwarden/server
   # -- Vaultwarden image tag
-  tag: "1.37.5"
+  tag: "1.38.0"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -389,14 +392,14 @@ backup:
       pullPolicy: IfNotPresent
     postgresql:
       repository: docker.io/library/postgres
-      tag: "18.3-trixie"
+      tag: "18.7-trixie"
       pullPolicy: IfNotPresent
     mysql:
       repository: docker.io/library/mysql
-      tag: "8.4"
+      tag: "26.10.0"
       pullPolicy: IfNotPresent
   serviceAccount:
-    # -- Create a dedicated ServiceAccount for workload identity backups
+    # -- Create a dedicated ServiceAccount for backups
     create: true
     # -- Existing dedicated ServiceAccount name when create is false
     name: ""
@@ -454,7 +457,7 @@ backup:
     # -- Extra arguments passed to pg_dump
     postgresDumpArgs: "--clean --if-exists"
     # -- Extra arguments passed to mysqldump
-    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces"
+    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF"
 
 # =============================================================================
 # Extra
@@ -469,6 +472,14 @@ extraVolumeMounts: []
 # =============================================================================
 
 postgresql:
+  # -- Retain the PostgreSQL 18 data directory compatibility across upgrades.
+  image:
+    tag: "18.7-trixie"
+  backup:
+    images:
+      postgresql:
+        # -- Match the bundled server for restores from the optional PostgreSQL subchart backup.
+        tag: "18.7-trixie"
   # -- Enable the local PostgreSQL chart as the Vaultwarden database
   enabled: false
   architecture: standalone

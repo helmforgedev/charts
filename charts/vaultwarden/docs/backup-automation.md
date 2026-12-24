@@ -43,7 +43,7 @@ backup:
     caKey: ca.crt
 ```
 
-The chart mounts that key as `/root/.mc/certs/CAs/ca.crt`, the trust directory used by the MinIO Client (`mc`).
+The chart mounts that key as `/mc-config/certs/CAs/ca.crt`, the trust directory used by the MinIO Client (`mc`).
 The Secret must contain the CA certificate that signed the S3 endpoint certificate, not merely the endpoint leaf certificate.
 
 As an emergency compatibility option, `backup.s3.insecureSkipVerify=true` passes `--insecure` to every `mc` operation.
@@ -62,13 +62,59 @@ SQLite-aware backup or volume-snapshot workflow, then protect the complete `/dat
 
 ### PostgreSQL modes
 
-The CronJob runs `pg_dump`, compresses the dump, and uploads it.
+The CronJob runs `pg_dump` to a temporary SQL file before compression and upload.
+A failed dump or compression prevents the upload container from starting. The
+backup workspace must have enough free space for the uncompressed and compressed
+files during compression.
+
+The default `backup.images.postgresql.tag` matches the chart's bundled PostgreSQL
+18.7 server. For a deliberate PostgreSQL 19 cutover, set it to `19.0-trixie` and
+verify that the archive restores on PostgreSQL 19. For external or custom servers,
+select a backup client matching the database major version. Check any explicit
+`backup.database.*` connection overrides still target the intended database.
+See the [pg_dump documentation](https://www.postgresql.org/docs/current/app-pgdump.html).
 
 ### MySQL modes
 
-The CronJob runs `mysqldump`, compresses the dump, and uploads it.
+The CronJob runs `mysqldump` to a temporary SQL file before compression and upload.
+A failed dump or compression prevents upload. The default backup client is pinned
+to MySQL 26.10.0 to match the bundled MySQL server. Select `backup.images.mysql.tag`
+for a custom or external server and test restoration against that database version.
 
 For MySQL external databases configured only through an opaque `DATABASE_URL` secret, you may need `backup.database.*` overrides so the chart can build a deterministic dump command.
+
+Before any chart upgrade or rollback that changes the backup script, client or
+uploader image, credentials, or workload identity, suspend the existing backup
+CronJob and wait for all pending or running backup Jobs, including manual Jobs
+and retries, to reach terminal states. Keep their credentials and identity
+bindings available until the Jobs finish. Apply the target chart revision with
+`backup.suspend: true`. A Helm rollback can restore an unsuspended schedule;
+use `helm upgrade` with the target chart version and retained values, or set
+`backup.enabled: false` if that version lacks suspension. Verify a manually
+controlled backup and isolated restore before resuming the schedule.
+
+Earlier chart revisions could omit the backup ServiceAccount in Secret
+credential mode. A Job blocked by a missing ServiceAccount can stay pending
+indefinitely without creating a Pod. After suspending the release's CronJob,
+inspect the affected Job and its Pods in the release namespace.
+
+```bash
+kubectl describe job BACKUP_JOB -n NAMESPACE
+kubectl get pods -n NAMESPACE -l batch.kubernetes.io/job-name=BACKUP_JOB
+```
+
+Confirm the Job belongs to the release, `FailedCreate` events name the missing
+ServiceAccount, its status records no active, succeeded, or failed Pods, and
+no associated Pod exists. Cancel only a Job that never started a Pod before
+upgrading. This prevents the upgrade from creating the missing ServiceAccount
+and starting that old Job with new scripts or credentials.
+
+```bash
+kubectl delete job BACKUP_JOB -n NAMESPACE
+```
+
+Wait for Jobs that started Pods to reach a terminal state. If in doubt, inspect
+the Job and Pod history before canceling it.
 
 ## Example
 
