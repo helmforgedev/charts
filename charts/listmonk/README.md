@@ -240,3 +240,10 @@ Before switching credential modes, suspend the backup schedule and wait for
 active Jobs to finish. Verify a backup and restore with the new mode before
 resuming the schedule, and retain the former credentials securely until the
 cutover succeeds.
+
+## Optional PostgreSQL cluster backup
+
+The optional subchart backup uses PostgreSQL 18.7 by default. When you
+override the database engine major, set
+`postgresql.backup.images.postgresql.tag` to a matching client and verify
+a fresh archive on a separate restore instance before resuming the schedule.
