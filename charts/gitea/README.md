@@ -302,6 +302,11 @@ The backup CronJob is database-aware:
 
 All backups are uploaded to S3-compatible storage using the MinIO client.
 
+Before an upgrade or rollback that changes backup scripts, images, credentials, or workload identity, suspend the release's
+backup CronJob and drain pending, running, retrying, and manually created backup Jobs. Keep their credentials until they finish.
+Follow the [backup revision procedure](docs/operations-and-backup.md#upgrade-and-rollback-backup-jobs) and verify a manual
+backup and isolated restore before resuming the schedule.
+
 ## Pod Security Restricted
 
 The default install avoids root init containers so it can run in namespaces that enforce the Kubernetes `restricted`
