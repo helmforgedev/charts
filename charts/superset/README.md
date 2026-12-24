@@ -329,9 +329,9 @@ Restrict node metadata and allow the provider's required DNS, HTTPS and credenti
 IPv4 and IPv6 addresses. See [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
 and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).
 
-Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
-all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
-available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
+Before any chart upgrade or rollback that changes the backup script, client or uploader image, credentials, or workload identity,
+suspend the existing backup CronJob and wait for all previously created backup Jobs, including manual Jobs and retries, to finish. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the target chart revision with `backup.suspend: true`, verify a manual backup and its restore, then
 resume scheduled backups. Drain outstanding Jobs before rollback and keep the target revision's schedule suspended. A Helm rollback may
 restore `backup.suspend: false`; use `helm upgrade` with the previous chart version, retained values and `backup.suspend: true`, or
 keep `backup.enabled: false` when the target version lacks suspension. Verify a manual backup and restore before enabling the schedule.
