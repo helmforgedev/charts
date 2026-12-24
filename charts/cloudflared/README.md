@@ -188,6 +188,12 @@ topologySpreadConstraints:
 
 ## Upgrade Notes
 
+Cloudflared 2026.12.1 changes QUIC dependencies and tunnel bootstrap behavior. Version
+2026.12.2 adds opt-in ML-DSA-44 certificate authentication with post-quantum mode and
+requires TLS 1.3 for edge connections. Verify tunnel reachability and use the upstream
+beta requirements before enabling post-quantum mode.
+See the [upstream release notes](https://github.com/cloudflare/cloudflared/compare/2026.12.0...2026.12.2).
+
 Cloudflared 2026.12.0 refreshes tunnel bootstrap metadata before
 reconnecting after account region changes over QUIC. It also adds tunnel
 rate-limit handling and bootstrap metrics. The existing quick-tunnel and
