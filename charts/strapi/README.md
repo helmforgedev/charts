@@ -18,9 +18,9 @@ This chart is designed for a prebuilt Strapi project image. It does not build ap
 
 ## HelmForge Base Image
 
-This chart uses the official **HelmForge Strapi base image** (`docker.io/helmforge/strapi-base:5.61.0`) which provides:
+This chart uses the official **HelmForge Strapi base image** (`docker.io/helmforge/strapi-base:5.67.0`) which provides:
 
-- **Strapi 5.61.0** with all official plugins pre-installed
+- **Strapi 5.67.0** with all official plugins pre-installed
 - **Multi-database support** — SQLite, PostgreSQL, MySQL ready to use
 - **Health check endpoint** — HTTP health checks on `/_health` for proper Kubernetes integration
 - **Security hardened** — Non-root user (UID 1000), minimal attack surface
@@ -107,7 +107,7 @@ database:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `helmforge/strapi-base` | Container image for the Strapi project |
-| `image.tag` | `5.61.0` | HelmForge Strapi base image version |
+| `image.tag` | `5.67.0` | HelmForge Strapi base image version |
 | `strapi.url` | `""` | Public URL (auto-detected from ingress if empty) |
 | `strapi.port` | `1337` | Container port |
 | `strapi.telemetryDisabled` | `true` | Disable telemetry |
@@ -141,14 +141,14 @@ database:
 
 ## Notes
 
-- The default image is `helmforge/strapi-base:5.61.0`, HelmForge's production-ready Strapi image. Override it if your deployment uses a custom Strapi build.
+- The default image is `helmforge/strapi-base:5.67.0`, HelmForge's production-ready Strapi image. Override it if your deployment uses a custom Strapi build.
 - SQLite is supported for simple deployments, but server-based databases are recommended for production workloads.
 - Horizontal scaling is intentionally out of scope for this v1 chart because default local uploads persistence is single-writer oriented.
 - For ingress, set `ingress.ingressClassName` to the class used in your cluster, such as `traefik`, `nginx`, or another supported controller.
 
 ## Upgrade Notes
 
-Strapi `5.61.0` requires Node.js 22.19 or later; the HelmForge base image uses
+Strapi `5.67.0` requires Node.js 22.19 or later; the HelmForge base image uses
 Node.js 22.23.4. The upgrade also includes Knex 3.3.0. Custom application code
 that calls `delete()` with `limit` or `having`, or `truncate()` with `where`,
 `having`, or `limit`, must follow the updated database-driver behavior.
@@ -208,3 +208,55 @@ path: charts/strapi/README.md
 version: 1.0
 date: 2026-06-11
 -->
+
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
+
+The HelmForge Strapi base image 5.67.0 includes upstream Strapi 5.62 through 5.67 changes. Validate custom content APIs against stricter input
+handling, relation updates, and upload provider behavior before production. See [Strapi releases](https://github.com/strapi/strapi/releases) and
+[HelmForge base image releases](https://github.com/helmforgedev/strapi-base/releases).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7 (formerly 18.6) for its existing data directory. Keep
+previous custom engine image overrides. For a deliberate PostgreSQL 19 migration, back up the database and restore the logical dump to a new
+PostgreSQL 19 data volume following the [migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
+directly to PostgreSQL 19.
+
+The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
+finish its system-table upgrade before starting application traffic.
+Keep the pre-upgrade logical dump, previous application version and engine image. If recovery requires MySQL 26.7.0,
+restore the dump on a separately provisioned old-version server and claim, retain the upgraded claim, and reconcile
+post-upgrade writes before cutover. See the [MySQL recovery procedure](docs/backup.md#mysql-version-recovery).
+
+For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
+ServiceAccount via `backup.serviceAccount`. The Kubernetes API token is disabled by default; AWS IRSA and EKS Pod Identity use their own
+projected tokens. Ambient identity covers the backup Pod, including dump and archive containers. Scope the role to the required bucket prefix and use
+trusted backup images. Existing static S3 credentials remain supported. See [workload identity guidance](docs/backup.md#workload-identity).
+
+Before any chart upgrade or rollback that changes the backup script, client or uploader image, credentials, or workload identity,
+suspend the existing backup CronJob and wait for all previously created backup Jobs, including manual Jobs and retries, to finish. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the target chart revision with `backup.suspend: true`, verify a manual backup and its restore, then
+resume scheduled backups. Drain outstanding Jobs and keep the target revision's schedule suspended during rollback. This prevents retries from using a changed backup script
+or losing their authentication resources.
+
+See the [backup and restore guide](docs/backup.md) for the cutover steps.
+
+Use `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
+Use `podAnnotations` for Pod template metadata.
+
+Set `enableServiceLinks: true` only for custom workloads that rely on Kubernetes Service environment variables. The chart uses DNS-based discovery by default.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.

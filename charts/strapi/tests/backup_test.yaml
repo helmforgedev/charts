@@ -34,3 +34,109 @@ tests:
     asserts:
       - isKind:
           of: CronJob
+ 
+  - it: should use the bundled PostgreSQL password key for backups
+    template: templates/backup-cronjob.yaml
+    set:
+      persistence.enabled: false
+      database.mode: postgresql
+      postgresql.enabled: true
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: test-postgresql-auth
+                key: user-password
+
+  - it: should use the bundled MySQL password key for backups
+    template: templates/backup-cronjob.yaml
+    set:
+      persistence.enabled: false
+      database.mode: mysql
+      postgresql.enabled: false
+      mysql.enabled: true
+      backup.enabled: true
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: test-mysql-auth
+                key: mysql-user-password
+
+  - it: should retain an explicit backup password key override
+    template: templates/backup-cronjob.yaml
+    set:
+      persistence.enabled: false
+      database.mode: postgresql
+      postgresql.enabled: true
+      backup.enabled: true
+      backup.database.existingSecret: dedicated-backup
+      backup.database.existingSecretPasswordKey: backup-password
+      backup.s3.endpoint: https://minio.example.com
+      backup.s3.bucket: backups
+      backup.s3.accessKey: access
+      backup.s3.secretKey: secret
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: dedicated-backup
+                key: backup-password
+
+  - it: should configure workload identity without static S3 credentials
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: test-strapi-backup
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: AWS_REGION
+            value: us-east-1
+      - notContains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: S3_ACCESS_KEY
+          any: true
+
+  - it: should honor an explicit backup API token opt-in
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+      backup.serviceAccount.automountServiceAccountToken: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: true

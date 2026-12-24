@@ -20,6 +20,12 @@ fullnameOverride: ""
 # -- Labels added to every resource created by this chart
 commonLabels: {}
 
+# -- Common annotations on chart-owned resource metadata. Use podAnnotations for Pod templates.
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # -- Number of replicas for the Strapi deployment
 # IMPORTANT: Multi-replica (>1) requires S3 or Cloudinary upload provider.
 # Local filesystem uploads only work with replicaCount: 1
@@ -29,7 +35,7 @@ replicaCount: 1
 # Image
 # =============================================================================
 # HelmForge provides a production-ready Strapi base image (helmforge/strapi-base)
-# that includes Strapi 5.61.0 with all official plugins, multi-database support,
+# that includes Strapi 5.67.0 with all official plugins, multi-database support,
 # security hardening, and health check endpoints. This image is multi-arch
 # (amd64/arm64), regularly updated, and optimized for Kubernetes deployments.
 #
@@ -41,7 +47,7 @@ image:
   # -- Container image repository for your Strapi project
   repository: docker.io/helmforge/strapi-base
   # -- Container image tag
-  tag: "5.61.0"
+  tag: "5.67.0"
   # -- Image pull policy
   pullPolicy: IfNotPresent
 
@@ -432,6 +438,9 @@ database:
 # =============================================================================
 
 postgresql:
+  # Keep the existing PostgreSQL 18 data directory compatible across upgrades.
+  image:
+    tag: "18.7-trixie"
   # -- Deploy PostgreSQL as a subchart
   enabled: true
 
@@ -649,6 +658,13 @@ serviceAccount:
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    # -- Mount the Kubernetes API token only when the configured identity provider explicitly requires it.
+    automountServiceAccountToken: false
   # -- Enable scheduled backups to S3-compatible storage
   enabled: false
 
@@ -677,9 +693,9 @@ backup:
     # -- Image used for local file backup jobs (must have tar)
     utility: docker.io/library/alpine:3.22
     # -- Image used for PostgreSQL backup (must have pg_dump)
-    postgresql: docker.io/library/postgres:18.3-alpine
+    postgresql: docker.io/library/postgres:18.7-trixie
     # -- Image used for MySQL backup (must have mysqldump)
-    mysql: docker.io/library/mysql:8.4
+    mysql: docker.io/library/mysql:26.10.0
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
 
@@ -687,6 +703,10 @@ backup:
   resources: {}
 
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
 
@@ -731,7 +751,7 @@ backup:
     # -- Extra arguments for pg_dump
     postgresDumpArgs: ""
     # -- Extra arguments for mysqldump
-    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces"
+    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF"
 
 # =============================================================================
 # Scheduling

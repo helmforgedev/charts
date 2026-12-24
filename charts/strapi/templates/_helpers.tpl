@@ -264,7 +264,13 @@ database-password
   {{- if not .Values.backup.s3.bucket -}}
     {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
+  {{- if and .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.s3.region) -}}
+    {{- fail "backup.s3.region is required when backup.s3.credentialsFromPodIdentity is true" -}}
+  {{- end -}}
+  {{- if and .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+    {{- fail "backup.serviceAccount.name is required when workload identity is enabled and backup.serviceAccount.create is false" -}}
+  {{- end -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
     {{- fail "backup requires either backup.s3.existingSecret or both backup.s3.accessKey and backup.s3.secretKey" -}}
   {{- end -}}
   {{- if and (eq (include "strapi.databaseMode" .) "sqlite") (not .Values.persistence.enabled) -}}
@@ -318,7 +324,7 @@ true
 {{- if .Values.backup.database.existingSecret -}}
 {{- .Values.backup.database.existingSecretPasswordKey -}}
 {{- else -}}
-database-password
+{{- include "strapi.databaseSecretKey" . -}}
 {{- end -}}
 {{- end -}}
 
@@ -369,4 +375,32 @@ database-password
 {{- fail "Multi-replica with Cloudinary upload provider requires strapi.upload.cloudinary.enabled=true" -}}
 {{- end -}}
 {{- $count -}}
+{{- end -}}
+
+{{- define "strapi.renderAnnotations" -}}
+{{- $annotations := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- with .specific -}}
+  {{- $annotations = mergeOverwrite $annotations . -}}
+{{- end -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end -}}
+{{- end -}}
+
+
+{{- define "strapi.backupServiceAccountName" -}}
+{{- default (printf "%s-backup" (include "strapi.fullname" .)) .Values.backup.serviceAccount.name -}}
+{{- end -}}
+
+{{- define "strapi.applicationCredentialPayload" -}}
+{{- $payload := dict -}}
+{{- $backup := printf "%s-backup" (include "strapi.fullname" .) -}}
+{{- range (splitList "\n---" (include (print $.Template.BasePath "/secret.yaml") .)) -}}
+  {{- $secret := . | fromYaml -}}
+  {{- if and (eq ($secret.kind | default "") "Secret") (ne $secret.metadata.name $backup) -}}
+    {{- $_ := set $payload $secret.metadata.name ($secret.data | default dict) -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $payload -}}
 {{- end -}}

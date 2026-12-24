@@ -22,7 +22,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "docker.io/helmforge/strapi-base:5.61.0"
+          value: "docker.io/helmforge/strapi-base:5.67.0"
 
   - it: should set container port to 1337
     template: templates/deployment.yaml
@@ -184,3 +184,21 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.capabilities.drop
           value: [ALL]
+
+  - it: disables Service environment links when the value is absent in reused release values
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: honors explicit Service environment link opt-in
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
