@@ -42,20 +42,32 @@ existing data directory compatibility. Preserve custom engine image overrides. T
 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
 logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
 to upgrade. MySQL subchart 3.0.0 upgrades MySQL from 26.7.0 to 26.10.0. Allow its system-table upgrade to complete before
-application startup. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
+application startup. Before the MySQL engine upgrade, quiesce application writes and save a logical dump with the old client.
+To recover the previous engine, restore this dump into a separate MySQL 26.7.0 server and new claim. Preserve the upgraded claim,
+verify the old application with its retained encryption and session secrets, and reconcile newer writes before switching traffic.
+Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
 `commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
 Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
 affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
-ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
+ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is
+disabled by default via `backup.serviceAccount.automountServiceAccountToken: false`. IRSA uses the `eks.amazonaws.com/role-arn` annotation on the dedicated
+ServiceAccount and EKS Pod Identity uses a namespace/ServiceAccount association, both with a separate projected AWS token.
+Enable the API token explicitly only when the configured provider requires it. Ambient AWS credentials are available at Pod
+scope, including dump and archive containers; use trusted pinned backup images and a role scoped to the exact bucket prefix.
+Restrict node metadata and allow the provider's required DNS, HTTPS and credential endpoint egress, including appropriate
+IPv4 and IPv6 addresses. See [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).
 
 Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
 all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
 available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
-resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
-or losing their authentication resources.
+resume scheduled backups. Drain outstanding Jobs before rollback and keep the target revision's schedule suspended. A Helm rollback may
+restore `backup.suspend: false`; use `helm upgrade` with the previous chart version, retained values and `backup.suspend: true`, or
+keep `backup.enabled: false` when the target version lacks suspension. Verify a manual backup and restore before enabling the schedule.
+This prevents retries from using a changed backup script or losing their authentication resources.
 
 MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
 Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
