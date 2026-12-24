@@ -10,6 +10,34 @@ templates:
   - job-install.yaml
   - pvc.yaml
 tests:
+  - it: uses the bundled MariaDB Service and Secret settings
+    template: deployment-web.yaml
+    release:
+      name: pimcore-mariadb-lts
+    set:
+      mariadb.fullnameOverride: project-db
+      mariadb.service.port: 3307
+      mariadb.auth.existingSecret: project-db-credentials
+      mariadb.auth.existingSecretUserPasswordKey: app-password
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: DB_HOST
+            value: project-db
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: DB_PORT
+            value: "3307"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: project-db-credentials
+                key: app-password
   - it: runs the exact official hardened runtime with nginx
     template: deployment-web.yaml
     asserts:
@@ -183,7 +211,7 @@ tests:
             value: "false"
       - matchRegex:
           path: spec.template.spec.containers[0].args[0]
-          pattern: "serverVersion=mariadb-12.3.2"
+          pattern: "serverVersion=mariadb-13.0.2"
   - it: mounts assets without a project volume for immutable project images
     template: deployment-worker.yaml
     set:

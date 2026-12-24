@@ -213,7 +213,7 @@ database:
 The chart constructs `DATABASE_URL` at process start so passwords remain
 Secret-backed and do not appear in rendered manifests. Set
 `database.serverVersion` to the exact Doctrine-compatible external engine
-version; the default matches the bundled MariaDB 12.3.2 dependency.
+version; the default retains the existing MariaDB 13.0.2 engine.
 
 ## RabbitMQ and workers
 
@@ -452,3 +452,33 @@ deployment.
 - [Networking](docs/networking.md)
 - [Secrets](docs/secrets.md)
 - [Research and differentiation](docs/research.md)
+
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+The existing bundled MariaDB 13.0.2 image is retained explicitly when updating the MariaDB subchart to 3.0.1. Pimcore upstream
+supports MariaDB LTS series only (10.11, 11.4, 11.8, 12.3); rolling MariaDB 13.x versions are outside upstream support. The pin
+preserves existing data while you plan a migration. For a new environment, set `mariadb.image.tag: "12.3.4"` and
+`database.serverVersion: mariadb-12.3.4`. For existing MariaDB 13.x data, create a logical backup, verify restoration and
+application consistency against a separate fresh LTS database, then migrate traffic. Do not attach a MariaDB 13.x data directory
+to MariaDB 12.x. See [Pimcore requirements](https://docs.pimcore.com/platform/Getting_Started/Installation/System_Requirements).
+Redis advances from 8.10.2 to 8.12.2.
+
+RabbitMQ subchart 1.9.1 updates the bundled broker from 4.4.1 to 4.4.2 within the same maintenance series.
+Keep the existing RabbitMQ claim and verify durable queues after the rollout.
+
+If you enable the optional MariaDB subchart backup, keep `mariadb.backup.images.mariadb.tag` aligned with `mariadb.image.tag`.
+For the LTS profile, use `12.3.4` for both images. Verify a fresh archive in an isolated database before resuming scheduled backups.
+
+The bundled database endpoint and credentials use the MariaDB subchart values. Choose different names for the Pimcore and
+MariaDB Services. For new releases with a name collision, set `mariadb.fullnameOverride` to a unique name. Preserve existing
+MariaDB resource names and claims when upgrading a working release.

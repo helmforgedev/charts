@@ -3,6 +3,12 @@ suite: pimcore validation
 templates:
   - validate.yaml
 tests:
+  - it: rejects colliding Pimcore and MariaDB Service names
+    release:
+      name: pimcore-mariadb-lts
+    asserts:
+      - failedTemplate:
+          errorMessage: the Pimcore and MariaDB Services must have different names; set mariadb.fullnameOverride to a unique name
   - it: rejects ingress without hosts
     set:
       ingress.enabled: true

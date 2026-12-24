@@ -35,12 +35,12 @@ app.kubernetes.io/part-of: helmforge
 {{- define "pimcore.projectClaim" -}}{{- default (include "pimcore.suffixedName" (dict "base" (include "pimcore.fullname" .) "suffix" "-project")) .Values.project.persistence.existingClaim -}}{{- end -}}
 {{- define "pimcore.assetsClaim" -}}{{- default (include "pimcore.suffixedName" (dict "base" (include "pimcore.fullname" .) "suffix" "-assets")) .Values.assets.persistence.existingClaim -}}{{- end -}}
 
-{{- define "pimcore.databaseHost" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ printf "%s-mariadb" .Release.Name }}{{- else -}}{{ .Values.database.external.host }}{{- end -}}{{- end -}}
-{{- define "pimcore.databasePort" -}}{{- if eq .Values.database.mode "mariadb" -}}3306{{- else -}}{{ .Values.database.external.port }}{{- end -}}{{- end -}}
+{{- define "pimcore.databaseHost" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ include "mariadb.clientServiceName" .Subcharts.mariadb }}{{- else -}}{{ .Values.database.external.host }}{{- end -}}{{- end -}}
+{{- define "pimcore.databasePort" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ .Subcharts.mariadb.Values.service.port }}{{- else -}}{{ .Values.database.external.port }}{{- end -}}{{- end -}}
 {{- define "pimcore.databaseName" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ .Values.mariadb.auth.database }}{{- else -}}{{ .Values.database.external.name }}{{- end -}}{{- end -}}
 {{- define "pimcore.databaseUser" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ .Values.mariadb.auth.username }}{{- else -}}{{ .Values.database.external.username }}{{- end -}}{{- end -}}
-{{- define "pimcore.databaseSecretName" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ printf "%s-mariadb-auth" .Release.Name }}{{- else if .Values.database.external.existingSecret -}}{{ .Values.database.external.existingSecret }}{{- else -}}{{ include "pimcore.suffixedName" (dict "base" (include "pimcore.fullname" .) "suffix" "-database") }}{{- end -}}{{- end -}}
-{{- define "pimcore.databaseSecretKey" -}}{{- if eq .Values.database.mode "mariadb" -}}mariadb-user-password{{- else if .Values.database.external.existingSecret -}}{{ .Values.database.external.existingSecretPasswordKey }}{{- else -}}password{{- end -}}{{- end -}}
+{{- define "pimcore.databaseSecretName" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ include "mariadb.secretName" .Subcharts.mariadb }}{{- else if .Values.database.external.existingSecret -}}{{ .Values.database.external.existingSecret }}{{- else -}}{{ include "pimcore.suffixedName" (dict "base" (include "pimcore.fullname" .) "suffix" "-database") }}{{- end -}}{{- end -}}
+{{- define "pimcore.databaseSecretKey" -}}{{- if eq .Values.database.mode "mariadb" -}}{{ .Subcharts.mariadb.Values.auth.existingSecretUserPasswordKey }}{{- else if .Values.database.external.existingSecret -}}{{ .Values.database.external.existingSecretPasswordKey }}{{- else -}}password{{- end -}}{{- end -}}
 
 {{- define "pimcore.queueHost" -}}{{- if eq .Values.queue.mode "rabbitmq" -}}{{ printf "%s-rabbitmq" .Release.Name }}{{- else -}}{{ .Values.queue.external.host }}{{- end -}}{{- end -}}
 {{- define "pimcore.queuePort" -}}{{- if eq .Values.queue.mode "rabbitmq" -}}5672{{- else -}}{{ .Values.queue.external.port }}{{- end -}}{{- end -}}
@@ -196,6 +196,9 @@ exec "$@"
 {{- end -}}
 {{- if not (has .Values.database.mode (list "mariadb" "external")) -}}{{ fail "database.mode must be mariadb or external" }}{{- end -}}
 {{- if and (eq .Values.database.mode "mariadb") (not .Values.mariadb.enabled) -}}{{ fail "mariadb.enabled must be true when database.mode=mariadb" }}{{- end -}}
+{{- if and .Values.mariadb.enabled (eq (include "mariadb.clientServiceName" .Subcharts.mariadb) (include "pimcore.fullname" .)) -}}
+{{- fail "the Pimcore and MariaDB Services must have different names; set mariadb.fullnameOverride to a unique name" -}}
+{{- end -}}
 {{- if and (eq .Values.database.mode "external") (or (empty .Values.database.external.host) (and (empty .Values.database.external.existingSecret) (empty .Values.database.external.password))) -}}{{ fail "external database requires host and password or existingSecret" }}{{- end -}}
 {{- if not (has .Values.queue.mode (list "rabbitmq" "external")) -}}{{ fail "queue.mode must be rabbitmq or external" }}{{- end -}}
 {{- if and (eq .Values.queue.mode "rabbitmq") (not .Values.rabbitmq.enabled) -}}{{ fail "rabbitmq.enabled must be true when queue.mode=rabbitmq" }}{{- end -}}

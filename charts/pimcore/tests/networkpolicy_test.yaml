@@ -3,6 +3,20 @@ suite: pimcore network policy
 templates:
   - networkpolicy.yaml
 tests:
+  - it: follows the MariaDB pod selector and listener port for egress
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egress.enabled: true
+      mariadb.nameOverride: project-database
+      mariadb.service.port: 3307
+      mariadb.containerPorts.mariadb: 3308
+    asserts:
+      - equal:
+          path: spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/name"]
+          value: project-database
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 3308
   - it: uses configured HTTP and Mercure listeners
     set:
       networkPolicy.enabled: true
