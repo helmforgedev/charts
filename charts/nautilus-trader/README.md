@@ -65,8 +65,8 @@ Use `secrets.existingSecret` or `externalSecrets.items` for venue credentials. N
 | `scheduledBacktest.schedule` | `0 2 * * *` | Backtest cron schedule |
 | `database.mode` | `none` | None, bundled PostgreSQL, or external PostgreSQL |
 | `messageBus.mode` | `none` | None, bundled Redis, or external Redis |
-| `postgresql.enabled` | `false` | Deploy HelmForge PostgreSQL 2.1.1 |
-| `redis.enabled` | `false` | Deploy HelmForge Redis 3.1.0 |
+| `postgresql.enabled` | `false` | Deploy HelmForge PostgreSQL chart 3.0.0 |
+| `redis.enabled` | `false` | Deploy HelmForge Redis chart 4.0.1 |
 | `persistence.catalog.enabled` | `false` | Persist market-data catalogs |
 | `persistence.eventStore.enabled` | `false` | Persist event-store data |
 | `persistence.results.enabled` | `false` | Persist backtest results |
@@ -172,3 +172,30 @@ Security Scan: nautilus-trader
 
 Kubescape reported no critical or high-severity failures. The two medium findings concern unrestricted ingress and
 egress because NetworkPolicy remains opt-in for venue- and service-specific connectivity.
+
+## Dependency upgrade considerations
+
+The bundled PostgreSQL subchart upgrades to 3.0.0 with PostgreSQL 18.7 explicitly pinned. The previous published parent
+used PostgreSQL 18.6; the minor upgrade preserves existing PostgreSQL 18 data directories. Keep custom database image
+overrides. For a separate PostgreSQL 19 migration, follow the [major-version migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
+verified logical backup into a new data directory.
+
+The Redis subchart upgrades to 4.0.1, changing the default engine from 8.10.2 to 8.12.2. Retain the existing
+authentication configuration and data PVCs. Verify client authentication and persisted data after the rollout.
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
+export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification.
+Review retained database image repository and tag overrides before either upgrade
+command. When adopting PostgreSQL 18.7, change any explicit 18.6 tag override to
+`postgresql.image.tag: 18.7-trixie`. Preserve a deliberately compatible override.
+Review any explicit `redis.image.tag` override as well before adopting Redis 8.12.2. Use `commonAnnotations` for resource metadata
+annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
+Enable `enableServiceLinks` only when a workload requires
+legacy Service environment-variable discovery.

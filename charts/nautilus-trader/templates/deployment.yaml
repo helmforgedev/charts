@@ -6,6 +6,7 @@ metadata:
   name: {{ include "nautilus-trader.fullname" . }}
   labels:
     {{- include "nautilus-trader.labels" . | nindent 4 }}
+  {{- include "nautilus-trader.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: 1
   strategy:
@@ -21,12 +22,13 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/credentials: {{ printf "%s|%s|%s|%s|%s" .Values.secrets.existingSecret .Values.database.external.existingSecret .Values.messageBus.external.existingSecret (toJson .Values.externalSecrets.items) .Values.externalSecrets.refreshInterval | sha256sum }}
+        checksum/config: {{ (include (print $.Template.BasePath "/configmap.yaml") . | fromYaml).data | toYaml | sha256sum }}
+        checksum/credentials: {{ printf "%s|%s|%s|%s" .Values.secrets.existingSecret .Values.database.external.existingSecret .Values.messageBus.external.existingSecret (include "nautilus-trader.externalCredentialPayload" .) | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "nautilus-trader.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}

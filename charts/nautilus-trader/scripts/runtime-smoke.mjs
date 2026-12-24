@@ -9,7 +9,7 @@ const run = args => execFileSync('kubectl', ['--context', context, '-n', namespa
 });
 
 const pods = JSON.parse(run(['get', 'pods', '-l', `app.kubernetes.io/instance=${release}`, '-o', 'json'])).items;
-const pod = pods.find(item => item.metadata.labels?.['app.kubernetes.io/component'] !== 'backtest'
+const pod = pods.find(item => item.spec.containers.some(container => container.name === 'nautilus-trader')
   && item.status.conditions?.some(condition => condition.type === 'Ready' && condition.status === 'True'));
 if (pod) {
   const container = pod.spec.containers.find(item => item.name === 'nautilus-trader');
@@ -26,6 +26,9 @@ if (pod) {
   const version = run(['exec', pod.metadata.name, '-c', 'nautilus-trader', '--', 'python', '-c',
     'import nautilus_trader; print(nautilus_trader.__version__)']);
   assert.ok(version.trim(), 'NautilusTrader import must expose a version');
+  const connections = run(['exec', pod.metadata.name, '-c', 'nautilus-trader', '--', 'python', '-c',
+    'import os, socket; [(socket.create_connection((os.environ[name + "_HOST"], int(os.environ[name + "_PORT"])), timeout=10).close()) for name in ("POSTGRES", "REDIS") if os.environ.get(name + "_HOST")]; print("configured database endpoints reachable")']);
+  assert.match(connections, /configured database endpoints reachable/);
 }
 
 const jobs = JSON.parse(run(['get', 'jobs', '-l', `app.kubernetes.io/instance=${release}`, '-o', 'json'])).items;
