@@ -8,6 +8,7 @@ templates:
   - templates/networkpolicy.yaml
   - templates/runtime-configmap.yaml
   - templates/serviceaccount.yaml
+  - templates/service.yaml
 tests:
   - it: renders a retained generated administrator override Secret
     template: templates/auth-secret.yaml
@@ -141,3 +142,52 @@ tests:
           path: spec.template.spec.containers[0].readinessProbe
       - exists:
           path: spec.template.spec.containers[0].livenessProbe
+  - it: merges common and resource-specific annotations with local precedence
+    template: templates/service.yaml
+    set:
+      commonAnnotations:
+        owner: platform
+        shared: common
+        clear: common
+      service.annotations:
+        owner: service
+        clear: ""
+        local: service-only
+    asserts:
+      - equal:
+          path: metadata.annotations.owner
+          value: service
+      - equal:
+          path: metadata.annotations.shared
+          value: common
+      - equal:
+          path: metadata.annotations.clear
+          value: ""
+      - equal:
+          path: metadata.annotations.local
+          value: service-only
+  - it: keeps common resource annotations independent of Service and Pod-specific annotations
+    template: templates/deployment.yaml
+    set:
+      commonAnnotations:
+        owner: platform
+        shared: common
+      service.annotations:
+        owner: service
+        local: service-only
+      podAnnotations:
+        pod-only: enabled
+    asserts:
+      - equal:
+          path: metadata.annotations.owner
+          value: platform
+      - equal:
+          path: metadata.annotations.shared
+          value: common
+      - notExists:
+          path: metadata.annotations.local
+      - notExists:
+          path: spec.template.metadata.annotations.owner
+      - equal:
+          path: spec.template.metadata.annotations["pod-only"]
+          value: enabled

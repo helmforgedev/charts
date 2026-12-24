@@ -5,6 +5,10 @@ nameOverride: ''
 fullnameOverride: ''
 # -- Common Labels.
 commonLabels: {}
+# -- Extra annotations on chart-owned resource metadata. Use podAnnotations for Pods.
+commonAnnotations: {}
+# -- Enable legacy Service environment variables in chart-owned pods.
+enableServiceLinks: false
 # -- One scheduler and writer; multiple replicas are not supported by this chart.
 replicaCount: 1
 # -- Image.
@@ -247,6 +251,9 @@ runtime:
   homeSize: 256Mi
 # -- Postgresql.
 postgresql:
+  image:
+    # -- Preserve PostgreSQL 18 data compatibility when upgrading the Helm dependency.
+    tag: 18.7-trixie
   # -- Keep the bundled database immutable outside explicit runtime/data mounts.
   securityContext:
     readOnlyRootFilesystem: true

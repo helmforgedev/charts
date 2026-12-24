@@ -159,3 +159,33 @@ target cluster. The examples are starting contracts, not portable credentials or
   filesystem and bounded writable mounts before investigating the upstream process.
 - Before an upgrade or restore, follow [database operations and recovery](docs/recovery.md). Helm rollback does not
   reverse native database migrations.
+
+## PostgreSQL dependency upgrade
+
+The bundled PostgreSQL dependency is now chart 3.0.0 with PostgreSQL 18.7
+explicitly pinned through `postgresql.image.tag`. Older releases of this
+parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
+existing PostgreSQL 18 data format. Take and restore-test a backup before
+upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`
+with the reviewed chart and overrides. With earlier Helm versions, export
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
+and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification. Inspect the data PVC and the effective
+PostgreSQL version after the rollout.
+
+PostgreSQL 19 uses a different major-version data directory. Before moving
+an existing PostgreSQL 18 database to 19, validate application support and
+follow the [PostgreSQL major-version migration guide](https://www.postgresql.org/docs/18/upgrading.html)
+using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
+[18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
+describes the bundled database migration process.
+
+Use `commonAnnotations` to apply chart-owned resource metadata annotations.
+Resource-specific
+values take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
+Set `enableServiceLinks: true` only for workloads
+requiring legacy Service environment-variable discovery.
