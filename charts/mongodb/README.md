@@ -290,6 +290,10 @@ See the [`examples/`](examples/) directory:
 
 ## Upgrade Notes
 
+Existing releases that reuse older stored values keep legacy Kubernetes Service
+environment injection disabled when enableServiceLinks is absent. Set
+enableServiceLinks to true only when an integration requires this behavior.
+
 Sharded deployments give mongos routers a startup probe while config server
 replica sets elect their primary. Router liveness and readiness probes use
 ten-second command timeouts to accommodate the MongoDB shell startup time.

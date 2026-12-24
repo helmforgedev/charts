@@ -22,7 +22,7 @@ spec:
         app.kubernetes.io/component: rs-init
       {{- include "mongodb.renderAnnotations" (dict "root" .) | nindent 6 }}
     spec:
-      enableServiceLinks: {{ .Values.enableServiceLinks }}
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       restartPolicy: OnFailure
       automountServiceAccountToken: {{ if hasKey .Values "automountServiceAccountToken" }}{{ .Values.automountServiceAccountToken }}{{ else }}false{{ end }}
       {{- with .Values.imagePullSecrets }}
