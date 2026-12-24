@@ -5,7 +5,7 @@
 Helm chart for deploying [Homarr](https://homarr.dev/) modern application dashboard on Kubernetes using the official
 [`ghcr.io/homarr-labs/homarr`](https://github.com/homarr-labs/homarr/pkgs/container/homarr) container image.
 
-Current application version: `v2.16.0`.
+Current application version: `v2.17.1`.
 
 ## Features
 
@@ -188,7 +188,7 @@ backup:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `ghcr.io/homarr-labs/homarr` | Container image repository |
-| `image.tag` | `"v2.16.0"` | Homarr image tag |
+| `image.tag` | `"v2.17.1"` | Homarr image tag |
 | `replicaCount` | `1` | Number of replicas |
 | `commonAnnotations` | `{}` | Annotations applied to all chart-owned resources |
 | `homarr.logLevel` | `info` | Log level |
@@ -285,6 +285,15 @@ image.
 
 ## Upgrade Notes
 
+For 2.17.1, follow the [2.17.0 migration notice](https://github.com/homarr-labs/homarr/releases/tag/v2.17.0).
+Pause board edits and API writes, back up the database and encryption key,
+upgrade all sharing instances together, and reload old browser tabs. Startup
+adds board.container_opacity, item.instance_id and board_save_receipt. For
+manual schema management apply migrations SQLite 0057-0059 or PostgreSQL
+0025-0027 before startup. Rollback requires restoring the pre-upgrade backup
+with every writer stopped. The [2.17.1 patch](https://github.com/homarr-labs/homarr/releases/tag/v2.17.1)
+fixes widget placement across layouts.
+
 Back up `/appdata` and any PostgreSQL database before upgrading to
 [v2.16.0](https://github.com/homarr-labs/homarr/releases/tag/v2.16.0).
 The Docker-linked app migration introduced in
@@ -319,7 +328,7 @@ overrides to `postgresql.standalone.*`. The chart fails fast when that legacy
 block remains with the subchart enabled so persistence settings are not silently
 ignored.
 
-Homarr v2.16.0 supports SQLite and PostgreSQL. Before upgrading a
+Homarr v2.17.1 supports SQLite and PostgreSQL. Before upgrading a
 release that used the removed `mysql.*` chart values or an external MySQL
 database, follow Homarr's official
 [MySQL-to-SQLite conversion procedure](https://homarr.dev/docs/advanced/mysql-to-sqlite/).
