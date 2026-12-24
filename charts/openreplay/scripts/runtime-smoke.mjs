@@ -25,7 +25,7 @@ for (const deployment of deployments) {
   }
 }
 
-const router = deployments.find(deployment => deployment.metadata.name === `${release}-router`);
+const router = deployments.find(deployment => deployment.metadata.labels?.['app.kubernetes.io/component'] === 'router');
 assert.ok(router, 'the internal router deployment is required');
 const routerContainer = router.spec.template.spec.containers.find(container => container.name === 'router');
 const routerPort = routerContainer?.ports?.find(port => port.name === 'http')?.containerPort;
@@ -38,7 +38,7 @@ const fetch = path => run([
   'exec', routerPod.metadata.name, '-c', 'router', '--', 'wget', '-qO-', `http://127.0.0.1:${routerPort}${path}`,
 ]);
 assert.equal(fetch('/healthz').trim(), '');
-const frontend = deployments.find(deployment => deployment.metadata.name === `${release}-frontend`);
+const frontend = deployments.find(deployment => deployment.metadata.labels?.['app.kubernetes.io/component'] === 'frontend');
 if (frontend) {
   assert.match(fetch('/'), /<!doctype html|<html/i, 'the router must serve the OpenReplay frontend');
 }
