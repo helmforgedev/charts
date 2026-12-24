@@ -382,6 +382,12 @@ to complete. The bundled backup clients match these default server versions; sel
 external server. Application database dumps omit server-wide MySQL GTID history with
 `--set-gtid-purged=OFF` to keep backup credentials scoped to the application database. See [Backup Automation](docs/backup-automation.md).
 
+Before the MySQL engine upgrade, quiesce Vaultwarden writers and retain a logical dump from the 26.7.0 server, the previous chart and
+application image, private release values and the `/data` backup. Recovery to 26.7.0 requires a separate old-version database instance
+with a new persistent claim and a tested import of that dump. Retain the upgraded 26.10.0 claim and reconcile any newer writes,
+including attachment metadata and corresponding `/data` files, before redirecting traffic. A Helm rollback does not convert the upgraded
+database files to an older engine.
+
 Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
 
 <!-- @AI-METADATA
