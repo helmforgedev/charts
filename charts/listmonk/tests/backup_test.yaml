@@ -72,3 +72,30 @@ tests:
           content:
             name: S3_SECRET_KEY
           any: true
+  - it: preserves static backups when retained values lack backup identity settings
+    set:
+      backup.enabled: true
+      backup.serviceAccount: null
+      backup.s3.credentialsFromPodIdentity: null
+      backup.s3.region: null
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: backup-credentials
+    documentSelector:
+      path: kind
+      value: CronJob
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-listmonk-backup
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].image
+          value: docker.io/helmforge/mc:1.0.0
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: S3_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: backup-credentials
+                key: access-key

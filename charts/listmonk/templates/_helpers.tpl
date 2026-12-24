@@ -160,10 +160,11 @@ true
 {{- end -}}
 
 {{- define "listmonk.backupServiceAccountName" -}}
-{{- if and (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+{{- $backupServiceAccount := .Values.backup.serviceAccount | default dict -}}
+{{- if and (not (dig "create" true $backupServiceAccount)) (not $backupServiceAccount.name) -}}
 {{- fail "backup.serviceAccount.name is required when create is false" -}}
 {{- end -}}
-{{- default (printf "%s-backup" (include "listmonk.fullname" . | trunc 56 | trimSuffix "-")) .Values.backup.serviceAccount.name -}}
+{{- default (printf "%s-backup" (include "listmonk.fullname" . | trunc 56 | trimSuffix "-")) $backupServiceAccount.name -}}
 {{- end -}}
 
 {{- define "listmonk.backupSecretName" -}}

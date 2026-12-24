@@ -1,13 +1,15 @@
 {{/* SPDX-License-Identifier: Apache-2.0 */}}
 {{- if include "listmonk.backupEnabled" . }}
-{{- if .Values.backup.serviceAccount.create }}
+{{- $backupServiceAccount := .Values.backup.serviceAccount | default dict }}
+{{- $usePodIdentity := .Values.backup.s3.credentialsFromPodIdentity | default false }}
+{{- if dig "create" true $backupServiceAccount }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ include "listmonk.backupServiceAccountName" . }}
   labels:
     {{- include "listmonk.labels" . | nindent 4 }}
-  {{- include "listmonk.renderAnnotations" (dict "root" . "specific" .Values.backup.serviceAccount.annotations) | nindent 2 }}
+  {{- include "listmonk.renderAnnotations" (dict "root" . "specific" $backupServiceAccount.annotations) | nindent 2 }}
 automountServiceAccountToken: false
 ---
 {{- end }}
@@ -94,7 +96,7 @@ spec:
                   mountPath: /tmp
           containers:
             - name: upload
-              image: {{ ternary .Values.backup.images.identityUploader .Values.backup.images.uploader .Values.backup.s3.credentialsFromPodIdentity | quote }}
+              image: {{ ternary .Values.backup.images.identityUploader .Values.backup.images.uploader $usePodIdentity | quote }}
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "/scripts/upload-backup.sh"]
               env:
@@ -111,12 +113,12 @@ spec:
                 - name: MC_CONFIG_DIR
                   value: /tmp/mc
                 - name: AWS_REGION
-                  value: {{ .Values.backup.s3.region | quote }}
+                  value: {{ .Values.backup.s3.region | default "" | quote }}
                 - name: AWS_DEFAULT_REGION
-                  value: {{ .Values.backup.s3.region | quote }}
+                  value: {{ .Values.backup.s3.region | default "" | quote }}
                 - name: AWS_EC2_METADATA_DISABLED
                   value: 'true'
-                {{- if not .Values.backup.s3.credentialsFromPodIdentity }}
+                {{- if not $usePodIdentity }}
                 - name: S3_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
