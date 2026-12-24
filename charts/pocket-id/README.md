@@ -94,7 +94,7 @@ The main runtime contracts are explicit and independently configurable:
 | `server.port` | `1411` | Native application listener |
 | `service.port` | `1411` | Cluster-facing Service port |
 | `database.type` | `sqlite` | SQLite or PostgreSQL backend |
-| `postgresql.enabled` | `false` | HelmForge PostgreSQL 2.1.1 dependency |
+| `postgresql.enabled` | `false` | HelmForge PostgreSQL chart 3.0.0 dependency |
 | `persistence.size` | `5Gi` | SQLite and uploads workspace capacity |
 | `encryption.existingSecret` | `""` | Externally managed stable encryption identity |
 | `bootstrap.enabled` | `true` | Create the first administrator privately |
@@ -189,6 +189,10 @@ release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > override
 and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 Export into a new private directory with `umask 077` in a POSIX shell because
 the values file can contain credentials. Remove the file after verification.
+Before either upgrade command, inspect retained `postgresql.image.repository`
+and `postgresql.image.tag` overrides. If the release explicitly pins 18.6,
+update the reviewed override to `postgresql.image.tag: 18.7-trixie` to adopt
+the current PostgreSQL 18 update. Retain any deliberately compatible override.
 For a planned database upgrade, stop the Pocket ID Deployment and wait for its
 Pod to terminate before replacing PostgreSQL. The application uses a singleton
 actor lock and may take up to 90 seconds to recover after an unclean stop.
