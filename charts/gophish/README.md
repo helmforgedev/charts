@@ -215,3 +215,22 @@ ct lint --target-branch main --charts charts/gophish
 | MITRE + NSA + SOC2 | **88.38384%** |
 
 Security posture: acceptable.
+
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+MySQL subchart 3.0.0 retains the published MySQL 26.10.0 engine. Existing SQL mode configuration, database credentials and
+persistent data remain compatible. Back up the database before upgrading. Set `enableServiceLinks: true` only for custom
+integrations needing Service environment variables; the default is DNS discovery.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation. MySQL egress policy uses the bundled listener port.
