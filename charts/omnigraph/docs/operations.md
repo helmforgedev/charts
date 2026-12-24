@@ -67,6 +67,6 @@ backup before applying a version that writes newer metadata.
 
 ## Further reading
 
-- [Upstream ownership and backup guidance](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/deployment.md)
-- [Upstream storage failure recovery](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/operations/storage-failures.md)
-- [Upstream upgrade guidance](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/operations/upgrade.md)
+- [Upstream ownership and backup guidance](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md)
+- [Upstream storage failure recovery](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/storage-failures.md)
+- [Upstream upgrade guidance](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/upgrade.md)

@@ -23,7 +23,7 @@ helm repo update helmforge
 helm search repo helmforge/omnigraph
 ```
 
-The upstream image is pinned to `v0.18.0` and its OCI index digest. The official
+The upstream image is pinned to `v0.18.1` and its OCI index digest. The official
 image currently provides `linux/amd64`. The chart defaults to scheduling on
 amd64 nodes. Change both the tag and digest when intentionally selecting a
 different image.
@@ -127,6 +127,11 @@ the graph inventory with an authorized actor for blocked graph details.
 
 ## Backup, recovery, and upgrades
 
+Omnigraph 0.18.1 updates serde_json for two security advisories and changes
+Studio links to use graph addresses. Upgrade every CLI reading an operator file
+before introducing fields only recognized by newer versions. See the
+[upstream release](https://github.com/ModernRelay/omnigraph/releases/tag/v0.18.1).
+
 Back up the complete cluster root while writes are quiesced. Preserve the
 policy bundle, all graph state, and retained history together. Restore to an
 isolated target, use the required original local path when applicable, and
@@ -166,7 +171,7 @@ your client placement. See [design](DESIGN.md) for the availability boundary.
 
 ## Upstream resources
 
-- [Omnigraph release notes](https://github.com/ModernRelay/omnigraph/releases/tag/v0.18.0)
-- [Deployment and writer topology](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/deployment.md)
-- [Cluster configuration and apply](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/clusters/index.md)
-- [Server API and authentication](https://github.com/ModernRelay/omnigraph/blob/v0.18.0/docs/user/operations/server.md)
+- [Omnigraph release notes](https://github.com/ModernRelay/omnigraph/releases/tag/v0.18.1)
+- [Deployment and writer topology](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md)
+- [Cluster configuration and apply](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/clusters/index.md)
+- [Server API and authentication](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/server.md)
