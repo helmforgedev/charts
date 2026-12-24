@@ -22,7 +22,10 @@ spec:
             {{- include "gitea.selectorLabels" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
           serviceAccountName: {{ include "gitea.backupServiceAccountName" . }}
           automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken }}
           {{- with .Values.imagePullSecrets }}
@@ -141,6 +144,8 @@ spec:
                 readOnlyRootFilesystem: true
                 runAsNonRoot: true
               env:
+                - name: MC_CONFIG_DIR
+                  value: /mc-config
                 - name: S3_ENDPOINT
                   value: {{ .Values.backup.s3.endpoint | quote }}
                 - name: S3_BUCKET
@@ -164,11 +169,15 @@ spec:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
               volumeMounts:
+                - name: mc-config
+                  mountPath: /mc-config
                 - name: scripts
                   mountPath: /scripts
                 - name: backup-workdir
                   mountPath: /backup/out
           volumes:
+            - name: mc-config
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: {{ include "gitea.fullname" . }}-backup-scripts

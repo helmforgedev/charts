@@ -26,6 +26,16 @@ tests:
       - equal:
           path: spec.schedule
           value: "0 3 * * *"
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
 
   - it: should use sqlite backup for default database
     template: templates/backup-cronjob.yaml

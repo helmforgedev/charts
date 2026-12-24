@@ -99,6 +99,15 @@ The S3 secret keys default to:
 | `access-key` | S3 access key. |
 | `secret-key` | S3 secret key. |
 
+The backup Pod uses `podSecurityContext`, including the application UID, GID,
+and filesystem group, so the SQLite archive and upload workspace remain
+accessible to the non-root backup containers. Keep the application and Pod
+ownership settings aligned when customizing them.
+
+For a consistent SQLite archive, stop the Gitea writer before triggering the
+backup and restart it after the Job completes. The Job archives the entire PVC,
+including configuration and repositories.
+
 Trigger a manual backup:
 
 ```bash
@@ -114,6 +123,23 @@ kubectl logs -n gitea \
   -l app.kubernetes.io/component=backup \
   --tail=100
 ```
+
+### Upgrade and rollback backup Jobs
+
+Backup Jobs use release-managed scripts and authentication resources. Before changing those scripts, client images,
+credentials, or workload identity, find the backup CronJob for `RELEASE` and suspend it in `NAMESPACE`.
+
+```bash
+kubectl get cronjobs -n NAMESPACE -l app.kubernetes.io/instance=RELEASE
+kubectl patch cronjob BACKUP_CRONJOB -n NAMESPACE --type merge -p '{"spec":{"suspend":true}}'
+kubectl get jobs -n NAMESPACE
+```
+
+Wait for the release's pending, running, retrying, and manually created backup Jobs to reach terminal states.
+Keep their Secrets, ServiceAccounts, and identity bindings until they finish. Apply the target chart version
+and retained Helm values with `backup.suspend: true`, including during rollback. A `helm rollback` can restore
+an unsuspended CronJob. Use `helm upgrade` with the target chart version to keep the schedule suspended.
+Verify a manual backup and isolated restore before setting `backup.suspend: false`.
 
 ## Production Checklist
 

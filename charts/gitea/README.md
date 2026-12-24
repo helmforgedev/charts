@@ -4,8 +4,8 @@
 
 Helm chart for deploying [Gitea](https://gitea.io/) self-hosted Git service on Kubernetes using the official [`gitea/gitea`](https://hub.docker.com/r/gitea/gitea) rootless Docker image.
 
-- **Current application version** `28.4.0`
-- **Default image** `docker.io/gitea/gitea:28.4.0-rootless`
+- **Current application version** `28.5.0`
+- **Default image** `docker.io/gitea/gitea:28.5.0-rootless`
 - **Chart lock policy** source chart does not commit `Chart.lock`; dependencies are resolved during packaging/validation
 - **Rootless storage** optional initContainer can prepare PVC paths for UID/GID 1000 when required
 
@@ -50,6 +50,35 @@ peer rules.
 | MITRE + NSA + SOC2 | **83.54978%** |
 
 > Security posture acceptable.
+
+## Upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
+
+Gitea 28.5.0 fixes 22 security issues, including unauthorized repository access and push-mirror remote code execution. It also repairs pull
+requests, packages and webhooks. Back up the application and database before upgrading. See [the upstream release
+announcement](https://blog.gitea.com/release-of-28.5.0).
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.6 to keep the existing PostgreSQL 18 data directory
+compatible. Preserve any previous image overrides. For a deliberate engine major migration, follow the [PostgreSQL migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) to restore a logical backup onto a
+fresh claim.
+
+MySQL subchart 3.0.0 uses MySQL 26.10.0. The previous chart already used MySQL 26.10.0.
+
+Set `enableServiceLinks: true` only for custom integrations relying on legacy Service environment variables. Default discovery uses DNS.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
 
 ## Installation
 
@@ -164,7 +193,7 @@ The chart sets `GITEA__server__HTTP_PORT=3100`, exposes that container port as
 | Key | Default | Description |
 |-----|---------|-------------|
 | `image.repository` | `gitea/gitea` | Container image repository |
-| `image.tag` | `"28.4.0-rootless"` | Image tag |
+| `image.tag` | `"28.5.0-rootless"` | Image tag |
 | `replicaCount` | `1` | Number of replicas |
 | `strategy.type` | `Recreate` | Deployment strategy for single-writer local state |
 | `podAnnotations` | `{}` | Additional annotations for the Gitea pod |
@@ -232,21 +261,21 @@ state during an upgrade and avoids `ReadWriteOnce` multi-attach failures. Only
 override `strategy.type` after externalizing every shared-state dependency and
 validating the storage access mode.
 
-This update moves the default rootless image to `28.4.0-rootless`. Back up the
+This update moves the default rootless image to `28.5.0-rootless`. Back up the
 database, repositories, LFS objects, packages, attachments, and the retained
 configuration before upgrading; Gitea runs required database migrations during
 the first startup.
 
-Gitea 28.4.0 is a critical security release that patches multiple CVEs:
+Gitea 28.4.0 was a critical security release that patched multiple CVEs:
 CVE-2026-125423 (remote code execution via repository initialization race),
 CVE-2026-123006 (information exposure in search responses),
 CVE-2026-123002 (TOTP brute-force bypass), CVE-2026-123638 (file protection
 control character bypass), CVE-2026-120729 (XSS in issue references), and
-CVE-2026-123065 (release attachment deletion). It also fixes deadlocks in
-language statistics and notification tasks, improves Actions API permission
-checks, and upgrades the Go runtime to 1.27.4. No breaking Helm configuration
-change is required. Review the
+CVE-2026-123065 (release attachment deletion). It also fixed deadlocks in
+language statistics and notification tasks, improved Actions API permission
+checks, and upgraded the Go runtime to 1.27.4. See the historical
 [v28.4.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.4.0)
+for those fixes. Review the current [v28.5.0 release notes](https://github.com/go-gitea/gitea/releases/tag/v28.5.0)
 before production rollout. The rootless UID, ports, work directory, data path,
 and `GITEA_APP_INI` contract remain compatible with this chart.
 
@@ -272,6 +301,11 @@ The backup CronJob is database-aware:
 - **MySQL**: runs `mysqldump` and compresses the output
 
 All backups are uploaded to S3-compatible storage using the MinIO client.
+
+Before an upgrade or rollback that changes backup scripts, images, credentials, or workload identity, suspend the release's
+backup CronJob and drain pending, running, retrying, and manually created backup Jobs. Keep their credentials until they finish.
+Follow the [backup revision procedure](docs/operations-and-backup.md#upgrade-and-rollback-backup-jobs) and verify a manual
+backup and isolated restore before resuming the schedule.
 
 ## Pod Security Restricted
 

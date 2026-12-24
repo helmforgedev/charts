@@ -9,10 +9,13 @@ global: {}
 # -- Annotations applied to every resource rendered by the chart
 commonAnnotations: {}
 
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # -- Gitea image
 image:
   repository: docker.io/gitea/gitea
-  tag: "28.4.0-rootless"
+  tag: "28.5.0-rootless"
   pullPolicy: IfNotPresent
 
 # -- Image pull secrets
@@ -412,9 +415,9 @@ backup:
     # -- Image used for SQLite backup (must have tar)
     sqlite: docker.io/library/alpine:3.22
     # -- Image used for PostgreSQL backup (must have pg_dump)
-    postgresql: docker.io/library/postgres:18.3-alpine
+    postgresql: docker.io/library/postgres:18.6-trixie
     # -- Image used for MySQL backup (must have mysqldump)
-    mysql: docker.io/library/mysql:8.4
+    mysql: docker.io/library/mysql:26.10.0
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
 
@@ -484,7 +487,7 @@ backup:
     # -- Extra arguments for pg_dump
     postgresDumpArgs: ""
     # -- Extra arguments for mysqldump
-    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces"
+    mysqlDumpArgs: "--single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF"
 
 # =============================================================================
 # Scheduling
