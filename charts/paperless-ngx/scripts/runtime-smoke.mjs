@@ -93,14 +93,16 @@ def convert(route, filename, mime, data):
         pdf = response.read()
         assert response.status == 200 and response.headers.get_content_type() == "application/pdf"
         assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
+        return pdf
 
-convert("/forms/chromium/convert/html", "index.html", "text/html", html)
+chromium_pdf = convert("/forms/chromium/convert/html", "index.html", "text/html", html)
 convert("/forms/libreoffice/convert", "fixture.rtf", "application/rtf", rtf)
-request = urllib.request.Request("${tikaUrl}/tika", data=rtf,
-    headers={"Content-Type": "application/rtf", "Accept": "text/plain"}, method="PUT")
+request = urllib.request.Request("${tikaUrl}/tika", data=chromium_pdf,
+    headers={"Content-Type": "application/pdf", "Accept": "text/plain"}, method="PUT")
 with urllib.request.urlopen(request, timeout=30) as response:
-    assert response.status == 200 and b"HelmForge conversion smoke" in response.read()
-print("Chromium HTML, LibreOffice RTF PDF conversion and Tika RTF extraction passed")
+    extracted = response.read()
+    assert response.status == 200 and b"HelmForge conversion smoke" in b" ".join(extracted.split()), repr(extracted)
+print("Chromium HTML, LibreOffice RTF PDF conversion and Tika PDF extraction passed")
 `;
   }
   const smokeManifest = {
@@ -139,7 +141,7 @@ print("Chromium HTML, LibreOffice RTF PDF conversion and Tika RTF extraction pas
   const [webStatus, conversionResult] = webResponse.split(/\r?\n/);
   assert.match(webStatus, /^(?:2|3)\d{2}$/, 'Paperless-ngx success response with allowed Host required');
   if (conversionEnabled) {
-    assert.equal(conversionResult, 'Chromium HTML, LibreOffice RTF PDF conversion and Tika RTF extraction passed');
+    assert.equal(conversionResult, 'Chromium HTML, LibreOffice RTF PDF conversion and Tika PDF extraction passed');
     console.log(conversionResult);
   }
 } finally {
