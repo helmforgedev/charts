@@ -33,6 +33,29 @@ S3-compatible endpoint stores recording objects. Pipeline workers exchange in-fl
 
 See [the architecture guide](docs/architecture.md) for component boundaries, dependency modes, and availability limits.
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+The parent upgrades PostgreSQL and Redis subcharts and retains PostgreSQL 18.7 for existing PostgreSQL 18 data directories. Redis
+advances from 8.10.2 to 8.12.2. For a deliberate PostgreSQL 19 migration, back up and restore onto a fresh claim following the
+[major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
+ClickHouse subchart 2.2.2 updates the bundled server from 26.11.13 to 26.11.20 within the same stable series.
+Retain a verified ClickHouse backup and keep the existing data volume during the rollout.
+
 ## Installation
 
 ```bash
