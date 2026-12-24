@@ -37,9 +37,8 @@ policy. Preserve the shared application claim, database credentials, and Redis P
 Validate the Discourse startup and worker connection after rollout.
 
 The bundled Redis chart moves from 3.2.2 (Redis 8.10.3) to 4.0.1 (Redis 8.12.2).
-Back up Redis data before upgrading and preserve the existing volume and
-credentials when authentication is enabled. Verify that the application and
-Redis recover after rollout. If newer data formats were written, restore the
+Back up Redis data before upgrading and preserve the existing PVC. Verify that
+Discourse and Redis recover after rollout. If newer data formats were written, restore the
 pre-upgrade backup before returning to the previous Redis image. See the
 [Redis upgrade documentation](https://helmforge.dev/docs/charts/redis).
 
