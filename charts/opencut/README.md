@@ -202,3 +202,8 @@ custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore
 following the [major migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set `enableServiceLinks:
 true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
