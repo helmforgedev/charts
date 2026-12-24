@@ -278,7 +278,7 @@ The Prometheus Operator CRD must exist before installing a ServiceMonitor.
 | `provisioning.datasourcesSecret`, `provisioning.alertingSecret` | Mount private provisioning directories from Secrets | `""` |
 | `replicaCount` | Grafana replicas | `1` |
 | `image.repository` | Official image | `docker.io/grafana/grafana` |
-| `image.tag` | Pinned image tag | `13.3.2` |
+| `image.tag` | Pinned image tag | `13.4.0` |
 | `grafana.port` | Real HTTP listener | `3000` |
 | `grafana.rootUrl` | Browser-visible URL | `""` |
 | `grafana.serveFromSubPath` | Serve from root URL subpath | `false` |
@@ -316,6 +316,10 @@ application-consistent storage snapshot. For external databases, use native
 database backup tools and test restoration independently.
 
 ## Upgrade
+
+Grafana 13.4.0 fixes CVE-2026-88965 and replaces the deprecated annotation
+query parameter alertId with alertUID. Update dependent API clients and review
+[the official release notes](https://github.com/grafana/grafana/releases/tag/v13.4.0).
 
 The v2 chart disables Kubernetes Service environment injection in Grafana Pods.
 Replace references such as `PROMETHEUS_SERVICE_HOST` with Service DNS names,
