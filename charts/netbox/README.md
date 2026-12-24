@@ -253,3 +253,10 @@ individual resources intended to survive removal. Shared lifecycle annotations
 can retain obsolete resources after they are disabled.
 Enable `enableServiceLinks` only when a workload requires
 legacy Service environment-variable discovery.
+
+## Optional PostgreSQL cluster backup
+
+The optional subchart backup uses PostgreSQL 18.7 by default. When you
+override the database engine major, set
+`postgresql.backup.images.postgresql.tag` to a matching client and verify
+a fresh archive on a separate restore instance before resuming the schedule.
