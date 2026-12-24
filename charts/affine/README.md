@@ -41,6 +41,22 @@ keeps `replicaCount=1`: increasing replicas does not create a supported HA topol
 for the local identity and blob store. See [DESIGN.md](DESIGN.md) for the complete
 topology, trust boundaries, decisions and non-goals.
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+This parent retains its PostgreSQL 16 pgvector image pinned by digest, to keep the data directory and vector extension compatible.
+The [AFFiNE requirements](https://docs.affine.pro/self-host-affine/install/requirements) describe the pgvector dependency. The
+Redis engine moves from 8.10.2 to 8.12.2. Preserve custom engine image overrides and back up persisted data before upgrade.
+
 ## Installation
 
 Create the namespace and an administrator credential through the cluster's approved
