@@ -232,6 +232,10 @@ PostgreSQL 19 data volume following the [migration
 guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Never attach a PostgreSQL 18 data directory
 directly to PostgreSQL 19.
 
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Suspend and drain its existing Jobs before changing the backup image. Verify a fresh archive in a separate restore cluster before resuming.
+
 The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
 finish its system-table upgrade before starting application traffic.
 Keep the pre-upgrade logical dump, previous application version and engine image. If recovery requires MySQL 26.7.0,
