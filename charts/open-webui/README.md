@@ -47,13 +47,22 @@ affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
-ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported.
+ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is
+disabled by default via `backup.serviceAccount.automountServiceAccountToken: false`. IRSA uses the `eks.amazonaws.com/role-arn` annotation on the dedicated
+ServiceAccount and EKS Pod Identity uses a namespace/ServiceAccount association, both with a separate projected AWS token.
+Enable the API token explicitly only when the configured provider requires it. Ambient AWS credentials are available at Pod
+scope, including dump and archive containers; use trusted pinned backup images and a role scoped to the exact bucket prefix.
+Restrict node metadata and allow the provider's required DNS, HTTPS and credential endpoint egress, including appropriate
+IPv4 and IPv6 addresses. See [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).
 
 Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
 all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
 available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
-resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
-or losing their authentication resources.
+resume scheduled backups. Drain outstanding Jobs before rollback and keep the target revision's schedule suspended. A Helm rollback may
+restore `backup.suspend: false`; use `helm upgrade` with the previous chart version, retained values and `backup.suspend: true`, or
+keep `backup.enabled: false` when the target version lacks suspension. Verify a manual backup and restore before enabling the schedule.
+This prevents retries from using a changed backup script or losing their authentication resources.
 
 ## Installation
 
