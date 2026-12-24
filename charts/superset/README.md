@@ -319,6 +319,10 @@ Apply lifecycle annotations, including Helm hooks and resource retention policie
 affects all chart-owned resource metadata and can change their lifecycle.
 Use `podAnnotations` for Pod template metadata.
 
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is
 disabled by default via `backup.serviceAccount.automountServiceAccountToken: false`. IRSA uses the `eks.amazonaws.com/role-arn` annotation on the dedicated
