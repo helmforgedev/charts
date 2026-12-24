@@ -320,3 +320,8 @@ and storage compatibility, and verify the resolved images in the rendered releas
 This parent retains the published PostgreSQL 18.6-trixie pin when updating the PostgreSQL subchart to 3.0.0. Preserve custom
 engine image overrides. A deliberate PostgreSQL 19 migration requires a logical database backup restored onto a fresh volume, as
 described in the [migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md).
+
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
