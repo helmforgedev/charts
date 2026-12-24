@@ -71,8 +71,12 @@ See the [Redis chart upgrade documentation](https://helmforge.dev/docs/charts/re
 
 With Helm 3.14 or later, use `helm upgrade --reset-then-reuse-values` to apply the
 new image defaults and preserve existing overrides. For earlier Helm versions,
-export overrides using `helm get values` and apply them with
-`helm upgrade --reset-values -f overrides.yaml`. Restore the pre-upgrade backups
+export overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Create the export as a new file in a private directory (on POSIX, set
+`umask 077` before exporting), since overrides may contain credentials.
+Remove the file when no longer needed, including after an interrupted upgrade.
+Restore the pre-upgrade backups
 before returning to the old Redis image if the new instance has written newer data formats.
 
 ## Upgrade to 0.98.1
