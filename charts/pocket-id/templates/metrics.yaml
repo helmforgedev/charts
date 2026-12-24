@@ -5,6 +5,7 @@ kind: Service
 metadata:
   name: {{ include "pocket-id.fullname" . | trunc 55 | trimSuffix "-" }}-metrics
   labels: {{ include "pocket-id.labels" . | nindent 4 }}
+  {{- include "pocket-id.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   {{- if .Values.service.ipFamilyPolicy }}
   ipFamilyPolicy: {{ .Values.service.ipFamilyPolicy }}
@@ -24,6 +25,7 @@ metadata:
   labels:
     {{- include "pocket-id.labels" . | nindent 4 }}
     {{- with .Values.metrics.serviceMonitor.labels }}{{ toYaml . | nindent 4 }}{{- end }}
+  {{- include "pocket-id.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   selector:
     matchLabels: {{ include "pocket-id.selectorLabels" . | nindent 6 }}
@@ -42,6 +44,7 @@ metadata:
   labels:
     {{- include "pocket-id.labels" . | nindent 4 }}
     {{- with .Values.metrics.prometheusRule.labels }}{{ toYaml . | nindent 4 }}{{- end }}
+  {{- include "pocket-id.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   groups:
     - name: {{ include "pocket-id.fullname" . }}.native

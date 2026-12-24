@@ -4,6 +4,7 @@ kind: ConfigMap
 metadata:
   name: {{ include "pocket-id.fullname" . | trunc 53 | trimSuffix "-" }}-bootstrap
   labels: {{ include "pocket-id.labels" . | nindent 4 }}
+  {{- include "pocket-id.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 data:
   bootstrap.mjs: |
 {{ .Files.Get "files/bootstrap.mjs" | indent 4 }}

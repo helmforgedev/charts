@@ -103,3 +103,13 @@ app.kubernetes.io/part-of: helmforge
 {{- define "pocket-id.httpRouteName" -}}
 {{- if .route.name -}}{{ .route.name | trunc 63 | trimSuffix "-" }}{{- else if gt (int .index) 0 -}}{{ printf "%s-%v" (include "pocket-id.fullname" .root | trunc 55 | trimSuffix "-") .index }}{{- else -}}{{ include "pocket-id.fullname" .root }}{{- end -}}
 {{- end -}}
+
+{{- define "pocket-id.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
