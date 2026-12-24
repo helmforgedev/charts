@@ -32,6 +32,25 @@ backup:
 
 For production, use `backup.s3.existingSecret` instead of inline credentials.
 
+## Workload Identity
+
+Set `backup.s3.credentialsFromPodIdentity: true`, `backup.s3.region` and the dedicated
+`backup.serviceAccount` configuration. For IRSA, annotate that ServiceAccount with
+`eks.amazonaws.com/role-arn`; for EKS Pod Identity, configure the cluster association for the
+backup ServiceAccount and namespace. The default `backup.serviceAccount.automountServiceAccountToken: false`
+disables the ordinary Kubernetes API token. EKS uses a separately projected token for AWS
+authentication. Set the option to `true` only for an identity provider that explicitly requires
+an API token, and grant that account only the necessary RBAC permissions.
+
+All containers in the backup Pod can potentially acquire the ambient AWS identity, including the
+dump and archive init containers. Use trusted pinned images and an IAM role scoped to the exact
+backup bucket and prefix. Allow S3 list/write operations only as required, and disable bucket
+creation with `backup.s3.createBucketIfNotExists: false` when the bucket is provisioned separately.
+Restrict node metadata access and allow only the provider's required DNS, HTTPS and credential
+endpoint traffic in the cluster's egress policy, including the applicable IPv4 and IPv6 destinations.
+See the AWS [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) documentation.
+
 ## Change Backup Authentication
 
 The chart supports both S3 Secret credentials and ambient AWS workload identity. The CronJob, backup scripts and credentials are managed as
@@ -54,26 +73,75 @@ across the change, finish all outstanding backup Jobs using the existing configu
 4. Trigger a manual Job from the updated CronJob, wait for completion, confirm the archive in S3 and test restoration. Resume the schedule
    by applying the same Helm values with `backup.suspend: false`.
 5. Before rollback, suspend and drain the currently running generation again. Ensure credentials and bindings required by the target
-   revision exist before applying it; then verify backup and restore with the restored configuration.
+   revision exist before applying it. A `helm rollback` can restore an earlier unsuspended CronJob;
+   install the target chart version with its retained values and `backup.suspend: true` using
+   `helm upgrade`, or set `backup.enabled: false` if that version has no suspension option.
+   Keep the restored schedule suspended or disabled while verifying a manually controlled backup and restore,
+   and enable the schedule only after verification.
 
 ## Restore
 
 ### SQLite
 
-```bash
-# Download the archive
-mc cp backup/my-backups/answer/answer-sqlite-20260323T030000Z.tar.gz /tmp/
+Quiesce Answer writers before creating an archive that will be used for disaster recovery, because the archive
+contains the entire SQLite data directory. Verify the archive in an isolated helper Pod with its own scratch
+volume. The running Answer release and its PVC are independent of this verification.
 
-# Stop the deployment
-kubectl scale deploy <release>-answer --replicas=0
+Create a temporary helper in the release namespace using the chart's default archive image:
 
-# Extract into the PVC
-kubectl cp /tmp/answer-sqlite-20260323T030000Z.tar.gz <pod>:/data/
-kubectl exec <pod> -- tar -xzf /data/answer-sqlite-20260323T030000Z.tar.gz -C /data/
-
-# Restart
-kubectl scale deploy <release>-answer --replicas=1
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: answer-restore-check
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: restore-check
+      image: docker.io/library/alpine:3.22
+      command: ["sh", "-ec", "sleep 3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+  volumes:
+    - name: scratch
+      emptyDir: {}
 ```
+
+Save that manifest as `restore-check.yaml`, download the archive and verify the extracted database using
+SQLite on a trusted workstation. Keep the recovered files private and account for any SQLite WAL files in the archive.
+
+```bash
+umask 077
+RESTORE_DIR=$(mktemp -d)
+mc cp backup/my-backups/answer/answer-sqlite-20260323T030000Z.tar.gz "$RESTORE_DIR/archive.tar.gz"
+kubectl apply -n NAMESPACE -f restore-check.yaml
+kubectl wait -n NAMESPACE --for=condition=Ready pod/answer-restore-check --timeout=120s
+kubectl cp "$RESTORE_DIR/archive.tar.gz" NAMESPACE/answer-restore-check:/scratch/archive.tar.gz
+kubectl exec -n NAMESPACE answer-restore-check -- sh -ec \
+  'mkdir /scratch/restored && tar -xzf /scratch/archive.tar.gz -C /scratch/restored'
+kubectl cp NAMESPACE/answer-restore-check:/scratch/restored "$RESTORE_DIR/restored"
+sqlite3 "$RESTORE_DIR/restored/answer.db" 'PRAGMA integrity_check;'
+kubectl delete pod answer-restore-check -n NAMESPACE
+```
+
+An `ok` integrity result and expected application records establish that the archive can be read. For disaster
+recovery, provision a separate PVC, mount it in a helper Pod and extract the verified archive to that claim.
+Deploy a separate Answer release with `persistence.existingClaim` pointing at the recovered claim, confirm
+logins and uploaded content, and switch traffic after quiescing the old writer. Retain the original claim for
+recovery and reconciliation.
 
 ### PostgreSQL
 
@@ -90,6 +158,22 @@ mc cp backup/my-backups/answer/answer-mysql-20260323T030000Z.sql.gz /tmp/
 gunzip /tmp/answer-mysql-20260323T030000Z.sql.gz
 mysql -h <host> -u answer -p answer < /tmp/answer-mysql-20260323T030000Z.sql
 ```
+
+### MySQL version recovery
+
+Before upgrading from bundled MySQL 26.7.0 to 26.10.0, stop application writes and save a logical dump from
+the old server with an engine-matched client. Test that dump by importing it into a separate 26.7.0 server
+with a new persistent claim and checking the application schema and known records. Record the original
+chart version, image tags, private release values and credentials needed for recovery.
+
+If recovery to the old version is required after the upgrade, quiesce the current writers and retain the
+upgraded data claim. Provision a separate old-version release and restore the pre-upgrade dump into that
+new claim. Validate the old engine, SQL records and application login before redirecting traffic. An in-place
+Helm rollback can point the old MySQL process at a data directory already upgraded by the newer engine;
+reuse of that directory is unsafe without verified upstream downgrade support.
+
+The pre-upgrade dump represents the point when writes stopped. Preserve newer writes from the upgraded
+server and reconcile, export, or replay them using a tested application-level procedure before cutover.
 
 <!-- @AI-METADATA
 type: chart-docs

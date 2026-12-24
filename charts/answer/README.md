@@ -159,14 +159,20 @@ directly to PostgreSQL 19.
 
 The MySQL subchart moves from 2.4.0 (MySQL 26.7.0) to 3.0.0 (MySQL 26.10.0). Back up the database before upgrading, and allow the MySQL server to
 finish its system-table upgrade before starting application traffic.
+Keep a pre-upgrade logical backup and the previous server/client images. To recover to MySQL 26.7.0,
+restore that backup on a separately provisioned 26.7.0 server and claim. Preserve the upgraded 26.10.0
+claim and reconcile any writes accepted after the snapshot before switching traffic. See the
+[MySQL recovery procedure](docs/backup.md#mysql-version-recovery).
 
 For AWS S3 backups using ambient pod identity, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region`. Configure the dedicated backup
-ServiceAccount via `backup.serviceAccount`. Existing static S3 credentials remain supported.
+ServiceAccount via `backup.serviceAccount`. The Kubernetes API token is disabled by default; AWS IRSA and EKS Pod Identity use their own
+projected tokens. Ambient identity covers the backup Pod, including dump containers. Restrict the role to the required bucket prefix and use trusted
+backup images. Existing static S3 credentials remain supported. See the [identity configuration guidance](docs/backup.md#workload-identity).
 
 Before switching static S3 credentials and workload identity (in either direction), suspend the existing backup CronJob and wait for
 all previously created backup Jobs to finish, including retries. Keep their current static Secret, ServiceAccount and identity bindings
 available until the Jobs finish. Apply the new credential mode with `backup.suspend: true`, verify a manual backup and its restore, then
-resume scheduled backups. Drain outstanding Jobs the same way before rollback. This prevents retries from using a changed backup script
+resume scheduled backups. Drain outstanding Jobs and keep the target revision's schedule suspended during rollback. This prevents retries from using a changed backup script
 or losing their authentication resources.
 
 See the [backup and restore guide](docs/backup.md) for the cutover steps.
