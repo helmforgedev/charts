@@ -71,6 +71,34 @@ external provider for long-lived self-hosted installations.
 - Helm test hook for API and enabled web applications
 - Complete JSON schema, CI scenarios, and unit tests
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+The PostgreSQL subchart upgrades to 3.0.0 while keeping the published PostgreSQL 18.7 image pin to preserve existing data.
+Preserve custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh
+volume following the [major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
+`backup.postgresqlImage: docker.io/library/postgres:19.0-trixie` before relying on scheduled PostgreSQL 19 backups, and verify
+restoration on the target database. Match the backup client major version to any custom server.
+Before importing data into the new PostgreSQL target, retain any existing database TLS CA and hostname verification
+requirements and establish equivalent network isolation and allowlists. Verify both the restore client and application can connect securely
+to the new endpoint before cutover.
+Set `enableServiceLinks:
+true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
 ## Installation
 
 ### Helm repository
