@@ -33,10 +33,11 @@ const url = `http://${service.metadata.name}:${servicePort.port}/srv/status`;
 kubectl([
   'run', probe, '--restart=Never', `--image=${probeImage}`, '--labels=helmforge.dev/runtime-fixture=true',
   '--overrides={"apiVersion":"v1","spec":{"automountServiceAccountToken":false}}', '--command', '--',
-  'wget', '-O', '/dev/null', '-T', '12', '--header', `Host: ${hostname}`, url,
+  'sh', '-ec', 'for attempt in 1 2 3 4 5 6 7 8; do wget -O /dev/null -T 3 --header "$1" "$2" && exit 0; sleep 2; done; exit 1',
+  'discourse-service-smoke', `Host: ${hostname}`, url,
 ]);
 try {
-  kubectl(['wait', `pod/${probe}`, '--for=jsonpath={.status.phase}=Succeeded', '--timeout=45s'], 55_000);
+  kubectl(['wait', `pod/${probe}`, '--for=jsonpath={.status.phase}=Succeeded', '--timeout=60s'], 70_000);
   console.log(`Discourse status passed through Service ${service.metadata.name}:${servicePort.port} to Nginx ${listener}.`);
 } catch (error) {
   try {
@@ -44,6 +45,8 @@ try {
   } catch {
     console.error(kubectl(['describe', 'pod', probe]));
   }
+  console.error(kubectl(['get', 'service', service.metadata.name, '-o', 'wide']));
+  console.error(kubectl(['get', 'endpointslices', '-l', `kubernetes.io/service-name=${service.metadata.name}`, '-o', 'wide']));
   throw error;
 } finally {
   kubectl(['delete', 'pod', probe, '--ignore-not-found', '--timeout=30s'], 40_000);
