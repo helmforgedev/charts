@@ -162,12 +162,16 @@ spec:
               probe="fixture/vaultwarden-backups/helmforge-fixture-readiness/${HOSTNAME}.bin"
               # Exercise volume storage, not just inline filer metadata.
               dd if=/dev/zero of=/tmp/probe.upload bs=1048576 count=1 2>/tmp/error
+              expected="$(sha256sum /tmp/probe.upload)"
+              expected="${expected%% *}"
               for attempt in $(seq 1 60); do
                 if mc alias set fixture https://hermes-s3:8333 "$ACCESS_KEY" "$SECRET_KEY" >/tmp/error 2>&1 &&
                   mc mb --ignore-existing fixture/vaultwarden-backups >/tmp/error 2>&1 &&
                   mc cp /tmp/probe.upload "$probe" >/tmp/error 2>&1 &&
                   mc cat "$probe" >/tmp/probe.download 2>/tmp/error &&
-                  cmp -s /tmp/probe.upload /tmp/probe.download &&
+                  actual="$(sha256sum /tmp/probe.download)" &&
+                  [ "${actual%% *}" = "$expected" ] &&
+                  [ "$(wc -c < /tmp/probe.download)" -eq 1048576 ] &&
                   mc rm "$probe" >/tmp/error 2>&1; then
                   echo 'HTTPS S3 fixture ready: upload and download verified'
                   exit 0
