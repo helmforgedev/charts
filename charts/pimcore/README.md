@@ -460,6 +460,11 @@ chart defaults and preserve the release overrides. With earlier Helm versions, e
 using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
 
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
 The existing bundled MariaDB 13.0.2 image is retained explicitly when updating the MariaDB subchart to 3.0.1. Pimcore upstream
 supports MariaDB LTS series only (10.11, 11.4, 11.8, 12.3); rolling MariaDB 13.x versions are outside upstream support. The pin
 preserves existing data while you plan a migration. For a new environment, set `mariadb.image.tag: "12.3.4"` and
