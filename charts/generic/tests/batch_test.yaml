@@ -50,3 +50,107 @@ tests:
           path: spec.jobTemplate.spec.template.metadata.labels.batch
           value: cleanup
         template: cronjob.yaml
+
+  - it: jobs service links inherits false
+    set:
+      enableServiceLinks: false
+      jobs:
+        - name: smoke
+          command: ["echo", "ok"]
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: job.yaml
+
+  - it: jobs service links overrides false with true
+    set:
+      enableServiceLinks: false
+      jobs:
+        - name: smoke
+          command: ["echo", "ok"]
+          enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+        template: job.yaml
+
+  - it: jobs service links overrides true with false
+    set:
+      enableServiceLinks: true
+      jobs:
+        - name: smoke
+          command: ["echo", "ok"]
+          enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: job.yaml
+
+  - it: jobs service links missing global defaults false
+    set:
+      enableServiceLinks: null
+      jobs:
+        - name: smoke
+          command: ["echo", "ok"]
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+        template: job.yaml
+
+  - it: cronjobs service links inherits false
+    set:
+      enableServiceLinks: false
+      cronjobs:
+        - name: smoke
+          schedule: "0 2 * * *"
+          command: ["echo", "ok"]
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+        template: cronjob.yaml
+
+  - it: cronjobs service links overrides false with true
+    set:
+      enableServiceLinks: false
+      cronjobs:
+        - name: smoke
+          schedule: "0 2 * * *"
+          command: ["echo", "ok"]
+          enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: true
+        template: cronjob.yaml
+
+  - it: cronjobs service links overrides true with false
+    set:
+      enableServiceLinks: true
+      cronjobs:
+        - name: smoke
+          schedule: "0 2 * * *"
+          command: ["echo", "ok"]
+          enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+        template: cronjob.yaml
+
+  - it: cronjobs service links missing global defaults false
+    set:
+      enableServiceLinks: null
+      cronjobs:
+        - name: smoke
+          schedule: "0 2 * * *"
+          command: ["echo", "ok"]
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.enableServiceLinks
+          value: false
+        template: cronjob.yaml

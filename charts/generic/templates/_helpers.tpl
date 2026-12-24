@@ -340,9 +340,7 @@ hostIPC: {{ ternary $podSpec.hostIPC .root.Values.hostIPC (hasKey $podSpec "host
 {{- if hasKey .root.Values "shareProcessNamespace" }}
 shareProcessNamespace: {{ ternary $podSpec.shareProcessNamespace .root.Values.shareProcessNamespace (hasKey $podSpec "shareProcessNamespace") }}
 {{- end }}
-{{- if hasKey .root.Values "enableServiceLinks" }}
-enableServiceLinks: {{ ternary $podSpec.enableServiceLinks .root.Values.enableServiceLinks (hasKey $podSpec "enableServiceLinks") }}
-{{- end }}
+enableServiceLinks: {{ ternary ($podSpec.enableServiceLinks | default false) (.root.Values.enableServiceLinks | default false) (hasKey $podSpec "enableServiceLinks") }}
 {{- if or .root.Values.initContainers $podSpec.initContainers }}
 initContainers:
   {{- range $podSpec.initContainers | default .root.Values.initContainers }}

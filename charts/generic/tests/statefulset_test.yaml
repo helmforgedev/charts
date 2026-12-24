@@ -54,3 +54,29 @@ tests:
       - equal:
           path: spec.serviceName
           value: stateful-headless
+
+  - it: service links defaults false
+    set:
+      workload.type: StatefulSet
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: service links retained missing key is false
+    set:
+      workload.type: StatefulSet
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: service links explicit opt-in true
+    set:
+      workload.type: StatefulSet
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
