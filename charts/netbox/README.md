@@ -242,7 +242,11 @@ With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-th
 export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
 Export into a new private directory with `umask 077` in a POSIX shell because
-the values file can contain credentials. Remove the file after verification. Use `commonAnnotations` for resource metadata
+the values file can contain credentials. Remove the file after verification.
+Review retained database image repository and tag overrides before either upgrade
+command. When adopting PostgreSQL 18.7, change any explicit 18.6 tag override to
+`postgresql.image.tag: 18.7-trixie`. Preserve a deliberately compatible override.
+Review any explicit `redis.image.tag` override as well before adopting Redis 8.12.2. Use `commonAnnotations` for resource metadata
 annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
 Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
 individual resources intended to survive removal. Shared lifecycle annotations
