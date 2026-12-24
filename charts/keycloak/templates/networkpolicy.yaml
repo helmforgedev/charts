@@ -76,7 +76,7 @@ spec:
         {{- toYaml .Values.networkPolicy.egress.databaseTo | nindent 8 }}
       ports:
         - protocol: TCP
-          port: {{ include "keycloak.databasePort" . }}
+          port: {{ if eq (include "keycloak.databaseMode" .) "mysql" }}{{ .Subcharts.mysql.Values.containerPorts.mysql }}{{ else }}{{ include "keycloak.databasePort" . }}{{ end }}
     {{- end }}
     {{- with .Values.networkPolicy.egress.extraEgress }}
     {{- toYaml . | nindent 4 }}

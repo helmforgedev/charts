@@ -551,3 +551,15 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 4Gi
+
+  - it: connects to the bundled MySQL Service port when the listener differs
+    template: deployment.yaml
+    set:
+      mysql.enabled: true
+      mysql.auth.password: devpass
+      mysql.service.port: 3307
+      mysql.containerPorts.mysql: 3308
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: KC_DB_URL, value: "jdbc:mysql://test-mysql:3307/keycloak"}
