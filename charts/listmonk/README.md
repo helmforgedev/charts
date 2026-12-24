@@ -217,4 +217,23 @@ and configure `backup.serviceAccount` with the associated role. Set
 set `backup.s3.createBucketIfNotExists: false`. The AWS CLI discovers
 credentials from the pod, including injected web identity or container
 credentials, and no static S3 Secret is rendered. The backup service
-account is separate from the application service account.
+account is separate from the application service account. For IRSA, place the
+`eks.amazonaws.com/role-arn` annotation on that account and configure its IAM
+trust policy. For EKS Pod Identity, create the cluster/namespace/ServiceAccount
+association. The Kubernetes API token is not automatically mounted; the identity
+provider injects a purpose-specific token or credential endpoint. See the
+[Amazon EKS identity documentation](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-how-it-works.html).
+
+Treat the backup Pod as the identity boundary, including its database dump
+init container. Scope its identity to uploads and necessary multipart operations
+on the target bucket and prefix; allow bucket creation only when enabled. Keep
+restore access separately scoped. If cluster egress is restricted, permit
+DNS, the configured database listener and HTTPS to the S3 endpoint (and STS
+for IRSA). EKS Pod Identity also needs its agent credential endpoint, normally
+`169.254.170.23` or `[fd00:ec2::23]` depending on the cluster address family.
+Allow only the actual endpoint CIDRs and ports for that identity provider.
+
+Before switching credential modes, suspend the backup schedule and wait for
+active Jobs to finish. Verify a backup and restore with the new mode before
+resuming the schedule, and retain the former credentials securely until the
+cutover succeeds.
