@@ -15,6 +15,9 @@ fullnameOverride: ""
 # -- Additional labels applied to all chart resources.
 commonLabels: {}
 
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # -- Annotations applied to every chart-owned resource. Resource-specific annotations take precedence.
 commonAnnotations: {}
 
@@ -87,6 +90,11 @@ postgresql:
   image:
     # -- PostgreSQL image tag pinned to preserve the existing major during subchart upgrades.
     tag: "18.6-trixie"
+  backup:
+    images:
+      postgresql:
+        # -- Match the bundled server for restores from the optional PostgreSQL subchart backup.
+        tag: "18.6-trixie"
   # -- Enable the HelmForge PostgreSQL subchart.
   enabled: true
   # -- PostgreSQL subchart name override.

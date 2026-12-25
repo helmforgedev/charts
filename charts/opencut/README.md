@@ -184,3 +184,25 @@ kubeconform -strict -summary rendered.yaml
 | MITRE + NSA + SOC2 | **92.85354%** |
 
 Security posture: acceptable.
+
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+PostgreSQL subchart 3.0.0 retains the published PostgreSQL 18.6 engine pin, and Redis advances from 8.10.3 to 8.12.2. Preserve
+custom engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume
+following the [major migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set `enableServiceLinks:
+true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
