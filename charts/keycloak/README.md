@@ -442,9 +442,13 @@ ALTER TABLE DATABASECHANGELOGLOCK
 
 Compare the history row count and column names before and after the rename.
 Apply the new chart, then check discovery, token issuance and existing realms.
-If the application migration changes the database and you must roll back,
-restore the verified pre-upgrade backup before starting Keycloak 26.8.2 again.
-This MySQL procedure does not apply to PostgreSQL.
+If you must roll back after 26.8.4 changes the database, keep traffic closed
+and stop every 26.8.4 replica before restoring the verified pre-upgrade backup.
+Pause autoscaling and deployment reconciliation if they could restart a replica.
+Confirm the Pods have terminated and keep them stopped through the restore.
+Verify the restored database, start 26.8.2 and confirm existing realms and
+client token requests before reopening traffic. This MySQL procedure does
+not apply to PostgreSQL.
 
 ## MySQL dependency upgrade
 
