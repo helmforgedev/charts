@@ -236,8 +236,8 @@ for IRSA). EKS Pod Identity also needs its agent credential endpoint, normally
 `169.254.170.23` or `[fd00:ec2::23]` depending on the cluster address family.
 Allow only the actual endpoint CIDRs and ports for that identity provider.
 
-Before switching credential modes, suspend the backup schedule and wait for
-active Jobs to finish. Verify a backup and restore with the new mode before
+Before upgrading the backup configuration or switching credential modes,
+suspend the backup schedule and let active and retrying Jobs finish. Verify a backup and restore with the new mode before
 resuming the schedule, and retain the former credentials securely until the
 cutover succeeds.
 

@@ -20,6 +20,7 @@ const cronJob = cronJobs[0].metadata.name;
 const job = release + '-backup-smoke';
 const verifier = release + '-backup-verifier';
 const rejectedJob = release + '-backup-reject';
+const legacyJob = release + '-backup-legacy';
 
 run(['rollout', 'status', 'deployment/backup-s3', '--timeout=120s']);
 try {
@@ -82,7 +83,24 @@ try {
   assert.notEqual(dumpStatus.state.terminated.exitCode, 0);
   assert.ok(!(failed[0].status.containerStatuses ?? []).some(container => container.state.terminated?.exitCode === 0));
   assert.deepEqual(mc('find', 'backup/listmonk-backup', '--name', '*.sql.gz').trim().split('\n').filter(Boolean), objects);
+  if (!upload.image.includes('aws-cli')) {
+    const legacy = structuredClone(manifest);
+    legacy.metadata.name = legacyJob;
+    const legacyUpload = legacy.spec.template.spec.containers.find(container => container.name === 'upload');
+    // An outstanding static Job may mount the updated script without the new
+    // configuration-directory environment variable or dedicated tmp volume.
+    legacyUpload.env = legacyUpload.env.filter(env => env.name !== 'MC_CONFIG_DIR' && env.name !== 'HOME');
+    legacyUpload.env.find(env => env.name === 'S3_PREFIX').value = 'legacy-job';
+    legacyUpload.volumeMounts = legacyUpload.volumeMounts.filter(mount => mount.name !== 'tmp');
+    legacyUpload.securityContext.readOnlyRootFilesystem = false;
+    run(['apply', '-f', '-'], { input: JSON.stringify(legacy) });
+    run(['wait', 'job/' + legacyJob, '--for=condition=Complete', '--timeout=120s']);
+    const legacyObjects = mc('find', 'backup/listmonk-backup/legacy-job', '--name', '*.sql.gz')
+      .trim().split('\n').filter(Boolean);
+    assert.equal(legacyObjects.length, 1);
+    console.log('Verified the updated uploader can complete a legacy static backup Job.');
+  }
   console.log('Verified a complete Listmonk database restore and that a rejected dump never uploaded an archive.');
 } finally {
-  run(['delete', 'job/' + job, 'job/' + rejectedJob, 'pod/' + verifier, '--ignore-not-found']);
+  run(['delete', 'job/' + job, 'job/' + rejectedJob, 'job/' + legacyJob, 'pod/' + verifier, '--ignore-not-found']);
 }
