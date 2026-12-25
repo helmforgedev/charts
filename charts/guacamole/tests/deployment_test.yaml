@@ -347,3 +347,23 @@ tests:
       - equal:
           path: spec.template.spec.volumes[1].name
           value: guacd-tmp
+
+  - it: disables Service environment links when the value is absent in reused release values
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: null
+      postgresql.auth.password: test
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: honors explicit Service environment link opt-in
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+      postgresql.auth.password: test
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true

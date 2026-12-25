@@ -7,6 +7,9 @@
 nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
 # -- Annotations added to every resource created by this chart
 commonAnnotations: {}
 
@@ -337,11 +340,11 @@ backup:
       pullPolicy: IfNotPresent
     postgresql:
       repository: docker.io/library/postgres
-      tag: "17.5-bookworm"
+      tag: "18.6-trixie"
       pullPolicy: IfNotPresent
     mysql:
       repository: docker.io/library/mysql
-      tag: "8.4"
+      tag: "26.10.0"
       pullPolicy: IfNotPresent
   s3:
     # -- S3-compatible endpoint URL
@@ -384,6 +387,11 @@ postgresql:
   image:
     # -- PostgreSQL image tag pinned to preserve the existing major during subchart upgrades.
     tag: "18.6-trixie"
+  backup:
+    images:
+      postgresql:
+        # -- Match the bundled server for restores from the optional PostgreSQL subchart backup.
+        tag: "18.6-trixie"
   # -- Enable the local PostgreSQL chart
   enabled: true
   architecture: standalone

@@ -36,6 +36,36 @@ Deploy [Apache Guacamole](https://guacamole.apache.org) on Kubernetes — a clie
 
 > Security posture acceptable with operator-provided resource limits, security contexts, and network policy.
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql.tag: "19.0-trixie"`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+MySQL application database dumps omit server-wide GTID history with `--set-gtid-purged=OFF` to retain application-scoped credentials.
+
+Subchart PostgreSQL 3.0.0 retains the previous PostgreSQL 18.6 engine pin; MySQL 3.0.0 retains MySQL 26.10.0. Preserve custom
+engine image overrides. For a deliberate PostgreSQL 19 migration, restore a verified logical backup onto a fresh volume following
+the [major migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md). Set
+`enableServiceLinks: true` only for custom integrations needing Service environment variables; the default is DNS discovery.
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
+MySQL subchart 3.0.0 separates the client-facing `mysql.service.port` and process listener `mysql.containerPorts.mysql`.
+Set `mysql.containerPorts.mysql` explicitly when preserving a non-default listener from an existing installation.
+
 ## Installation
 
 ### HTTPS Repository
@@ -209,6 +239,16 @@ See [OIDC with Keycloak guide](docs/oidc-keycloak.md) for detailed setup instruc
 | `backup.s3.credentialsFromPodIdentity` | `false` | Use ambient workload identity instead of static keys |
 | `backup.serviceAccount.create` | `true` | Create a dedicated backup ServiceAccount |
 | `backup.serviceAccount.annotations` | `{}` | Workload identity annotations for the backup ServiceAccount |
+
+Before any chart upgrade or rollback that changes the backup script, client or
+uploader image, credentials, or workload identity, suspend the existing backup
+CronJob and wait for all pending or running backup Jobs, including manual Jobs
+and retries, to reach terminal states. Keep their credentials and identity
+bindings available until the Jobs finish. Apply the target chart revision with
+`backup.suspend: true`. A Helm rollback can restore an unsuspended schedule;
+use `helm upgrade` with the target chart version and retained values, or set
+`backup.enabled: false` if that version lacks suspension. Verify a manually
+controlled backup and isolated restore before resuming the schedule.
 
 ### Extra
 

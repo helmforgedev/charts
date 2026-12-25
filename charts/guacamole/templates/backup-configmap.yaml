@@ -15,7 +15,11 @@ data:
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     DUMP_FILE="/backup/{{ .Values.backup.archivePrefix }}-${TIMESTAMP}.sql.gz"
     echo "Dumping PostgreSQL database..."
-    pg_dump --clean --if-exists | gzip > "${DUMP_FILE}"
+    dump="${DUMP_FILE%.gz}"
+    trap 'rm -f "${dump}"' 0
+    pg_dump --clean --if-exists > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${DUMP_FILE}"
     echo "Dump created: ${DUMP_FILE}"
   {{- else }}
   mysql-backup.sh: |
@@ -24,7 +28,11 @@ data:
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     DUMP_FILE="/backup/{{ .Values.backup.archivePrefix }}-${TIMESTAMP}.sql.gz"
     echo "Dumping MySQL database..."
-    mysqldump --single-transaction --quick --skip-lock-tables --no-tablespaces -h "${MYSQL_HOST}" -u "${MYSQL_USER}" "${MYSQL_DATABASE}" | gzip > "${DUMP_FILE}"
+    dump="${DUMP_FILE%.gz}"
+    trap 'rm -f "${dump}"' 0
+    mysqldump --single-transaction --quick --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF -h "${MYSQL_HOST}" -u "${MYSQL_USER}" "${MYSQL_DATABASE}" > "${dump}"
+    test -s "${dump}"
+    gzip -c "${dump}" > "${DUMP_FILE}"
     echo "Dump created: ${DUMP_FILE}"
   {{- end }}
   upload-backup.sh: |
