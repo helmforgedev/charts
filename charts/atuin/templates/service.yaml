@@ -5,10 +5,7 @@ metadata:
   name: {{ include "atuin.fullname" . }}
   labels:
     {{- include "atuin.labels" . | nindent 4 }}
-  {{- with .Values.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "atuin.renderAnnotations" (dict "root" $ "specific" .Values.service.annotations) | nindent 2 }}
 spec:
   type: {{ .Values.service.type }}
   {{- with .Values.service.ipFamilyPolicy }}
@@ -34,10 +31,7 @@ metadata:
   labels:
     {{- include "atuin.labels" . | nindent 4 }}
     app.kubernetes.io/component: metrics
-  {{- with .Values.metrics.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "atuin.renderAnnotations" (dict "root" $ "specific" .Values.metrics.service.annotations) | nindent 2 }}
 spec:
   type: ClusterIP
   selector:

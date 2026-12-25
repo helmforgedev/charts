@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: PostgreSQL startup and custom listener
+templates:
+  - templates/deployment.yaml
+  - templates/networkpolicy.yaml
+release:
+  name: startup
+tests:
+  - it: waits for an authenticated database before starting Atuin
+    template: templates/deployment.yaml
+    values:
+      - ../ci/postgresql-custom-port-values.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: database-uri
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content: { name: DB_PORT, value: "5433" }
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: wait-for-postgresql
+      - equal:
+          path: spec.template.spec.initContainers[1].image
+          value: docker.io/library/postgres:18.7-trixie
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGPORT, value: "5433" }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGHOST, value: startup-postgresql }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGDATABASE, value: atuin }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content: { name: PGUSER, value: atuin }
+      - contains:
+          path: spec.template.spec.initContainers[1].env
+          content:
+            name: PGPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: startup-postgresql-auth
+                key: user-password
+      - matchRegex:
+          path: spec.template.spec.initContainers[1].command[2]
+          pattern: "timeout -k 2 10 psql.*SELECT 1"
+      - equal:
+          path: spec.template.spec.initContainers[1].securityContext.readOnlyRootFilesystem
+          value: true
+  - it: allows only the configured PostgreSQL listener in database egress
+    template: templates/networkpolicy.yaml
+    values:
+      - ../ci/postgresql-custom-port-values.yaml
+    asserts:
+      - equal:
+          path: spec.egress[1].to[0].podSelector.matchLabels["app.kubernetes.io/name"]
+          value: postgresql
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 5433
+  - it: merges bundled PostgreSQL pull secrets with the Atuin pull secrets
+    template: templates/deployment.yaml
+    values:
+      - ../ci/postgresql-custom-port-values.yaml
+    set:
+      imagePullSecrets:
+        - name: atuin-registry
+        - name: shared-registry
+      postgresql.imagePullSecrets:
+        - name: shared-registry
+        - name: postgresql-registry
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: atuin-registry
+            - name: shared-registry
+            - name: postgresql-registry
+  - it: keeps only Atuin pull secrets when bundled PostgreSQL is disabled
+    template: templates/deployment.yaml
+    set:
+      imagePullSecrets:
+        - name: atuin-registry
+      postgresql.imagePullSecrets:
+        - name: postgresql-registry
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: atuin-registry
+      - notExists:
+          path: spec.template.spec.initContainers

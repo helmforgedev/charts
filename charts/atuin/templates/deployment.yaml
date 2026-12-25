@@ -5,6 +5,7 @@ metadata:
   name: {{ include "atuin.fullname" . }}
   labels:
     {{- include "atuin.labels" . | nindent 4 }}
+  {{- include "atuin.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
@@ -32,12 +33,17 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "atuin.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
-      {{- with .Values.imagePullSecrets }}
+      {{- $imagePullSecrets := .Values.imagePullSecrets | default list }}
+      {{- if .Values.postgresql.enabled }}
+      {{- $imagePullSecrets = concat $imagePullSecrets (.Subcharts.postgresql.Values.imagePullSecrets | default list) | uniq }}
+      {{- end }}
+      {{- with $imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -55,7 +61,7 @@ spec:
               const user = encodeURIComponent(process.env.DB_USER);
               const password = encodeURIComponent(process.env.DB_PASSWORD);
               const database = encodeURIComponent(process.env.DB_NAME);
-              fs.writeFileSync('/runtime/db-uri', `postgres://${user}:${password}@${process.env.DB_HOST}:5432/${database}`);
+              fs.writeFileSync('/runtime/db-uri', `postgres://${user}:${password}@${process.env.DB_HOST}:${process.env.DB_PORT}/${database}`);
           env:
             - name: DB_HOST
               value: {{ include "postgresql.clientServiceName" .Subcharts.postgresql | quote }}
@@ -68,9 +74,51 @@ spec:
                 secretKeyRef:
                   name: {{ include "atuin.postgresqlSecretName" . }}
                   key: {{ .Values.postgresql.auth.existingSecretUserPasswordKey }}
+            - name: DB_PORT
+              value: {{ .Subcharts.postgresql.Values.service.port | quote }}
           volumeMounts:
             - name: database-runtime
               mountPath: /runtime
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.databaseUriHelper.resources | nindent 12 }}
+        - name: wait-for-postgresql
+          image: "{{ .Subcharts.postgresql.Values.image.repository }}:{{ .Subcharts.postgresql.Values.image.tag }}"
+          imagePullPolicy: {{ .Subcharts.postgresql.Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              if ! command -v timeout >/dev/null; then
+                echo 'The PostgreSQL startup-check image must provide timeout' >&2
+                exit 1
+              fi
+              attempt=0
+              until timeout -k 2 10 psql -X -q -tA -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; do
+                attempt=$((attempt + 1))
+                if [ "$attempt" -ge 90 ]; then
+                  echo 'PostgreSQL application database is not ready' >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+          env:
+            - name: PGHOST
+              value: {{ include "postgresql.clientServiceName" .Subcharts.postgresql | quote }}
+            - name: PGPORT
+              value: {{ .Subcharts.postgresql.Values.service.port | quote }}
+            - name: PGDATABASE
+              value: {{ .Values.postgresql.auth.database | quote }}
+            - name: PGUSER
+              value: {{ .Values.postgresql.auth.username | quote }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "atuin.postgresqlSecretName" . }}
+                  key: {{ .Values.postgresql.auth.existingSecretUserPasswordKey }}
+            - name: PGCONNECT_TIMEOUT
+              value: "3"
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:

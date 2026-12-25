@@ -6,6 +6,7 @@ metadata:
   name: {{ include "atuin.fullname" . }}
   labels:
     {{- include "atuin.labels" . | nindent 4 }}
+  {{- include "atuin.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   podSelector:
     matchLabels:
@@ -36,10 +37,10 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: postgresql
+              app.kubernetes.io/name: {{ include "postgresql.name" .Subcharts.postgresql }}
               app.kubernetes.io/instance: {{ .Release.Name }}
       ports:
-        - port: 5432
+        - port: {{ .Subcharts.postgresql.Values.service.port }}
           protocol: TCP
     {{- end }}
     {{- with .Values.networkPolicy.extraEgress }}

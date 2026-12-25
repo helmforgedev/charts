@@ -164,3 +164,51 @@ Security scan results use the same Kubescape policy set as HelmForge CI.
 Kubescape reported no critical or high-severity control failures. The medium findings concern unrestricted ingress and
 egress when the optional NetworkPolicy is disabled by default; the low finding belongs to a generated dependency
 resource rather than the hardened Atuin container.
+
+## PostgreSQL dependency upgrade
+
+The bundled PostgreSQL dependency is now chart 3.0.0 with PostgreSQL 18.7
+explicitly pinned through `postgresql.image.tag`. Older releases of this
+parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
+existing PostgreSQL 18 data format. Atuin waits for the bundled database to accept
+an authenticated query before starting each application replica. The database
+connection and egress rule follow the configured `postgresql.service.port`.
+When the bundled database is enabled, the Atuin Pod also uses
+`postgresql.imagePullSecrets` to pull the PostgreSQL startup-check image.
+Its own `imagePullSecrets` remain in effect.
+Custom PostgreSQL images used for this check must provide `psql` and
+`timeout`. Each authenticated query has a 10-second deadline.
+Take and restore-test a backup before
+upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`
+with the reviewed chart and overrides. With earlier Helm versions, export
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
+and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification.
+Review retained database image repository and tag overrides before either upgrade
+command. When adopting PostgreSQL 18.7, change any explicit 18.6 tag override to
+`postgresql.image.tag: 18.7-trixie`. Preserve a deliberately compatible override. Inspect the data PVC and the effective
+PostgreSQL version after the rollout.
+
+PostgreSQL 19 uses a different major-version data directory. Before moving
+an existing PostgreSQL 18 database to 19, validate application support and
+follow the [PostgreSQL major-version migration guide](https://www.postgresql.org/docs/18/upgrading.html)
+using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
+[18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
+describes the bundled database migration process.
+
+Use `commonAnnotations` to apply chart-owned resource metadata annotations.
+Resource-specific
+values take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
+Set `enableServiceLinks: true` only for workloads
+requiring legacy Service environment-variable discovery.
+
+## Optional PostgreSQL cluster backup
+
+The optional subchart backup uses PostgreSQL 18.7 by default. When you
+override the database engine major, set
+`postgresql.backup.images.postgresql.tag` to a matching client and verify
+a fresh archive on a separate restore instance before resuming the schedule.
