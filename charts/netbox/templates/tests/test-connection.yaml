@@ -14,10 +14,9 @@ metadata:
   namespace: {{ include "netbox.namespace" . | quote }}
   labels:
     {{- include "netbox.labels" . | nindent 4 }}
-  annotations:
-    helm.sh/hook: test
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+  {{- include "netbox.renderAnnotations" (dict "root" $ "specific" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 2 }}
 spec:
+  enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
   restartPolicy: Never
   automountServiceAccountToken: false
   securityContext:

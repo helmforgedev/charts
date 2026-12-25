@@ -8,6 +8,7 @@ metadata:
   labels:
     {{- include "netbox.labels" . | nindent 4 }}
     app.kubernetes.io/component: housekeeping
+  {{- include "netbox.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   schedule: {{ .Values.housekeeping.schedule | quote }}
   concurrencyPolicy: {{ .Values.housekeeping.concurrencyPolicy }}
@@ -20,6 +21,7 @@ spec:
           labels:
             {{- include "netbox.componentSelectorLabels" (dict "root" . "component" "housekeeping") | nindent 12 }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: OnFailure
           serviceAccountName: {{ include "netbox.serviceAccountName" . }}
           automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}

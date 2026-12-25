@@ -226,3 +226,37 @@ path: charts/netbox/README.md
 version: 1.0
 date: 2026-07-31
 -->
+
+## Dependency upgrade considerations
+
+The bundled PostgreSQL subchart upgrades to 3.0.0 with PostgreSQL 18.7 explicitly pinned. The previous published parent
+used PostgreSQL 18.6; the minor upgrade preserves existing PostgreSQL 18 data directories. Keep custom database image
+overrides. For a separate PostgreSQL 19 migration, follow the [major-version migration
+guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
+verified logical backup into a new data directory.
+
+The Redis subchart upgrades to 4.0.1, changing the default engine from 8.10.2 to 8.12.2. Retain the existing
+authentication configuration and data PVCs. Verify client authentication and persisted data after the rollout.
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` with reviewed overrides. Earlier Helm versions can
+export release overrides with `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification.
+Review retained database image repository and tag overrides before either upgrade
+command. When adopting PostgreSQL 18.7, change any explicit 18.6 tag override to
+`postgresql.image.tag: 18.7-trixie`. Preserve a deliberately compatible override.
+Review any explicit `redis.image.tag` override as well before adopting Redis 8.12.2. Use `commonAnnotations` for resource metadata
+annotations. Resource-specific settings take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
+Enable `enableServiceLinks` only when a workload requires
+legacy Service environment-variable discovery.
+
+## Optional PostgreSQL cluster backup
+
+The optional subchart backup uses PostgreSQL 18.7 by default. When you
+override the database engine major, set
+`postgresql.backup.images.postgresql.tag` to a matching client and verify
+a fresh archive on a separate restore instance before resuming the schedule.
