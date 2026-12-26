@@ -397,11 +397,15 @@ names. Keycloak 26.8.4 can fail to read that history on MySQL. New databases
 initialized by this chart use uppercase column names. Existing data
 directories keep their original schema when Helm applies new values.
 
-Before upgrading a MySQL-backed install, stop every replica running the old
-version and take a database snapshot or dump. Restore it in an isolated
-instance and verify that the old Keycloak release can start. Connect as a
-database administrator to the Keycloak application database and check the
-Liquibase column names.
+Before upgrading a MySQL-backed install, record the current chart version,
+applied values, and effective Keycloak image, including custom tags and digests.
+Keep any exported values files private. Close application traffic and pause
+autoscaling and deployment reconciliation before stopping all old replicas.
+Confirm that their Pods have terminated. Keep them stopped while taking
+the database snapshot or dump and through the column renames. Restore the
+backup in an isolated instance and verify that the recorded Keycloak version
+and configuration can start against it. Connect as a database administrator
+to the Keycloak application database and check the Liquibase column names.
 
 ```sql
 SELECT TABLE_NAME, COLUMN_NAME
@@ -441,14 +445,15 @@ ALTER TABLE DATABASECHANGELOGLOCK
 ```
 
 Compare the history row count and column names before and after the rename.
-Apply the new chart, then check discovery, token issuance and existing realms.
-If you must roll back after 26.8.4 changes the database, keep traffic closed
-and stop every 26.8.4 replica before restoring the verified pre-upgrade backup.
-Pause autoscaling and deployment reconciliation if they could restart a replica.
-Confirm the Pods have terminated and keep them stopped through the restore.
-Verify the restored database, start 26.8.2 and confirm existing realms and
-client token requests before reopening traffic. This MySQL procedure does
-not apply to PostgreSQL.
+Apply the new chart in the maintenance window, then check discovery, token
+issuance and existing realms before resuming normal reconciliation and traffic.
+To roll back after the database changes, keep traffic closed and pause any
+autoscaler or reconciler that could restart the newer workload. Stop every
+newer replica and confirm the Pods have terminated. Keep them stopped while
+restoring and verifying the pre-upgrade backup. Redeploy the recorded chart,
+values, and Keycloak image, then confirm existing realms and client token
+requests before reopening traffic. This MySQL procedure does not apply
+to PostgreSQL.
 
 ## MySQL dependency upgrade
 
