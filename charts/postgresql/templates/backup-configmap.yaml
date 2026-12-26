@@ -14,12 +14,16 @@ data:
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
     archive="/backup/out/${BACKUP_ARCHIVE_PREFIX}-postgresql-${timestamp}.sql.gz"
     mkdir -p /backup/out
+    rm -f /backup/out/backup-file
+    dump="${archive%.gz}"
+    trap 'rm -f "$dump"' EXIT
     export PGPASSWORD="${POSTGRES_PASSWORD}"
     pg_dumpall ${PG_DUMPALL_EXTRA_ARGS:-} \
       --host="${DB_HOST}" \
       --port="${DB_PORT}" \
       --username=postgres \
-      --database=postgres | gzip -c > "${archive}"
+      --database=postgres --file="${dump}"
+    gzip -c "${dump}" > "${archive}"
     printf "%s" "${archive}" > /backup/out/backup-file
   upload-backup.sh: |
     #!/bin/sh
