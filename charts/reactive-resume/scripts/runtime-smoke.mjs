@@ -204,10 +204,20 @@ async function login(request) {
   assert.equal(user.role, "user");
 }
 async function pdf(request) {
-  // The first export starts Chromium and renders the document before responding.
+  // A cold native render may need to fetch the fallback fonts before responding.
   const response = await request("/api/openapi/resumes/" + resumeId + "/pdf", { timeout: 90_000 });
   if (response.status !== 200) {
     const detail = (await response.text()).slice(0, 1000);
+    try {
+      const logs = k(["logs", pod(), "-c", "reactive-resume", "--since=2m", "--tail=60"]);
+      console.error(
+        logs
+          .replaceAll(password, "[REDACTED]")
+          .replaceAll(cookies || "no-session-value", "[REDACTED]"),
+      );
+    } catch {
+      console.error("Unable to collect native PDF renderer logs from the application Pod");
+    }
     throw new Error(
       `Native server-side PDF export failed with HTTP ${response.status}: ${detail}`,
     );
