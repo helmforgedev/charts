@@ -59,6 +59,7 @@ Use `podAnnotations` for Pod template metadata.
 The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
 `postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
 Verify a restore into a separate database cluster before resuming the backup schedule.
+SQL backup jobs read the same database password Secret and key as the application.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is

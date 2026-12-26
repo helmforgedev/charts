@@ -183,7 +183,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if and (ne $type "sqlite") .Values.database.external.existingSecret -}}
   {{- .Values.database.external.existingSecret -}}
 {{- else -}}
-  {{- printf "%s-db" (include "authelia.fullname" .) -}}
+  {{- include "authelia.secretName" . -}}
 {{- end -}}
 {{- end -}}
 

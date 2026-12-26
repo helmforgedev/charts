@@ -121,3 +121,66 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
           value: true
+
+  - it: should use the generated application secret for bundled PostgreSQL backups
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: postgres
+      postgresql.enabled: true
+      postgresql.auth.password: fixture-password
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: test-authelia-secrets
+                key: db-password
+
+  - it: should use the existing application secret for bundled MySQL backups
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: mysql
+      mysql.enabled: true
+      mysql.auth.password: fixture-password
+      secrets.existingSecret: authelia-runtime
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: authelia-runtime
+                key: db-password
+
+  - it: should preserve an explicit external database secret and password key
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: postgres
+      database.external.host: database.example.com
+      database.external.existingSecret: external-db
+      database.external.existingSecretPasswordKey: sql-password
+      secrets.existingSecret: authelia-runtime
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: sql-password
