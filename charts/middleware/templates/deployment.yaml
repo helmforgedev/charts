@@ -3,6 +3,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  {{- include "middleware.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "middleware.fullname" . }}
   labels:
     {{- include "middleware.labels" . | nindent 4 }}
@@ -21,11 +22,12 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        checksum/external-database-secret: {{ include "middleware.externalDatabaseSecret" . | sha256sum }}
+        checksum/external-database-secret: {{ (include "middleware.externalDatabaseSecret" . | fromYaml).stringData | toYaml | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
