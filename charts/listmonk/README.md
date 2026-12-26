@@ -72,7 +72,7 @@ and the `listmonk` container. See [DESIGN.md](DESIGN.md),
 | `listmonk.admin.password` | `""` | Superadmin password (8+ characters); generated once when empty |
 | `listmonk.admin.existingSecret` | `""` | Existing Secret with the superadmin password |
 | `listmonk.admin.existingSecretPasswordKey` | `admin-password` | Key in that Secret |
-| `setup.waitImage` | `docker.io/library/postgres:18.6-alpine` | Image for the PostgreSQL wait |
+| `setup.waitImage` | `docker.io/library/postgres:18.7-alpine` | Image for the PostgreSQL wait |
 | `setup.databaseWaitTimeoutSeconds` | `300` | Seconds to wait for PostgreSQL |
 
 ### Deployment upgrades
@@ -122,7 +122,9 @@ External databases must let the Listmonk user create objects and the
 | `startupProbe.path` / `livenessProbe.path` / `readinessProbe.path` | `/health` | Probe paths |
 | `storage.enabled` / `storage.size` | `true` / `5Gi` | Uploads PVC |
 | `backup.enabled` | `false` | Scheduled `pg_dump` upload to S3 |
-| `backup.images.postgresql` | `docker.io/library/postgres:18.6-alpine` | `pg_dump` image; must not be older than the server |
+| `backup.images.postgresql` | `docker.io/library/postgres:18.7-alpine` | `pg_dump` image; must not be older than the server |
+| `backup.s3.credentialsFromPodIdentity` | `false` | Use ambient identity through a dedicated backup ServiceAccount |
+| `backup.s3.region` | `us-east-1` | AWS signing region for the identity uploader |
 | `backup.s3.existingSecret` | `""` | Existing S3 credential Secret |
 | `externalSecrets.enabled` | `false` | Render ExternalSecret resources |
 
@@ -172,3 +174,76 @@ Every key is documented in `values.yaml` and validated by
 | MITRE + NSA + SOC2 | **90.90909%** |
 
 > Security posture acceptable.
+
+## PostgreSQL dependency upgrade
+
+The bundled PostgreSQL dependency is now chart 3.0.0 with PostgreSQL 18.7
+explicitly pinned through `postgresql.image.tag`. Older releases of this
+parent chart used PostgreSQL 18.6. The 18.7 minor upgrade preserves the
+existing PostgreSQL 18 data format. Take and restore-test a backup before
+upgrading. With Helm 3.14 or later, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`
+with the reviewed chart and overrides. With earlier Helm versions, export
+release overrides using `helm get values RELEASE -n NAMESPACE -o yaml > overrides.yaml`
+and apply them with `helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f overrides.yaml`.
+Export into a new private directory with `umask 077` in a POSIX shell because
+the values file can contain credentials. Remove the file after verification.
+Review retained database image repository and tag overrides before either upgrade
+command. When adopting PostgreSQL 18.7, change any explicit 18.6 tag override to
+`postgresql.image.tag: 18.7-trixie`. Preserve a deliberately compatible override. Inspect the data PVC and the effective
+PostgreSQL version after the rollout.
+
+PostgreSQL 19 uses a different major-version data directory. Before moving
+an existing PostgreSQL 18 database to 19, validate application support and
+follow the [PostgreSQL major-version migration guide](https://www.postgresql.org/docs/18/upgrading.html)
+using a tested dump and restore or `pg_upgrade` procedure. The HelmForge
+[18-to-19 migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md)
+describes the bundled database migration process. When moving to PostgreSQL 19,
+select a compatible PostgreSQL 19 client for `backup.images.postgresql` before
+re-enabling scheduled backups. The backup client must be at least as new as the
+database server.
+
+Use `commonAnnotations` to apply chart-owned resource metadata annotations.
+Resource-specific
+values take precedence. Use `podAnnotations` to annotate Pods.
+Keep resource lifecycle annotations, such as `helm.sh/resource-policy: keep`, on
+individual resources intended to survive removal. Shared lifecycle annotations
+can retain obsolete resources after they are disabled.
+Set `enableServiceLinks: true` only for workloads
+requiring legacy Service environment-variable discovery.
+
+### Backup workload identity
+
+Existing static S3 credentials continue to use the MinIO client. For EKS
+IRSA or EKS Pod Identity, set `backup.s3.credentialsFromPodIdentity: true`
+and configure `backup.serviceAccount` with the associated role. Set
+`backup.s3.region` and the target bucket. For a pre-provisioned bucket,
+set `backup.s3.createBucketIfNotExists: false`. The AWS CLI discovers
+credentials from the pod, including injected web identity or container
+credentials, and no static S3 Secret is rendered. The backup service
+account is separate from the application service account. For IRSA, place the
+`eks.amazonaws.com/role-arn` annotation on that account and configure its IAM
+trust policy. For EKS Pod Identity, create the cluster/namespace/ServiceAccount
+association. The Kubernetes API token is not automatically mounted; the identity
+provider injects a purpose-specific token or credential endpoint. See the
+[Amazon EKS identity documentation](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-how-it-works.html).
+
+Treat the backup Pod as the identity boundary, including its database dump
+init container. Scope its identity to uploads and necessary multipart operations
+on the target bucket and prefix; allow bucket creation only when enabled. Keep
+restore access separately scoped. If cluster egress is restricted, permit
+DNS, the configured database listener and HTTPS to the S3 endpoint (and STS
+for IRSA). EKS Pod Identity also needs its agent credential endpoint, normally
+`169.254.170.23` or `[fd00:ec2::23]` depending on the cluster address family.
+Allow only the actual endpoint CIDRs and ports for that identity provider.
+
+Before upgrading the backup configuration or switching credential modes,
+suspend the backup schedule and let active and retrying Jobs finish. Verify a backup and restore with the new mode before
+resuming the schedule, and retain the former credentials securely until the
+cutover succeeds.
+
+## Optional PostgreSQL cluster backup
+
+The optional subchart backup uses PostgreSQL 18.7 by default. When you
+override the database engine major, set
+`postgresql.backup.images.postgresql.tag` to a matching client and verify
+a fresh archive on a separate restore instance before resuming the schedule.

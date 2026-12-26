@@ -15,7 +15,7 @@ Verify the pinned images:
 
 ```bash
 make image-verify IMAGE=docker.io/listmonk/listmonk:v6.2.0
-make image-verify IMAGE=docker.io/library/postgres:18.6-alpine
+make image-verify IMAGE=docker.io/library/postgres:18.7-alpine
 make image-verify IMAGE=docker.io/helmforge/mc:1.0.0
 ```
 

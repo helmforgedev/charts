@@ -146,17 +146,25 @@ user-password
 
 {{- define "listmonk.backupEnabled" -}}
 {{- if .Values.backup.enabled -}}
-  {{- if not .Values.backup.s3.endpoint -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.endpoint) -}}
     {{- fail "backup.s3.endpoint is required when backup.enabled is true" -}}
   {{- end -}}
   {{- if not .Values.backup.s3.bucket -}}
     {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (or (not .Values.backup.s3.accessKey) (not .Values.backup.s3.secretKey)) -}}
     {{- fail "backup requires either backup.s3.existingSecret or both backup.s3.accessKey and backup.s3.secretKey" -}}
   {{- end -}}
 true
 {{- end -}}
+{{- end -}}
+
+{{- define "listmonk.backupServiceAccountName" -}}
+{{- $backupServiceAccount := .Values.backup.serviceAccount | default dict -}}
+{{- if and (not (dig "create" true $backupServiceAccount)) (not $backupServiceAccount.name) -}}
+{{- fail "backup.serviceAccount.name is required when create is false" -}}
+{{- end -}}
+{{- default (printf "%s-backup" (include "listmonk.fullname" . | trunc 56 | trimSuffix "-")) $backupServiceAccount.name -}}
 {{- end -}}
 
 {{- define "listmonk.backupSecretName" -}}
@@ -257,4 +265,14 @@ admin-password
 {{- else -}}
 {{- $fullname -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "listmonk.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
 {{- end -}}

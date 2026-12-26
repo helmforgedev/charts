@@ -6,10 +6,7 @@ metadata:
   name: {{ include "listmonk.fullname" . }}-uploads
   labels:
     {{- include "listmonk.labels" . | nindent 4 }}
-  {{- with .Values.storage.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "listmonk.renderAnnotations" (dict "root" $ "specific" .Values.storage.annotations) | nindent 2 }}
 spec:
   accessModes:
     - {{ .Values.storage.accessMode }}
