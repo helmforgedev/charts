@@ -1,7 +1,7 @@
 # Langflow Helm Chart
 
 Langflow is a visual builder for AI workflows, RAG applications, agents, and integrations with model providers and vector databases.
-This HelmForge chart deploys the official `docker.io/langflowai/langflow:1.13.5` image with persistent local state by default and explicit
+This HelmForge chart deploys the official `docker.io/langflowai/langflow:1.14.0` image with persistent local state by default and explicit
 production paths for secret management, PostgreSQL-compatible databases, ingress, Gateway API, and horizontal scaling.
 
 Langflow 1.12 adds authorization changes, database migrations and curated default
@@ -39,6 +39,15 @@ configuration remains persistent, RWX storage. See [DESIGN.md](DESIGN.md) for th
 Authentication is required by default (`auth.autoLogin=false`). Automatic login
 is available only as an explicit development setting. The Deployment uses
 `Recreate` so old processes stop before a new version starts database migrations.
+
+## Upgrade to 1.14.0
+
+Back up the application database, flows, source data, and encryption key.
+ALTK Agent, Chroma Vector Store and Local DB components are retired in 1.14.0.
+Replace affected nodes manually, migrate source data and reconnect edges.
+Follow the [knowledge storage upgrade guide](https://docs.langflow.org/knowledge-storage-upgrade#replace-retired-components)
+and [1.14.0 release notes](https://github.com/langflow-ai/langflow/releases/tag/v1.14.0).
+Test the migrated workflows before enabling production traffic.
 
 ## Upgrade to 1.12
 
