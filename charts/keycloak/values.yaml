@@ -39,7 +39,7 @@ image:
   # -- Keycloak image repository
   repository: quay.io/keycloak/keycloak
   # -- Keycloak image tag
-  tag: "26.8.2"
+  tag: "26.8.4"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -788,27 +788,28 @@ mysql:
         #!/bin/sh
         set -eu
         mysql --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" <<'SQL'
+        -- Keep the column labels compatible with Liquibase's migration history reads.
         CREATE TABLE IF NOT EXISTS DATABASECHANGELOG (
-          id VARCHAR(255) NOT NULL,
-          author VARCHAR(255) NOT NULL,
-          filename VARCHAR(255) NOT NULL,
-          dateexecuted DATETIME NOT NULL,
-          orderexecuted INT NOT NULL,
-          exectype VARCHAR(10) NOT NULL,
-          md5sum VARCHAR(35),
-          description VARCHAR(255),
-          comments VARCHAR(255),
-          tag VARCHAR(255),
-          liquibase VARCHAR(20),
-          contexts VARCHAR(255),
-          labels VARCHAR(255),
-          deployment_id VARCHAR(10)
+          ID VARCHAR(255) NOT NULL,
+          AUTHOR VARCHAR(255) NOT NULL,
+          FILENAME VARCHAR(255) NOT NULL,
+          DATEEXECUTED DATETIME NOT NULL,
+          ORDEREXECUTED INT NOT NULL,
+          EXECTYPE VARCHAR(10) NOT NULL,
+          MD5SUM VARCHAR(35),
+          DESCRIPTION VARCHAR(255),
+          COMMENTS VARCHAR(255),
+          TAG VARCHAR(255),
+          LIQUIBASE VARCHAR(20),
+          CONTEXTS VARCHAR(255),
+          LABELS VARCHAR(255),
+          DEPLOYMENT_ID VARCHAR(10)
         );
         CREATE TABLE IF NOT EXISTS DATABASECHANGELOGLOCK (
-          id INT PRIMARY KEY,
-          locked BOOLEAN NOT NULL,
-          lockgranted DATETIME,
-          lockedby VARCHAR(255)
+          ID INT PRIMARY KEY,
+          LOCKED BOOLEAN NOT NULL,
+          LOCKGRANTED DATETIME,
+          LOCKEDBY VARCHAR(255)
         );
-        INSERT IGNORE INTO DATABASECHANGELOGLOCK (id, locked) VALUES (1, FALSE);
+        INSERT IGNORE INTO DATABASECHANGELOGLOCK (ID, LOCKED) VALUES (1, FALSE);
         SQL

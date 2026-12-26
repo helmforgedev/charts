@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Verify Keycloak 4.0.0 and its MySQL subchart upgrade on the k3d lab."""
+"""Verify a published Keycloak 4.0.1 MySQL-backed release against the 26.8.4 candidate."""
 import json
 import os
+import re
 import secrets
 import subprocess
 import uuid
@@ -14,7 +15,7 @@ from verify_upgrade import forward
 
 CHART = Path(__file__).resolve().parents[1]
 CONTEXT = os.environ.get("HELMFORGE_KUBE_CONTEXT", "k3d-helmforge-tests-wsl")
-OLD_VERSION = os.environ.get("HELMFORGE_PREVIOUS_CHART_VERSION", "4.0.0")
+OLD_VERSION = os.environ.get("HELMFORGE_PREVIOUS_CHART_VERSION", "4.0.1")
 
 
 def run():
@@ -102,6 +103,17 @@ def run():
         for name in old_app_pods:
             execute(*kub, "wait", "--for=delete", f"pod/{name}", "--timeout=3m")
         assert not app_pods()
+        assert "filename" in columns.splitlines() and null_rows == "0"
+        history_count = sql("SELECT COUNT(*) FROM DATABASECHANGELOG")
+        readme = (CHART / "README.md").read_text(encoding="utf-8")
+        migration = re.search(r"```sql\n(ALTER TABLE DATABASECHANGELOG\n.*?)\n```", readme, re.DOTALL)
+        assert migration, "The README must document the MySQL column normalization"
+        sql(migration.group(1))
+        normalized = sql("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() "
+                         "AND UPPER(TABLE_NAME) IN ('DATABASECHANGELOG', 'DATABASECHANGELOGLOCK') "
+                         "ORDER BY TABLE_NAME, ORDINAL_POSITION").splitlines()
+        assert len(normalized) == 18 and all(name == name.upper() for name in normalized), normalized
+        assert sql("SELECT COUNT(*) FROM DATABASECHANGELOG") == history_count
         try:
             execute(*helm, "upgrade", "demo", str(CHART), "--reset-then-reuse-values", *values,
                     "--wait", "--wait-for-jobs", "--timeout", "6m")
@@ -117,7 +129,7 @@ def run():
         assert sql("SELECT VERSION()").startswith("26.10.0")
         assert sql("SELECT payload FROM keycloak.helmforge_dependency_probe WHERE id=42") == "retained-42"
         deployment = json.loads(execute(*kub, "get", "deployment", "demo-keycloak", "-o", "json"))
-        assert any(container["image"] == "quay.io/keycloak/keycloak:26.8.2"
+        assert any(container["image"] == "quay.io/keycloak/keycloak:26.8.4"
                    for container in deployment["spec"]["template"]["spec"]["containers"])
         with forward(kub, 8080) as port:
             assert token("http://127.0.0.1:" + port, "retained")

@@ -88,11 +88,11 @@ Recommended reading before installation:
 
 ## Keycloak 26.8.x alignment
 
-This chart tracks the official Keycloak server image `quay.io/keycloak/keycloak:26.8.2`.
+This chart tracks the official Keycloak server image `quay.io/keycloak/keycloak:26.8.4`.
 
 Relevant 26.8.x operational changes to account for during rollout:
 
-- 26.8.2 supersedes 26.8.1 and includes security fixes; review the upstream migration guide before production rollout
+- review the upstream migration guide and the MySQL history upgrade procedure before production rollout
 - multi-cluster v1 (`multi-site`) is deprecated in favor of the `stateless` feature used by multi-cluster v2
 - Kubernetes pods expose their pod name as `KC_CACHE_EMBEDDED_NODE_NAME` for stable cache-node observability
 - large-table indexes skipped during schema migration can now be created automatically in the background on supported databases
@@ -253,7 +253,7 @@ postgresql:
 |-----------|-------------|---------|
 | `mode` | `dev` or `production` | `dev` |
 | `image.repository` | Keycloak image repository | `quay.io/keycloak/keycloak` |
-| `image.tag` | Keycloak image tag | `26.8.2` |
+| `image.tag` | Keycloak image tag | `26.8.4` |
 | `admin.existingSecret` | Existing secret for bootstrap admin credentials | `""` |
 | `https.enabled` | Enable native TLS in production and disable the application HTTP listener | `false` |
 | `https.existingSecret` | Existing Secret with PEM keys `tls.crt` and `tls.key` | `""` |
@@ -390,6 +390,66 @@ backup client to PostgreSQL 18.7 so existing PostgreSQL 18 volumes stay on the
 same major. That earlier release moved the MySQL chart to 2.4.2 and retained Keycloak 26.8.2.
 See the [transport, realm bootstrap and rollback guide](docs/private-bootstrap.md).
 
+## Upgrade Keycloak to 26.8.4 with MySQL
+
+Earlier HelmForge MySQL bootstrap scripts used lowercase Liquibase column
+names. Keycloak 26.8.4 can fail to read that history on MySQL. New databases
+initialized by this chart use uppercase column names. Existing data
+directories keep their original schema when Helm applies new values.
+
+Before upgrading a MySQL-backed install, stop every replica running the old
+version and take a database snapshot or dump. Restore it in an isolated
+instance and verify that the old Keycloak release can start. Connect as a
+database administrator to the Keycloak application database and check the
+Liquibase column names.
+
+```sql
+SELECT TABLE_NAME, COLUMN_NAME
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND UPPER(TABLE_NAME) IN ('DATABASECHANGELOG', 'DATABASECHANGELOGLOCK')
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+```
+
+When the prior chart-managed bootstrap created the two tables with all
+lowercase columns, run these case-only renames once while Keycloak is stopped.
+For a mixed-case schema, apply only the clauses whose column names differ
+from the uppercase names shown. Skip this step when the names already match.
+
+```sql
+ALTER TABLE DATABASECHANGELOG
+  RENAME COLUMN id TO ID,
+  RENAME COLUMN author TO AUTHOR,
+  RENAME COLUMN filename TO FILENAME,
+  RENAME COLUMN dateexecuted TO DATEEXECUTED,
+  RENAME COLUMN orderexecuted TO ORDEREXECUTED,
+  RENAME COLUMN exectype TO EXECTYPE,
+  RENAME COLUMN md5sum TO MD5SUM,
+  RENAME COLUMN description TO DESCRIPTION,
+  RENAME COLUMN comments TO COMMENTS,
+  RENAME COLUMN tag TO TAG,
+  RENAME COLUMN liquibase TO LIQUIBASE,
+  RENAME COLUMN contexts TO CONTEXTS,
+  RENAME COLUMN labels TO LABELS,
+  RENAME COLUMN deployment_id TO DEPLOYMENT_ID;
+
+ALTER TABLE DATABASECHANGELOGLOCK
+  RENAME COLUMN id TO ID,
+  RENAME COLUMN locked TO LOCKED,
+  RENAME COLUMN lockgranted TO LOCKGRANTED,
+  RENAME COLUMN lockedby TO LOCKEDBY;
+```
+
+Compare the history row count and column names before and after the rename.
+Apply the new chart, then check discovery, token issuance and existing realms.
+If you must roll back after 26.8.4 changes the database, keep traffic closed
+and stop every 26.8.4 replica before restoring the verified pre-upgrade backup.
+Pause autoscaling and deployment reconciliation if they could restart a replica.
+Confirm the Pods have terminated and keep them stopped through the restore.
+Verify the restored database, start 26.8.2 and confirm existing realms and
+client token requests before reopening traffic. This MySQL procedure does
+not apply to PostgreSQL.
+
 ## MySQL dependency upgrade
 
 The MySQL subchart advances from 2.4.2 to 3.0.0, both using the MySQL 26.10.0
@@ -400,8 +460,8 @@ server against an existing 26.10.0 data directory. Retain database credentials a
 claims and make a tested database backup. Before upgrading the database dependency,
 stop all Keycloak Pods according to the upstream
 [database migration procedure](https://www.keycloak.org/docs/latest/upgrading/#migrating-the-database).
-Verify token issuance and existing realms after the upgrade. The Keycloak server stays on 26.8.2;
-plan any separate application upgrade using the upstream compatibility guidance. The PostgreSQL
+Verify token issuance and existing realms after the dependency upgrade. Chart 4.0.1 kept Keycloak on 26.8.2.
+Follow the application upgrade procedure above before moving to 26.8.4. The PostgreSQL
 subchart and its existing 18.7 server pin are preserved. On Helm 3.14 or newer, use
 `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values`; on earlier releases export release overrides using
 `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and pass them using
