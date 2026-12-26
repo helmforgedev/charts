@@ -60,6 +60,11 @@ The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
 `postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
 Verify a restore into a separate database cluster before resuming the backup schedule.
 SQL backup jobs read the same database password Secret and key as the application.
+When using `secrets.existingSecret` without an explicit `database.external.existingSecret`, keep the application Secret's
+`db-password` key available for the backup Job. Use `database.external.existingSecret` and its password-key setting for a
+separately managed database credential.
+SQLite backup reads the data claim with the application Pod and container security contexts so it can archive files owned by
+the application, including private filesystem notifications.
 
 For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
 ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is
@@ -67,6 +72,8 @@ disabled by default via `backup.serviceAccount.automountServiceAccountToken: fal
 ServiceAccount and EKS Pod Identity uses a namespace/ServiceAccount association, both with a separate projected AWS token.
 Enable the API token explicitly only when the configured provider requires it. Ambient AWS credentials are available at Pod
 scope, including dump and archive containers; use trusted pinned backup images and a role scoped to the exact bucket prefix.
+Pre-provision the destination bucket and set `backup.s3.createBucketIfNotExists: false` when the role only has access to
+backup objects under the chosen prefix.
 Restrict node metadata and allow the provider's required DNS, HTTPS and credential endpoint egress, including appropriate
 IPv4 and IPv6 addresses. See [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
 and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).

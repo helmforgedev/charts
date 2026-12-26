@@ -30,16 +30,19 @@ spec:
           {{- else }}
           automountServiceAccountToken: false
           {{- end }}
+          {{- $dbType := include "authelia.dbType" . }}
+          {{- if eq $dbType "sqlite" }}
+          {{- with .Values.podSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- end }}
           initContainers:
-            {{- $dbType := include "authelia.dbType" . }}
             {{- if eq $dbType "sqlite" }}
             - name: sqlite-backup
               image: "{{ .Values.backup.images.sqlite.repository }}:{{ .Values.backup.images.sqlite.tag }}"
               securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
+                {{- toYaml .Values.securityContext | nindent 16 }}
               imagePullPolicy: {{ .Values.backup.images.sqlite.pullPolicy }}
               command: ["/bin/sh", "/scripts/sqlite-backup.sh"]
               {{- with .Values.backup.resources }}
