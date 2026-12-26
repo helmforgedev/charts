@@ -168,7 +168,7 @@ async function forward(action) {
   }
 }
 function client(base) {
-  return (path, { method = "GET", json, body, anonymous = false } = {}) =>
+  return (path, { method = "GET", json, body, anonymous = false, timeout = 30_000 } = {}) =>
     fetch(base + path, {
       method,
       headers: {
@@ -178,7 +178,7 @@ function client(base) {
       },
       body: json ? JSON.stringify(json) : body,
       redirect: "manual",
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(timeout),
     });
 }
 async function login(request) {
@@ -204,7 +204,8 @@ async function login(request) {
   assert.equal(user.role, "user");
 }
 async function pdf(request) {
-  const response = await request("/api/openapi/resumes/" + resumeId + "/pdf");
+  // The first export starts Chromium and renders the document before responding.
+  const response = await request("/api/openapi/resumes/" + resumeId + "/pdf", { timeout: 90_000 });
   if (response.status !== 200) {
     const detail = (await response.text()).slice(0, 1000);
     throw new Error(
