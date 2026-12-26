@@ -2,6 +2,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  {{- include "authelia.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "authelia.fullname" . }}
   labels:
     {{- include "authelia.labels" . | nindent 4 }}
@@ -26,6 +27,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -38,7 +40,6 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      enableServiceLinks: false
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- if and (ne (include "authelia.dbType" .) "sqlite") (not .Values.redis.enabled) }}
       {{- $dbHost := include "authelia.dbHost" . }}

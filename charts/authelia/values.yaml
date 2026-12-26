@@ -8,6 +8,12 @@ nameOverride: ""
 fullnameOverride: ""
 commonLabels: {}
 
+# -- Common annotations on chart-owned resource metadata. Use podAnnotations for Pod templates.
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 # =============================================================================
 # Image
 # =============================================================================
@@ -458,6 +464,13 @@ podAnnotations: {}
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    # -- Mount the Kubernetes API token only when the configured identity provider explicitly requires it.
+    automountServiceAccountToken: false
   # -- Enable built-in backup CronJob (SQLite tar or pg_dump/mysqldump + S3 upload)
   enabled: false
   # -- Backup schedule in Cron format
@@ -487,13 +500,17 @@ backup:
       pullPolicy: IfNotPresent
     postgresql:
       repository: docker.io/library/postgres
-      tag: "18.3-trixie"
+      tag: "18.7-trixie"
       pullPolicy: IfNotPresent
     mysql:
       repository: docker.io/library/mysql
-      tag: "8.4"
+      tag: "26.10.0"
       pullPolicy: IfNotPresent
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
     # -- Target bucket name
@@ -570,6 +587,14 @@ externalSecrets:
 # =============================================================================
 
 postgresql:
+  # -- Preserve the existing PostgreSQL 18 data directory.
+  image:
+    tag: "18.7-trixie"
+  backup:
+    images:
+      postgresql:
+        # -- Match the bundled server for restores from the optional PostgreSQL subchart backup.
+        tag: "18.7-trixie"
   # -- Enable the local PostgreSQL chart
   enabled: false
   architecture: standalone

@@ -33,6 +33,18 @@ tests:
       - equal:
           path: spec.schedule
           value: "0 2 * * *"
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.fsGroup
+          value: 1000
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.runAsGroup
+          value: 1000
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].securityContext.capabilities.drop
+          content: ALL
 
   - it: should render ConfigMap with sqlite backup script by default
     template: templates/backup-configmap.yaml
@@ -81,3 +93,106 @@ tests:
           of: ConfigMap
       - isNotNull:
           path: data["mysql-backup.sh"]
+
+  - it: should configure workload identity without static S3 credentials
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.serviceAccountName
+          value: test-authelia-backup
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: AWS_REGION
+            value: us-east-1
+      - notContains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: S3_ACCESS_KEY
+          any: true
+
+  - it: should honor an explicit backup API token opt-in
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.amazonaws.com
+      backup.s3.bucket: backups
+      backup.s3.credentialsFromPodIdentity: true
+      backup.s3.region: us-east-1
+      backup.serviceAccount.automountServiceAccountToken: true
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.automountServiceAccountToken
+          value: true
+
+  - it: should use the generated application secret for bundled PostgreSQL backups
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: postgres
+      postgresql.enabled: true
+      postgresql.auth.password: fixture-password
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: test-authelia-secrets
+                key: db-password
+
+  - it: should use the existing application secret for bundled MySQL backups
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: mysql
+      mysql.enabled: true
+      mysql.auth.password: fixture-password
+      secrets.existingSecret: authelia-runtime
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: authelia-runtime
+                key: db-password
+
+  - it: should preserve an explicit external database secret and password key
+    template: templates/backup-cronjob.yaml
+    set:
+      backup.enabled: true
+      backup.s3.endpoint: https://s3.example.com
+      backup.s3.bucket: backups
+      backup.s3.existingSecret: object-store
+      database.type: postgres
+      database.external.host: database.example.com
+      database.external.existingSecret: external-db
+      database.external.existingSecretPasswordKey: sql-password
+      secrets.existingSecret: authelia-runtime
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: sql-password

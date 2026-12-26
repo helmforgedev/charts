@@ -361,3 +361,21 @@ tests:
           content:
             name: MY_VAR
             value: "test"
+
+  - it: disables Service environment links when the value is absent in reused release values
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+
+  - it: honors explicit Service environment link opt-in
+    template: templates/deployment.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
