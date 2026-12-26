@@ -295,10 +295,17 @@ disabled
   {{- if not .Values.backup.s3.bucket -}}
     {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.accessKey) -}}
+
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.s3.region) -}}
+{{- fail "backup.s3.region is required with workload identity" -}}
+{{- end -}}
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+{{- fail "backup.serviceAccount.name is required when workload identity is enabled and backup.serviceAccount.create is false" -}}
+{{- end -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.accessKey) -}}
     {{- fail "backup.s3.accessKey or backup.s3.existingSecret is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.secretKey) -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.secretKey) -}}
     {{- fail "backup.s3.secretKey or backup.s3.existingSecret is required when backup.enabled is true" -}}
   {{- end -}}
   {{- if eq .Values.database.mode "external" -}}
@@ -371,4 +378,19 @@ true
 {{- else -}}
 {{- include "open-webui.databaseSecretKey" . -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "open-webui.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+
+{{- define "open-webui.backupServiceAccountName" -}}
+{{- default (printf "%s-backup" (include "open-webui.fullname" .)) .Values.backup.serviceAccount.name -}}
 {{- end -}}

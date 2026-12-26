@@ -117,8 +117,8 @@ discovered through the subchart contract. For an external database, backup
 connection fields and a password Secret are intentionally explicit because a
 complete `DATABASE_URL` Secret cannot be safely parsed by Helm templates.
 
-Backup archives are streamed through a shared `emptyDir` from `pg_dump` to the
-pinned HelmForge MinIO client image. Backup retention, encryption, lifecycle,
+Backup Jobs complete and compress the SQL dump in a shared `emptyDir` before the
+pinned HelmForge MinIO client image uploads the archive. Backup retention, encryption, lifecycle,
 restore validation, and disaster-recovery replication belong to the target
 object-storage policy.
 

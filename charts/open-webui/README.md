@@ -24,6 +24,55 @@ label. The data PVC stores SQLite, uploads, and embedding assets. Optional
 PostgreSQL and Redis dependencies provide production data and WebSocket paths.
 The [design document](DESIGN.md) explains why the chart remains single-replica.
 
+## Dependency upgrade considerations
+
+With Helm 3.14 or newer, use `helm upgrade RELEASE CHART -n NAMESPACE --reset-then-reuse-values` to load the updated
+chart defaults and preserve the release overrides. With earlier Helm versions, export only user-supplied values
+using `helm get values RELEASE -n NAMESPACE -o yaml > retained-values.yaml` and apply them with
+`helm upgrade RELEASE CHART -n NAMESPACE --reset-values -f retained-values.yaml`. Keep the exported values file private.
+
+Review retained application and dependency image repository, tag, and digest overrides where supported.
+Explicit overrides remain effective with both upgrade commands. To adopt an intended compatible image change, update or remove
+only the corresponding stale overrides and keep the selected tag and digest consistent. Preserve deliberate custom engine pins
+and storage compatibility, and verify the resolved images in the rendered release before upgrading.
+
+For a deliberate PostgreSQL 19 cutover, also set `backup.images.postgresql: docker.io/library/postgres:19.0-trixie`
+and verify a new backup restores against the target server. Match the backup client to custom or external database versions.
+The database backup Job fails before upload if the SQL dump or compression fails.
+The backup workspace must fit the uncompressed and compressed dump during compression.
+
+PostgreSQL subchart 3.0.0 defaults to PostgreSQL 19. This parent retains PostgreSQL 18.7, previously PostgreSQL 18.6, to preserve
+existing data directory compatibility. Preserve custom engine image overrides. To migrate PostgreSQL 19, follow the [major
+migration guide](https://github.com/helmforgedev/charts/blob/main/charts/postgresql/docs/migration-18-to-19.md) and restore a
+logical backup onto a fresh claim. Redis subchart 4.0.1 uses Redis 8.12.2, previously Redis 8.10.2. Back up persistent data prior
+to upgrade. Set `enableServiceLinks: true` only for custom integrations needing Service environment variables. Use
+`commonAnnotations` for chart-owned resource metadata. Resource-specific annotations take precedence.
+Apply lifecycle annotations, including Helm hooks and resource retention policies, only to the intended resource. A common annotation
+affects all chart-owned resource metadata and can change their lifecycle.
+Use `podAnnotations` for Pod template metadata.
+
+The optional PostgreSQL subchart backup uses a separate cluster-wide dump. Keep
+`postgresql.backup.images.postgresql.tag` on the same major as the bundled server, including after an engine override.
+Verify a restore into a separate database cluster before resuming the backup schedule.
+
+For AWS S3 backups, set `backup.s3.credentialsFromPodIdentity: true` and `backup.s3.region` and configure the dedicated backup
+ServiceAccount in `backup.serviceAccount`. Existing static credentials remain supported. The ordinary Kubernetes API token is
+disabled by default via `backup.serviceAccount.automountServiceAccountToken: false`. IRSA uses the `eks.amazonaws.com/role-arn` annotation on the dedicated
+ServiceAccount and EKS Pod Identity uses a namespace/ServiceAccount association, both with a separate projected AWS token.
+Enable the API token explicitly only when the configured provider requires it. Ambient AWS credentials are available at Pod
+scope, including dump and archive containers; use trusted pinned backup images and a role scoped to the exact bucket prefix.
+Restrict node metadata and allow the provider's required DNS, HTTPS and credential endpoint egress, including appropriate
+IPv4 and IPv6 addresses. See [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+and [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html).
+
+Before any chart upgrade or rollback that changes the backup script, client or uploader image, credentials, or workload identity,
+suspend the existing backup CronJob and wait for all previously created backup Jobs, including manual Jobs and retries, to finish. Keep their current static Secret, ServiceAccount and identity bindings
+available until the Jobs finish. Apply the target chart revision with `backup.suspend: true`, verify a manual backup and its restore, then
+resume scheduled backups. Drain outstanding Jobs before rollback and keep the target revision's schedule suspended. A Helm rollback may
+restore `backup.suspend: false`; use `helm upgrade` with the previous chart version, retained values and `backup.suspend: true`, or
+keep `backup.enabled: false` when the target version lacks suspension. Verify a manual backup and restore before enabling the schedule.
+This prevents retries from using a changed backup script or losing their authentication resources.
+
 ## Installation
 
 Install from the signed OCI registry:
@@ -155,7 +204,7 @@ Enabling ingress without at least one host fails during rendering.
 
 ### PostgreSQL backups
 
-The backup job streams `pg_dump` output to S3-compatible storage. Use an
+The backup Job completes a `pg_dump`, compresses the verified dump in its shared workspace, and uploads it to S3-compatible storage. Use an
 existing Secret for object-storage credentials:
 
 ```yaml

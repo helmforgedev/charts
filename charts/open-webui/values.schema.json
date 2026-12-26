@@ -5,6 +5,8 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
     "global": { "type": "object", "additionalProperties": true },
     "nameOverride": { "type": "string", "default": "" },
     "fullnameOverride": { "type": "string", "default": "" },
@@ -227,6 +229,7 @@
       "additionalProperties": false,
       "required": ["enabled", "schedule", "suspend", "concurrencyPolicy", "successfulJobsHistoryLimit", "failedJobsHistoryLimit", "backoffLimit", "archivePrefix", "images", "resources", "database", "s3"],
       "properties": {
+        "serviceAccount": { "type": "object", "properties": { "create": {"type": "boolean"}, "name": {"type": "string"}, "annotations": {"type": "object", "additionalProperties": {"type": "string"}}, "automountServiceAccountToken": {"type": "boolean", "default": false} } },
         "enabled": { "type": "boolean" },
         "schedule": { "type": "string", "minLength": 1 },
         "suspend": { "type": "boolean" },
@@ -264,6 +267,8 @@
           "additionalProperties": false,
           "required": ["endpoint", "bucket", "prefix", "createBucketIfNotExists", "existingSecret", "existingSecretAccessKeyKey", "existingSecretSecretKeyKey", "accessKey", "secretKey"],
           "properties": {
+            "credentialsFromPodIdentity": {"type": "boolean"},
+            "region": {"type": "string"},
             "endpoint": { "type": "string" },
             "bucket": { "type": "string" },
             "prefix": { "type": "string" },
