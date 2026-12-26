@@ -3,9 +3,9 @@
 
 RustFS provides an S3-compatible object API and web console. This chart uses the
 HelmForge naming, labels, security, persistence, CI scenarios, and test conventions.
-It has no chart dependencies. RustFS is pinned to `1.0.7`, verified against the
-[official release](https://github.com/rustfs/rustfs/releases/tag/1.0.7) and
-[official image tag](https://hub.docker.com/r/rustfs/rustfs/tags?name=1.0.7).
+It has no chart dependencies. RustFS is pinned to `1.1.0`, verified against the
+[official release](https://github.com/rustfs/rustfs/releases/tag/1.1.0) and
+[official image tag](https://hub.docker.com/r/rustfs/rustfs/tags?name=1.1.0).
 
 ## Features
 
@@ -90,6 +90,20 @@ level procedure outside this chart. PVCs created by the StatefulSet are retained
 when the release is removed. Back up data and test restores before upgrades.
 
 ## Upgrading
+
+### To 1.1.0
+
+RustFS 1.1.0 rejects deployments with heterogeneous erasure-set widths.
+Before upgrading, confirm every pool has the same erasure-set width and
+verify an independent backup. Keep the 1.0.7 image override on an existing
+heterogeneous topology until the data can be migrated to homogeneous pools.
+See the [1.1.0 release](https://github.com/rustfs/rustfs/releases/tag/1.1.0).
+
+For existing chart-managed storage, use `helm upgrade` against the cluster so
+Helm can read and preserve the existing StatefulSet's immutable claim labels.
+Use `--dry-run=server` to preview the upgrade. When deploying from offline
+renders, preserve the installed `volumeClaimTemplates[].metadata.labels` for
+the `data` claim in the rendered StatefulSet.
 
 ### To 1.0.7
 
@@ -224,7 +238,7 @@ for constraints. Important settings:
 | --- | --- | --- |
 | `architecture` | `standalone` | Storage topology |
 | `replicaCount` | `1` | Must be one for standalone, at least four for distributed |
-| `image.repository` / `image.tag` | `docker.io/rustfs/rustfs` / `1.0.7` | Server image |
+| `image.repository` / `image.tag` | `docker.io/rustfs/rustfs` / `1.1.0` | Server image |
 | `enableServiceLinks` | `false` | Inject legacy Service environment variables |
 | `image.digest` | empty | Overrides tag when supplied |
 | `containerPorts.api` | `9000` | Real S3 API and internode RPC listener |

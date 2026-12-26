@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: Apache-2.0
+suite: rustfs Service links
+templates:
+  - templates/*.yaml
+  - templates/tests/*.yaml
+tests:
+  - it: renders StatefulSet Service links for legacy missing
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit false
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders StatefulSet Service links for explicit true
+    template: templates/statefulset.yaml
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Job Service links for legacy missing
+    template: templates/replication-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replication-bucket-values.yaml
+    set:
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit false
+    template: templates/replication-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replication-bucket-values.yaml
+    set:
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+  - it: renders Job Service links for explicit true
+    template: templates/replication-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    values:
+      - ../ci/replication-bucket-values.yaml
+    set:
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: true
+  - it: renders Pod Service links for legacy missing
+    template: templates/tests/test-connection.yaml
+    documentSelector:
+      path: kind
+      value: Pod
+    set:
+      tests.enabled: true
+      enableServiceLinks: null
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: false
+  - it: renders Pod Service links for explicit false
+    template: templates/tests/test-connection.yaml
+    documentSelector:
+      path: kind
+      value: Pod
+    set:
+      tests.enabled: true
+      enableServiceLinks: false
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: false
+  - it: renders Pod Service links for explicit true
+    template: templates/tests/test-connection.yaml
+    documentSelector:
+      path: kind
+      value: Pod
+    set:
+      tests.enabled: true
+      enableServiceLinks: true
+    asserts:
+      - equal:
+          path: spec.enableServiceLinks
+          value: true
