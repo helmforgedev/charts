@@ -37,3 +37,28 @@ tests:
       - equal:
           path: spec.type
           value: LoadBalancer
+
+  - it: should merge common annotations and isolate service overrides
+    documentIndex: 0
+    set:
+      commonAnnotations:
+        helmforge.dev/common: inherited
+        helmforge.dev/override: common-value
+      service.annotations:
+        helmforge.dev/override: ""
+        helmforge.dev/service-only: service
+      serviceAccount.create: true
+      serviceAccount.annotations:
+        helmforge.dev/account-only: account
+    asserts:
+      - equal:
+          path: metadata.annotations["helmforge.dev/common"]
+          value: inherited
+      - equal:
+          path: metadata.annotations["helmforge.dev/override"]
+          value: ""
+      - equal:
+          path: metadata.annotations["helmforge.dev/service-only"]
+          value: service
+      - notExists:
+          path: metadata.annotations["helmforge.dev/account-only"]

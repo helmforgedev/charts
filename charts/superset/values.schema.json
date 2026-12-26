@@ -5,6 +5,8 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "enableServiceLinks": { "type": "boolean", "default": false },
+    "commonAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
     "global": {
       "type": "object",
       "description": "Global settings shared by the chart.",
@@ -283,6 +285,7 @@
       "type": "object",
       "description": "Scheduled PostgreSQL backups to S3-compatible storage",
       "properties": {
+        "serviceAccount": { "type": "object", "properties": { "create": {"type": "boolean"}, "name": {"type": "string"}, "annotations": {"type": "object", "additionalProperties": {"type": "string"}}, "automountServiceAccountToken": {"type": "boolean", "default": false} } },
         "enabled": { "type": "boolean", "description": "Enable scheduled backups", "default": false },
         "schedule": { "type": "string", "description": "Cron schedule for backups", "default": "0 3 * * *" },
         "suspend": { "type": "boolean", "description": "Suspend the CronJob", "default": false },
@@ -304,6 +307,8 @@
           "type": "object",
           "description": "S3-compatible storage configuration",
           "properties": {
+            "credentialsFromPodIdentity": {"type": "boolean"},
+            "region": {"type": "string"},
             "endpoint": { "type": "string" },
             "bucket": { "type": "string" },
             "prefix": { "type": "string" },

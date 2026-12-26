@@ -3,6 +3,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
+  {{- include "superset.renderAnnotations" (dict "root" .) | nindent 2 }}
   name: {{ include "superset.fullname" . }}-backup
   labels:
     {{- include "superset.labels" . | nindent 4 }}
@@ -20,8 +21,14 @@ spec:
           labels:
             {{- include "superset.selectorLabels" . | nindent 12 }}
         spec:
+          enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
           restartPolicy: Never
+          {{- if .Values.backup.s3.credentialsFromPodIdentity }}
+          serviceAccountName: {{ include "superset.backupServiceAccountName" . }}
+          automountServiceAccountToken: {{ .Values.backup.serviceAccount.automountServiceAccountToken | default false }}
+          {{- else }}
           automountServiceAccountToken: false
+          {{- end }}
           {{- with .Values.podSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
@@ -96,6 +103,12 @@ spec:
                   value: {{ ternary "true" "false" .Values.backup.s3.createBucketIfNotExists | quote }}
                 - name: MC_CONFIG_DIR
                   value: /backup/out/.mc
+                {{- if .Values.backup.s3.credentialsFromPodIdentity }}
+                - name: AWS_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.backup.s3.region | quote }}
+                {{- else }}
                 - name: S3_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
@@ -106,6 +119,7 @@ spec:
                     secretKeyRef:
                       name: {{ include "superset.backupSecretName" . }}
                       key: {{ .Values.backup.s3.existingSecretSecretKeyKey }}
+                {{- end }}
               resources:
                 {{- toYaml .Values.backup.resources | nindent 16 }}
               volumeMounts:

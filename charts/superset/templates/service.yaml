@@ -6,10 +6,7 @@ metadata:
   labels:
     {{- include "superset.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
-  {{- with .Values.service.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "superset.renderAnnotations" (dict "root" . "specific" .Values.service.annotations) | nindent 2 }}
 spec:
   type: {{ .Values.service.type }}
   ports:

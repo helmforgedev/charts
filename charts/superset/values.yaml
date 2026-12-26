@@ -12,6 +12,12 @@ fullnameOverride: ""
 # -- Labels added to every resource created by this chart
 commonLabels: {}
 
+# -- Common annotations on chart-owned resource metadata. Use podAnnotations for Pod templates.
+commonAnnotations: {}
+
+# -- Inject Kubernetes Service environment variables into application pods
+enableServiceLinks: false
+
 image:
   # -- Superset container image repository
   repository: docker.io/apache/superset
@@ -292,6 +298,13 @@ networkPolicy:
 # =============================================================================
 
 backup:
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for workload identity backups
+    create: true
+    name: ""
+    annotations: {}
+    # -- Mount the Kubernetes API token only when the configured identity provider explicitly requires it.
+    automountServiceAccountToken: false
   # -- Enable scheduled PostgreSQL backups to S3-compatible storage
   enabled: false
   # -- Cron schedule for backups (default: daily at 03:00 UTC)
@@ -310,12 +323,16 @@ backup:
   archivePrefix: superset
   images:
     # -- Image used for PostgreSQL backup (must have pg_dump)
-    postgresql: docker.io/library/postgres:18.0-alpine3.22
+    postgresql: docker.io/library/postgres:18.7-trixie
     # -- Image used for S3 upload (MinIO client)
     uploader: docker.io/helmforge/mc:1.0.0
   # -- Resources for backup containers
   resources: {}
   s3:
+    # -- Use ambient workload identity instead of static credentials
+    credentialsFromPodIdentity: false
+    # -- AWS region for workload identity
+    region: ""
     # -- S3-compatible endpoint URL
     endpoint: ""
     # -- Target bucket name
@@ -407,6 +424,14 @@ extraManifests: []
 # =============================================================================
 
 postgresql:
+  # -- Preserve the existing PostgreSQL 18 data directory.
+  image:
+    tag: "18.7-trixie"
+  backup:
+    images:
+      postgresql:
+        # -- Match the bundled server for restores from the optional PostgreSQL subchart backup.
+        tag: "18.7-trixie"
   # -- Enable PostgreSQL subchart
   enabled: true
   # -- PostgreSQL deployment mode

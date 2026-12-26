@@ -412,10 +412,17 @@ workload pods — never by the init Job itself.
   {{- if not .Values.backup.s3.bucket -}}
     {{- fail "backup.s3.bucket is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.accessKey) -}}
+
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.s3.region) -}}
+{{- fail "backup.s3.region is required with workload identity" -}}
+{{- end -}}
+{{- if and .Values.backup.enabled .Values.backup.s3.credentialsFromPodIdentity (not .Values.backup.serviceAccount.create) (not .Values.backup.serviceAccount.name) -}}
+{{- fail "backup.serviceAccount.name is required when workload identity is enabled and backup.serviceAccount.create is false" -}}
+{{- end -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.accessKey) -}}
     {{- fail "backup.s3.accessKey or backup.s3.existingSecret is required when backup.enabled is true" -}}
   {{- end -}}
-  {{- if and (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.secretKey) -}}
+  {{- if and (not .Values.backup.s3.credentialsFromPodIdentity) (not .Values.backup.s3.existingSecret) (not .Values.backup.s3.secretKey) -}}
     {{- fail "backup.s3.secretKey or backup.s3.existingSecret is required when backup.enabled is true" -}}
   {{- end -}}
 true
@@ -474,4 +481,31 @@ true
 {{- else -}}
 {{- include "superset.databaseSecretKey" . -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "superset.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+{{ toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+
+{{- define "superset.backupServiceAccountName" -}}
+{{- default (printf "%s-backup" (include "superset.fullname" .)) .Values.backup.serviceAccount.name -}}
+{{- end -}}
+
+{{- define "superset.applicationCredentialPayload" -}}
+{{- $payload := dict -}}
+{{- $backup := printf "%s-backup" (include "superset.fullname" .) -}}
+{{- range (splitList "\n---" (include (print $.Template.BasePath "/secret.yaml") .)) -}}
+  {{- $secret := . | fromYaml -}}
+  {{- if and (eq ($secret.kind | default "") "Secret") (ne $secret.metadata.name $backup) -}}
+    {{- $_ := set $payload $secret.metadata.name ($secret.data | default dict) -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $payload -}}
 {{- end -}}

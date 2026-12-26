@@ -3,6 +3,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
+  {{- include "superset.renderAnnotations" (dict "root" .) | nindent 2 }}
   # Managed Job (NOT a post-install hook): it must run CONCURRENTLY with the
   # workloads so the wait-for-init initContainers below can block on its
   # completion. As a post-install hook it ran AFTER --wait, so the web/worker/beat
@@ -21,6 +22,7 @@ spec:
         {{- include "superset.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: init
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
