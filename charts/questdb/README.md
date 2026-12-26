@@ -135,6 +135,19 @@ snapshots are not claimed to be consistent.
 
 ## Upgrade safety
 
+QuestDB 10.3.0 restricts cross-origin browser requests and unauthenticated
+custom Host values. Configure http.browser.allowed.origins and
+http.allowed.hosts via questdb.serverConfig if required. Review the changed
+TLS termination setting, live-view rebuild, ordering and stricter SQL rules,
+plus the WAL conversion procedure in the [release notes](https://github.com/questdb/questdb/releases/tag/10.3.0).
+Older versions cannot open tables modified by 10.3.0 without the documented
+downgrade preparation, and cannot open new sub-hour partitions. Retain an
+independent verified backup before allowing the new version to write data.
+Chart-owned pods use Kubernetes DNS for Service discovery. Releases upgrading
+from earlier chart versions now disable the Service environment variables that
+Kubernetes previously injected by default. Set `enableServiceLinks: true` before
+upgrading if a companion container requires those legacy variables.
+
 Back up and verify the retained database before upgrading. Pin the target chart
 version explicitly, review rendered changes, and preserve the PVC, authentication
 Secret contract, UID/GID, and protocol settings. Use `--reuse-values` only when
