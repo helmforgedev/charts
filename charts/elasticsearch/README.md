@@ -195,7 +195,7 @@ dataTiers:
 | `namespaceOverride` | Namespace for chart-managed namespaced resources | `""` |
 | `clusterName` | Elasticsearch cluster name | `helmforge-cluster` |
 | `image.repository` | Elasticsearch image | `docker.io/library/elasticsearch` |
-| `image.tag` | Image tag | `9.5.7` |
+| `image.tag` | Image tag | `9.6.0` |
 | `containerPorts.http` | Elasticsearch HTTP process listener | `9200` |
 | `containerPorts.transport` | Elasticsearch transport process listener | `9300` |
 | `nameOverride` | Override chart name | `""` |
@@ -309,7 +309,7 @@ dataTiers:
 | Parameter | Description | Default |
 |---|---|---|
 | `kibana.enabled` | Deploy Kibana alongside Elasticsearch | `false` |
-| `kibana.image.tag` | Kibana version (must match ES version) | `9.5.7` |
+| `kibana.image.tag` | Kibana version (must match ES version) | `9.6.0` |
 | `kibana.replicaCount` | Kibana replica count | `1` |
 | `kibana.containerPort` | Kibana process listener | `5601` |
 | `kibana.service.port` | Kibana Service port | `5601` |
@@ -395,6 +395,16 @@ The chart does not install either controller.
 | `priorityClassName` | Priority class | `""` |
 
 ## Upgrade Notes
+
+Elasticsearch and optional Kibana advance together to 9.6.0. Review the
+[Elasticsearch release notes](https://www.elastic.co/docs/release-notes/elasticsearch)
+and [Kibana release notes](https://www.elastic.co/docs/release-notes/kibana),
+including ingest and index lifecycle behavior. Verify snapshots and test
+representative queries before upgrading a production cluster.
+
+Kibana checks its status endpoint during startup for up to ten minutes before
+normal liveness and readiness probes begin. Allow sufficient Helm timeout for
+initial startup on slower nodes.
 
 ### Version 2 breaking changes
 
