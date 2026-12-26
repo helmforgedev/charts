@@ -198,3 +198,12 @@ The optional subchart backup uses PostgreSQL 18.7 by default. When you
 override the database engine major, set
 `postgresql.backup.images.postgresql.tag` to a matching client and verify
 a fresh archive on a separate restore instance before resuming the schedule.
+
+The bundled PostgreSQL NetworkPolicy also selects the backup Pods. Its
+default egress allows DNS. Before enabling the optional backup, add narrowly
+scoped `postgresql.networkPolicy.egress.extraEgress` rules for TCP to the
+bundled PostgreSQL Pods on the configured service port and for the S3
+endpoint on its configured port. Match database Pods by their release
+instance and `app.kubernetes.io/name: postgresql`. Use a Pod selector for
+an in-cluster S3 service or an endpoint CIDR for an external service. Keep
+the database and backup egress restricted to their required destinations.
