@@ -52,8 +52,9 @@ helm install postgresql oci://ghcr.io/helmforgedev/helm/postgresql -f values.yam
 |---|---|
 | MITRE + NSA + SOC2 | **93%** |
 
-Security posture: strong. Remaining findings are documented product exceptions
-for opt-in NetworkPolicy and PostgreSQL's writable runtime filesystem.
+Kubescape 4.0.9 locally and 4.0.13 in CI, default rendered manifests,
+2026-12-27. Remaining findings are documented product exceptions for opt-in
+NetworkPolicy and PostgreSQL's writable runtime filesystem.
 
 ## How to choose the architecture
 
@@ -196,6 +197,11 @@ serviceAccount:
 ```
 
 See [examples/production.yaml](examples/production.yaml) for a fuller production-oriented values file.
+
+The backup Job stages the complete SQL dump in its temporary workspace
+before compression and upload. Size available ephemeral storage for the
+uncompressed dump and its compressed archive. A failed dump stops the
+Job before uploading an object.
 
 External Secrets Operator example:
 
