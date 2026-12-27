@@ -446,14 +446,17 @@ ALTER TABLE DATABASECHANGELOGLOCK
 
 Compare the history row count and column names before and after the rename.
 Apply the new chart in the maintenance window, then check discovery, token
-issuance and existing realms before resuming normal reconciliation and traffic.
+issuance and existing realms. If GitOps manages the release, update its
+source to the verified chart version, values, and image before resuming
+reconciliation. Reopen traffic after the release is healthy.
 To roll back after the database changes, keep traffic closed and pause any
 autoscaler or reconciler that could restart the newer workload. Stop every
 newer replica and confirm the Pods have terminated. Keep them stopped while
 restoring and verifying the pre-upgrade backup. Redeploy the recorded chart,
-values, and Keycloak image, then confirm existing realms and client token
-requests before reopening traffic. This MySQL procedure does not apply
-to PostgreSQL.
+values, and Keycloak image. Point any GitOps reconciler at that same release
+configuration before resuming it. Confirm existing realms and client token
+requests before reopening traffic. This MySQL procedure does not apply to
+PostgreSQL.
 
 ## MySQL dependency upgrade
 
