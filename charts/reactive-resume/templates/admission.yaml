@@ -7,6 +7,7 @@ kind: Secret
 metadata:
   name: {{ $name }}
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 type: Opaque
 data:
   key: {{ get $data "key" | default (randAlphaNum 64 | b64enc) | quote }}
@@ -16,6 +17,7 @@ kind: Service
 metadata:
   name: {{ $name }}
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   type: ClusterIP
   ipFamilyPolicy: PreferDualStack
@@ -29,6 +31,7 @@ kind: Deployment
 metadata:
   name: {{ $name }}
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" dict) | nindent 2 }}
 spec:
   replicas: 1
   selector:
@@ -42,8 +45,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: enrollment-admission
       annotations:
-        checksum/runtime: {{ include (print $.Template.BasePath "/runtime.yaml") . | sha256sum }}
+        checksum/runtime: {{ (include (print $.Template.BasePath "/runtime.yaml") . | fromYaml).data | toYaml | sha256sum }}
     spec:
+      enableServiceLinks: {{ .Values.enableServiceLinks | default false }}
       serviceAccountName: {{ include "reactive-resume.serviceAccountName" . }}
       automountServiceAccountToken: false
       securityContext: {{ toYaml .Values.podSecurityContext | nindent 8 }}

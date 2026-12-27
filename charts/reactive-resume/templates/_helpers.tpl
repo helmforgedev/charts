@@ -135,3 +135,13 @@ app.kubernetes.io/part-of: helmforge
 {{- if and .Values.database.tls.caSecret (not .Values.database.tls.enabled) -}}{{ fail "PostgreSQL CA requires TLS enabled" }}{{- end -}}
 {{- range .Values.extraEnv -}}{{- if regexMatch "^(DATABASE_|PG|AUTH_|ENCRYPTION_|APP_URL|PORT|SERVER_PORT|FLAG_|BETTER_AUTH_|LOCAL_STORAGE_|S3_|SMTP_|REDIS_|OAUTH_|GOOGLE_|GITHUB_|LINKEDIN_|HF_|NODE_|HOME$)" .name -}}{{ fail (printf "extraEnv cannot override managed setting %s" .name) }}{{- end -}}{{- end -}}
 {{- end -}}
+
+{{- define "reactive-resume.renderAnnotations" -}}
+{{- $common := deepCopy (.root.Values.commonAnnotations | default dict) -}}
+{{- $specific := .specific | default dict -}}
+{{- $annotations := mergeOverwrite $common $specific -}}
+{{- with $annotations }}
+annotations:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end -}}

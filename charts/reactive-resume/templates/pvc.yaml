@@ -5,11 +5,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: {{ include "reactive-resume.claimName" . }}
   labels: {{ include "reactive-resume.labels" . | nindent 4 }}
-  annotations:
-    {{- if .Values.persistence.retain }}
-    helm.sh/resource-policy: keep
-    {{- end }}
-    {{- with .Values.persistence.annotations }}{{ toYaml . | nindent 4 }}{{- end }}
+  {{- $annotations := deepCopy (.Values.persistence.annotations | default dict) }}
+  {{- if .Values.persistence.retain }}{{- $_ := set $annotations "helm.sh/resource-policy" "keep" }}{{- end }}
+  {{- include "reactive-resume.renderAnnotations" (dict "root" $ "specific" $annotations) | nindent 2 }}
 spec:
   accessModes: {{ toYaml .Values.persistence.accessModes | nindent 4 }}
   {{- if eq .Values.persistence.storageClass "-" }}
