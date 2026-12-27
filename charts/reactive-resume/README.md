@@ -165,9 +165,9 @@ are not a substitute for these application checks.
 | MITRE     | 100%  |
 | SOC2      | 100%  |
 
-Kubescape 4.0.13, default rendered manifests, 2026-09-11. No resources failed this
-configuration scan. This does not replace image vulnerability management or
-application security review.
+Kubescape 4.0.9 locally and 4.0.13 in CI, default rendered manifests,
+2026-12-27. No resources failed this configuration scan. Continue image
+vulnerability management and application security review separately.
 
 ## Dependency upgrade considerations
 
