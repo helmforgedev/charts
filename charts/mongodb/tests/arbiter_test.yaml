@@ -97,6 +97,24 @@ tests:
       - notExists:
           path: spec.template.spec.containers[0].startupProbe.tcpSocket
 
+  - it: should start the arbiter on the configured port
+    template: templates/arbiter-statefulset.yaml
+    set:
+      architecture: replicaset
+      replicaSet.members: 2
+      arbiter.enabled: true
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "--port"
+      - equal:
+          path: spec.template.spec.containers[0].args[4]
+          value: "27018"
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
+
   - it: should apply configurable resources to the arbiter keyfile init container
     template: templates/arbiter-statefulset.yaml
     set:

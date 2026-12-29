@@ -276,6 +276,43 @@ tests:
       - notExists:
           path: spec.template.spec.containers[0].livenessProbe.exec
 
+  - it: should start standalone mongod on the configured port
+    template: statefulset.yaml
+    set:
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["--bind_ip_all", "--port", "27018"]
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
+
+  - it: should start replica set mongod on the configured port
+    template: statefulset.yaml
+    set:
+      architecture: replicaset
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "--port"
+      - equal:
+          path: spec.template.spec.containers[0].args[4]
+          value: "27018"
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
+
+  - it: should reject a probe with more than one custom handler
+    template: statefulset.yaml
+    set:
+      livenessProbe.exec.command: ["true"]
+      livenessProbe.httpGet.port: 8080
+    asserts:
+      - failedTemplate:
+          errorMessage: "a probe accepts only one handler, got: exec, httpGet"
+
   - it: should create VolumeClaimTemplate with default 8Gi
     template: statefulset.yaml
     asserts:

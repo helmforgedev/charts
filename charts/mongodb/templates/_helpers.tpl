@@ -235,7 +235,16 @@ only one handler per probe, so the user's handler takes precedence. A null exec
 left over from earlier workarounds is dropped.
 */}}
 {{- define "mongodb.probe" -}}
-{{- if or .exec .httpGet .grpc -}}
+{{- $probe := . -}}
+{{- $handlers := list -}}
+{{- range $handler := list "exec" "httpGet" "grpc" -}}
+{{- if get $probe $handler -}}
+{{- $handlers = append $handlers $handler -}}
+{{- end -}}
+{{- end -}}
+{{- if gt (len $handlers) 1 -}}
+{{- fail (printf "a probe accepts only one handler, got: %s" (join ", " $handlers)) -}}
+{{- else if $handlers -}}
 {{- omit . "tcpSocket" | toYaml -}}
 {{- else -}}
 {{- omit . "exec" | toYaml -}}
@@ -262,6 +271,8 @@ Common mongod args.
 - "--replSet"
 - {{ .Values.replicaSet.name | quote }}
 - "--bind_ip_all"
+- "--port"
+- {{ .Values.port | quote }}
 {{- if include "mongodb.needsKeyFile" . }}
 - "--keyFile"
 - "/etc/mongodb/keyfile/replica-set-key"
@@ -269,6 +280,8 @@ Common mongod args.
 
 {{- else if include "mongodb.isStandalone" . -}}
 - "--bind_ip_all"
+- "--port"
+- {{ .Values.port | quote }}
 {{- end -}}
 {{- end -}}
 

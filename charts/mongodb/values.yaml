@@ -184,6 +184,7 @@ port: 27017
 
 # -- Scripts executed on first startup via /docker-entrypoint-initdb.d/
 # Supports .sh and .js files. Runs against MONGO_INITDB_DATABASE.
+# For long-running scripts, raise startupProbe.failureThreshold.
 initdbScripts: {}
   # 01-create-user.js: |
   #   db.createUser({
@@ -325,6 +326,8 @@ readinessProbe:
   failureThreshold: 3
 
 # -- Startup probe. Holds liveness and readiness until mongod accepts TCP connections.
+# The budget (periodSeconds x failureThreshold, about 5 minutes by default) must
+# cover first-start initialization, including initdbScripts and auth.users.
 startupProbe:
   tcpSocket:
     port: mongodb
