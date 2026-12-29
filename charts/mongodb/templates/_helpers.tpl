@@ -229,16 +229,18 @@ Replica count for data members.
 {{- end -}}
 
 {{/*
-MongoDB connection URI for probes (handles auth).
+Render a probe. Helm merges user values into the defaults, so an exec or other
+handler set by the user also carries the default tcpSocket. Kubernetes accepts
+only one handler per probe, so the user's handler takes precedence. A null exec
+left over from earlier workarounds is dropped.
 */}}
-{{- define "mongodb.probeCommand" -}}
-{{- if .Values.auth.enabled -}}
-mongosh --quiet --eval "db.adminCommand('ping')" -u $MONGO_INITDB_ROOT_USERNAME -p $MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin
+{{- define "mongodb.probe" -}}
+{{- if or .exec .httpGet .grpc -}}
+{{- omit . "tcpSocket" | toYaml -}}
 {{- else -}}
-mongosh --quiet --eval "db.adminCommand('ping')"
+{{- omit . "exec" | toYaml -}}
 {{- end -}}
 {{- end -}}
-
 
 {{/*
 MongoDB exporter command.
@@ -404,15 +406,15 @@ spec:
         {{- end }}
       {{- with .root.Values.livenessProbe }}
       livenessProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with .root.Values.readinessProbe }}
       readinessProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with .root.Values.startupProbe }}
       startupProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with (.resources | default .root.Values.resources) }}
       resources:

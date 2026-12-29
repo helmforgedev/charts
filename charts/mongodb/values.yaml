@@ -300,50 +300,34 @@ serviceAccount:
 # =============================================================================
 # Probes
 # =============================================================================
+# Default probes use tcpSocket against the named mongodb port. mongosh is a
+# Node.js shell: starting it on every probe burns CPU on idle pods, can exceed
+# probe timeouts under load, and leaves zombie processes because mongod is PID 1.
+# Set an exec handler on a probe to use a custom check. It replaces the default
+# tcpSocket handler automatically.
 
+# -- Liveness probe. Restarts the container when mongod stops accepting TCP connections.
 livenessProbe:
-  exec:
-    command:
-      - sh
-      - -ec
-      - |
-        if [ -n "${MONGO_INITDB_ROOT_USERNAME:-}" ]; then
-          mongosh --norc --quiet --eval "db.adminCommand('ping')" -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
-        else
-          mongosh --norc --quiet --eval "db.adminCommand('ping')"
-        fi
+  tcpSocket:
+    port: mongodb
   initialDelaySeconds: 30
   periodSeconds: 20
   timeoutSeconds: 10
   failureThreshold: 6
 
+# -- Readiness probe. Marks the pod ready when mongod accepts TCP connections.
 readinessProbe:
-  exec:
-    command:
-      - sh
-      - -ec
-      - |
-        if [ -n "${MONGO_INITDB_ROOT_USERNAME:-}" ]; then
-          mongosh --norc --quiet --eval "db.adminCommand('ping')" -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
-        else
-          mongosh --norc --quiet --eval "db.adminCommand('ping')"
-        fi
+  tcpSocket:
+    port: mongodb
   initialDelaySeconds: 10
   periodSeconds: 10
   timeoutSeconds: 10
   failureThreshold: 3
 
+# -- Startup probe. Holds liveness and readiness until mongod accepts TCP connections.
 startupProbe:
-  exec:
-    command:
-      - sh
-      - -ec
-      - |
-        if [ -n "${MONGO_INITDB_ROOT_USERNAME:-}" ]; then
-          mongosh --norc --quiet --eval "db.adminCommand('ping')" -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
-        else
-          mongosh --norc --quiet --eval "db.adminCommand('ping')"
-        fi
+  tcpSocket:
+    port: mongodb
   initialDelaySeconds: 5
   periodSeconds: 10
   timeoutSeconds: 15

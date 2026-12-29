@@ -202,9 +202,9 @@ deciding constraint, and review the
 | `initContainerResources` | Resources for init containers (e.g. `init-keyfile` on members/arbiter/mongos/configsvr/shards) | `{}` |
 | `replicaSet.initJob.resources` | Resources for the `rs-init` Helm hook Job (prefer ≥256Mi/512Mi) | `{}` |
 | `sharded.initJob.resources` | Resources for the `sharded-init` Job (prefer ≥256Mi/512Mi) | `{}` |
-| `livenessProbe` | Liveness probe config | `mongosh ping, 30s delay` |
-| `readinessProbe` | Readiness probe config | `mongosh ping, 10s delay` |
-| `startupProbe` | Startup probe config | `mongosh ping, 5s delay, 30 failures` |
+| `livenessProbe` | Liveness probe config | `tcpSocket` on port `mongodb`, 30s delay |
+| `readinessProbe` | Readiness probe config | `tcpSocket` on port `mongodb`, 10s delay |
+| `startupProbe` | Startup probe config | `tcpSocket` on port `mongodb`, 5s delay, 30 failures |
 
 ### Metrics
 
@@ -294,9 +294,32 @@ Existing releases that reuse older stored values keep legacy Kubernetes Service
 environment injection disabled when enableServiceLinks is absent. Set
 enableServiceLinks to true only when an integration requires this behavior.
 
+Default startup, liveness, and readiness probes use `tcpSocket` against the
+named `mongodb` port. This avoids starting `mongosh` on every probe, which is
+expensive on idle pods and can time out under CPU pressure. Probe timings are
+unchanged. Applying the new probes triggers a rolling restart of the pods.
+
+To use a custom check, set an `exec` handler on the probe. The chart then omits
+the default `tcpSocket` handler, so existing `exec` overrides keep working:
+
+```yaml
+readinessProbe:
+  exec:
+    command:
+      - mongosh
+      - --norc
+      - --quiet
+      - --eval
+      - "quit(db.adminCommand('ping').ok ? 0 : 1)"
+  periodSeconds: 30
+```
+
+Upgrades with `--reuse-values` keep the previous `mongosh` probes. Use
+`--reset-then-reuse-values`, or pass your values again, to adopt `tcpSocket`.
+
 Sharded deployments give mongos routers a startup probe while config server
-replica sets elect their primary. Router liveness and readiness probes use
-ten-second command timeouts to accommodate the MongoDB shell startup time.
+replica sets elect their primary. All router probes use fixed `tcpSocket`
+checks on the router's `mongodb` port.
 
 ### Upgrading to 9.0.9
 

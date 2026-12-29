@@ -90,39 +90,22 @@ spec:
                   key: mongodb-root-password
             {{- end }}
           startupProbe:
-            exec:
-              command:
-                - mongosh
-                - --norc
-                - --quiet
-                - --port
-                - {{ .Values.sharded.mongos.port | quote }}
-                - --eval
-                - "db.adminCommand('ping')"
+            tcpSocket:
+              port: mongodb
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 15
             failureThreshold: 30
           livenessProbe:
-            exec:
-              command:
-                - mongosh
-                - --port
-                - {{ .Values.sharded.mongos.port | quote }}
-                - --eval
-                - "db.adminCommand('ping')"
+            tcpSocket:
+              port: mongodb
             initialDelaySeconds: 30
             periodSeconds: 20
             timeoutSeconds: 10
             failureThreshold: 6
           readinessProbe:
-            exec:
-              command:
-                - mongosh
-                - --port
-                - {{ .Values.sharded.mongos.port | quote }}
-                - --eval
-                - "db.adminCommand('ping')"
+            tcpSocket:
+              port: mongodb
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 10
