@@ -199,6 +199,120 @@ tests:
       - isNotNull:
           path: spec.template.spec.containers[0].readinessProbe
 
+  - it: should use tcpSocket probes by default
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: mongodb
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe.exec
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.exec
+
+  - it: should use tcpSocket probes for replica sets by default
+    template: statefulset.yaml
+    set:
+      architecture: replicaset
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: mongodb
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+
+  - it: should allow overriding probes with a custom exec handler
+    template: statefulset.yaml
+    set:
+      livenessProbe:
+        exec:
+          command:
+            - sh
+            - -ec
+            - mongosh --norc --quiet --eval "db.adminCommand('ping')"
+        periodSeconds: 20
+      readinessProbe:
+        exec:
+          command: ["true"]
+      startupProbe:
+        exec:
+          command: ["true"]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[0]
+          value: sh
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.periodSeconds
+          value: 20
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe.tcpSocket
+
+  - it: should accept a null exec handler left from earlier tcpSocket overrides
+    template: statefulset.yaml
+    set:
+      livenessProbe:
+        exec: null
+        tcpSocket:
+          port: 27017
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: 27017
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+
+  - it: should start standalone mongod on the configured port
+    template: statefulset.yaml
+    set:
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["--bind_ip_all", "--port", "27018"]
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
+
+  - it: should start replica set mongod on the configured port
+    template: statefulset.yaml
+    set:
+      architecture: replicaset
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "--port"
+      - equal:
+          path: spec.template.spec.containers[0].args[4]
+          value: "27018"
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
+
+  - it: should reject a probe with more than one custom handler
+    template: statefulset.yaml
+    set:
+      livenessProbe.exec.command: ["true"]
+      livenessProbe.httpGet.port: 8080
+    asserts:
+      - failedTemplate:
+          errorMessage: "a probe accepts only one handler, got: exec, httpGet"
+
   - it: should create VolumeClaimTemplate with default 8Gi
     template: statefulset.yaml
     asserts:

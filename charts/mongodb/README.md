@@ -202,9 +202,9 @@ deciding constraint, and review the
 | `initContainerResources` | Resources for init containers (e.g. `init-keyfile` on members/arbiter/mongos/configsvr/shards) | `{}` |
 | `replicaSet.initJob.resources` | Resources for the `rs-init` Helm hook Job (prefer ≥256Mi/512Mi) | `{}` |
 | `sharded.initJob.resources` | Resources for the `sharded-init` Job (prefer ≥256Mi/512Mi) | `{}` |
-| `livenessProbe` | Liveness probe config | `mongosh ping, 30s delay` |
-| `readinessProbe` | Readiness probe config | `mongosh ping, 10s delay` |
-| `startupProbe` | Startup probe config | `mongosh ping, 5s delay, 30 failures` |
+| `livenessProbe` | Liveness probe config | `tcpSocket` on port `mongodb`, 30s delay |
+| `readinessProbe` | Readiness probe config | `tcpSocket` on port `mongodb`, 10s delay |
+| `startupProbe` | Startup probe config | `tcpSocket` on port `mongodb`, 5s delay, 30 failures |
 
 ### Metrics
 
@@ -249,6 +249,7 @@ deciding constraint, and review the
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `config` | Custom mongod.conf (YAML) | `{}` |
+| `port` | Port mongod listens on | `27017` |
 | `initdbScripts` | Init scripts for first startup | `{}` |
 | `initdbDatabase` | Database for init scripts | `""` |
 | `extraEnv` | Extra environment variables | `[]` |
@@ -294,9 +295,64 @@ Existing releases that reuse older stored values keep legacy Kubernetes Service
 environment injection disabled when enableServiceLinks is absent. Set
 enableServiceLinks to true only when an integration requires this behavior.
 
+Default startup, liveness, and readiness probes use `tcpSocket` against the
+named `mongodb` port. This avoids starting `mongosh` on every probe, which is
+expensive on idle pods and can time out under CPU pressure. Probe timings are
+unchanged. Applying the new probes triggers a rolling restart of the pods.
+
+To use a custom check, set an `exec` handler on the probe. The chart then omits
+the default `tcpSocket` handler, so existing `exec` overrides keep working:
+
+```yaml
+readinessProbe:
+  exec:
+    command:
+      - mongosh
+      - --norc
+      - --quiet
+      - --eval
+      - "quit(db.adminCommand('ping').ok ? 0 : 1)"
+  periodSeconds: 30
+```
+
+The startup budget is `periodSeconds` × `failureThreshold`, about 5 minutes by
+default. It must cover first-start initialization, including `initdbScripts`,
+`initdbScriptsConfigMap`, and `auth.users`. The image runs these against a
+temporary `mongod` that listens only on loopback, so the `tcpSocket` probe
+succeeds only after initialization finishes. If the budget runs out first,
+Kubernetes restarts the container and the image skips the unfinished
+initialization. For long-running initialization, raise the threshold:
+
+```yaml
+startupProbe:
+  periodSeconds: 10
+  failureThreshold: 180 # about 30 minutes
+```
+
+`mongod` in standalone, replica set, and arbiter pods now listens on the
+configured `port`. This matches the port that the Service, probes, and
+`rs-init` Job already use.
+
+Upgrades with `--reuse-values` keep the previous `mongosh` probes. If your own
+values do not set an `exec` handler, use `--reset-then-reuse-values`, or pass
+your values again, to adopt `tcpSocket`.
+
+If your stored values do set an `exec` handler (`helm get values <release>`
+shows this), `--reset-then-reuse-values` reapplies it. To drop it, set
+`exec: null` on each affected probe, or upgrade with `--reset-values` and pass
+your configuration again without those handlers:
+
+```bash
+helm upgrade <release> oci://ghcr.io/helmforgedev/helm/mongodb \
+  --reset-then-reuse-values \
+  --set startupProbe.exec=null \
+  --set livenessProbe.exec=null \
+  --set readinessProbe.exec=null
+```
+
 Sharded deployments give mongos routers a startup probe while config server
-replica sets elect their primary. Router liveness and readiness probes use
-ten-second command timeouts to accommodate the MongoDB shell startup time.
+replica sets elect their primary. All router probes use fixed `tcpSocket`
+checks on the router's `mongodb` port.
 
 ### Upgrading to 9.0.9
 

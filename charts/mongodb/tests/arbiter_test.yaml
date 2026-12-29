@@ -68,6 +68,52 @@ tests:
           content:
             name: data
             emptyDir: {}
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: mongodb
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+
+  - it: should drop the default tcpSocket handler when an exec probe is set
+    template: templates/arbiter-statefulset.yaml
+    set:
+      architecture: replicaset
+      replicaSet.members: 2
+      arbiter.enabled: true
+      livenessProbe.exec.command: ["true"]
+      readinessProbe.exec.command: ["true"]
+      startupProbe.exec.command: ["true"]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[0]
+          value: "true"
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe.tcpSocket
+
+  - it: should start the arbiter on the configured port
+    template: templates/arbiter-statefulset.yaml
+    set:
+      architecture: replicaset
+      replicaSet.members: 2
+      arbiter.enabled: true
+      port: 27018
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[3]
+          value: "--port"
+      - equal:
+          path: spec.template.spec.containers[0].args[4]
+          value: "27018"
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 27018
 
   - it: should apply configurable resources to the arbiter keyfile init container
     template: templates/arbiter-statefulset.yaml

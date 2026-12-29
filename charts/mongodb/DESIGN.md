@@ -102,8 +102,10 @@ credential; use MongoDB's authenticated rotation procedures instead.
 
 ## Observability Boundary
 
-- Liveness and readiness probes execute authenticated `mongosh` pings when
-  authentication is enabled.
+- Startup, liveness, and readiness probes default to `tcpSocket` checks on the
+  named `mongodb` port, so they need no credentials and start no `mongosh`
+  processes. Operators can set an `exec` handler on a probe when they need an
+  authenticated command or replica-set state check; it replaces `tcpSocket`.
 - The optional Prometheus exporter and ServiceMonitor expose MongoDB metrics;
   Prometheus installation, scraping, dashboards, and alert rules are external.
 - MongoDB and hook-job logs are emitted to container stdout/stderr. Collection,

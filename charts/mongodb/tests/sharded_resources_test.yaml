@@ -29,6 +29,21 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.timeoutSeconds
           value: 10
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: mongodb
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: mongodb
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe.exec
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.exec
   - it: should apply initContainerResources to mongos init-keyfile
     template: templates/sharded-mongos.yaml
     documentSelector:

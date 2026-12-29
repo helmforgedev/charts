@@ -229,16 +229,27 @@ Replica count for data members.
 {{- end -}}
 
 {{/*
-MongoDB connection URI for probes (handles auth).
+Render a probe. Helm merges user values into the defaults, so an exec or other
+handler set by the user also carries the default tcpSocket. Kubernetes accepts
+only one handler per probe, so the user's handler takes precedence. A null exec
+left over from earlier workarounds is dropped.
 */}}
-{{- define "mongodb.probeCommand" -}}
-{{- if .Values.auth.enabled -}}
-mongosh --quiet --eval "db.adminCommand('ping')" -u $MONGO_INITDB_ROOT_USERNAME -p $MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin
+{{- define "mongodb.probe" -}}
+{{- $probe := . -}}
+{{- $handlers := list -}}
+{{- range $handler := list "exec" "httpGet" "grpc" -}}
+{{- if get $probe $handler -}}
+{{- $handlers = append $handlers $handler -}}
+{{- end -}}
+{{- end -}}
+{{- if gt (len $handlers) 1 -}}
+{{- fail (printf "a probe accepts only one handler, got: %s" (join ", " $handlers)) -}}
+{{- else if $handlers -}}
+{{- omit . "tcpSocket" | toYaml -}}
 {{- else -}}
-mongosh --quiet --eval "db.adminCommand('ping')"
+{{- omit . "exec" | toYaml -}}
 {{- end -}}
 {{- end -}}
-
 
 {{/*
 MongoDB exporter command.
@@ -260,6 +271,8 @@ Common mongod args.
 - "--replSet"
 - {{ .Values.replicaSet.name | quote }}
 - "--bind_ip_all"
+- "--port"
+- {{ .Values.port | quote }}
 {{- if include "mongodb.needsKeyFile" . }}
 - "--keyFile"
 - "/etc/mongodb/keyfile/replica-set-key"
@@ -267,6 +280,8 @@ Common mongod args.
 
 {{- else if include "mongodb.isStandalone" . -}}
 - "--bind_ip_all"
+- "--port"
+- {{ .Values.port | quote }}
 {{- end -}}
 {{- end -}}
 
@@ -404,15 +419,15 @@ spec:
         {{- end }}
       {{- with .root.Values.livenessProbe }}
       livenessProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with .root.Values.readinessProbe }}
       readinessProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with .root.Values.startupProbe }}
       startupProbe:
-        {{- toYaml . | nindent 8 }}
+        {{- include "mongodb.probe" . | nindent 8 }}
       {{- end }}
       {{- with (.resources | default .root.Values.resources) }}
       resources:
